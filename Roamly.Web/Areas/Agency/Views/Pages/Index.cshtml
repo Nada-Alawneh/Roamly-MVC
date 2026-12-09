@@ -1,0 +1,73 @@
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agency Studio | Roamly</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="../shared/css/dashboard.css">
+  <link rel="stylesheet" href="../shared/css/partner-components.css">
+  <link rel="stylesheet" href="../shared/css/partner-workspace.css">
+  <link rel="stylesheet" href="agency.css">
+  <script src="../shared/js/platform.js" defer></script>
+  <script src="../shared/js/hosted-cooking.js" defer></script>
+  <script src="../shared/js/offer-media.js" defer></script>
+  <script src="../shared/js/jordan-locations.js" defer></script>
+  <script src="../shared/js/agency-data.js" defer></script>
+  <script src="../shared/js/partner-views.js" defer></script>
+  <script src="agency-dashboard.js" defer></script>
+  <link rel="stylesheet" href="../shared/css/hosted-cooking.css">
+  <link rel="stylesheet" href="../shared/css/jordan-identity.css">
+</head>
+<body class="supplier-app agency-app">
+  <aside>
+    <div class="sidebar-top">
+      <div class="logo-row"><img class="sidebar-logo" src="../shared/assets/img/logo.png" alt="Roamly"><span class="sidebar-brand-caption">Agency Studio</span></div>
+      <nav class="sidebar-nav" aria-label="Agency sections" id="navigation"></nav>
+    </div>
+    <div class="sidebar-bottom"><a class="back-link" href="../agencyDashboard/coordination.html"><i class="fa-solid fa-handshake" aria-hidden="true"></i><span>Partner coordination</span></a>
+      <a class="back-link" href="packages.html"><i class="fa-solid fa-compass" aria-hidden="true"></i><span>Explore packages</span></a>
+      <a class="logout-link" id="agency-logout" href="../travelerDashboard/sign-in.html"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Log Out</span></a>
+      <a class="back-link" href="../travelerDashboard/index.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Main site</span></a>
+    </div>
+  </aside>
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left"><h2 id="heading">Dashboard</h2><span class="live-pill" id="access-status"></span></div>
+      <div class="topbar-right"><div class="profile-menu-wrap">
+        <button class="profile-menu-trigger" id="profile-toggle" type="button" aria-expanded="false" aria-controls="agency-menu">
+          <span class="profile-meta"><span class="profile-name" id="account-name"></span><span class="profile-role">Travel agency</span></span>
+          <span class="avatar agency-avatar" aria-hidden="true"><i class="fa-solid fa-compass"></i></span>
+          <i class="fa-solid fa-chevron-down profile-chevron" aria-hidden="true"></i>
+        </button>
+        <div class="profile-dropdown" id="agency-menu" hidden>
+          <div class="profile-dropdown__heading">YOUR ACCOUNT</div>
+          <a class="profile-dropdown__link" href="#profile"><i class="fa-regular fa-user" aria-hidden="true"></i><span><strong>Office profile</strong></span></a>
+          <a class="profile-dropdown__link" href="#billing"><i class="fa-solid fa-wallet" aria-hidden="true"></i><span><strong>Roamly subscription</strong></span></a>
+        </div>
+      </div></div>
+    </header>
+    <main class="content supplier-workspace"><section id="view"></section><p id="feedback" role="status"></p></main>
+  </div>
+  <dialog class="supplier-dialog agency-dialog" id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <header class="workspace-dialog-header"><div><p id="package-editor-eyebrow" hidden>JORDAN PACKAGES</p><h2 id="editor-title"></h2></div><button type="button" class="workspace-dialog-close" data-close aria-label="Close dialog">×</button></header>
+      <nav id="package-progress" aria-label="Package creation steps" hidden></nav>
+      <div class="fields" id="fields"></div><p id="editor-feedback" role="alert"></p>
+      <footer><span id="package-step-count" hidden></span><button class="secondary" type="button" data-close>Cancel</button><button class="secondary" type="button" id="package-back" hidden>Back</button><button type="button" id="package-next" hidden>Continue <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button><button type="submit" id="editor-save">Save</button></footer>
+    </form>
+  </dialog>
+  <dialog class="supplier-dialog chat-delete-dialog" id="delete-traveler-chat" aria-labelledby="delete-traveler-chat-title" aria-describedby="delete-traveler-chat-note">
+    <form method="dialog">
+      <header class="chat-dialog-header">
+      <button class="workspace-dialog-close chat-dialog-close" value="cancel" aria-label="Close dialog">×</button>
+      <span class="chat-dialog-icon" aria-hidden="true"><i class="fa-regular fa-comments"></i></span>
+      <h2 id="delete-traveler-chat-title">Delete chat?</h2>
+      </header>
+      <p id="delete-traveler-chat-note">This only removes the chat from your inbox. The traveler keeps their messages, and any booking stays in Bookings.</p>
+      <footer><button class="secondary" value="cancel" autofocus>Keep chat</button><button class="chat-delete-confirm" value="delete">Delete chat</button></footer>
+    </form>
+  </dialog>
+</body>
+</html>

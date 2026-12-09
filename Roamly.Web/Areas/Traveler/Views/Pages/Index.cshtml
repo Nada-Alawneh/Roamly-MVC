@@ -1,0 +1,588 @@
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roamly — Discover Jordan</title>
+  <meta name="description" content="Discover Jordan through local stories, personal itineraries, experiences and complete trips.">
+  <link rel="icon" type="image/png" href="../shared/assets/img/logo.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/layout.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="../shared/css/features.css"></head>
+<body class="home-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="Roamly home">
+       <span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
+        <i class="fa-solid fa-bars" aria-hidden="true"></i><span class="sr-only">Menu</span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul class="nav-pill">
+          <li><a class="nav-pill__link" href="index.html" aria-current="page">Home</a></li>
+          <li>
+            <details class="rx-tourism">
+              <summary class="nav-pill__link" data-i18n="tourism">Explore Jordan ▾</summary>
+              <div class="rx-tourism-menu">
+                <a href="jordan-narrative.html" data-i18n="jordan">The Jordanian Narrative</a>
+                <a href="ai-planner.html" data-i18n="global">Jordan Trip Planner</a>
+              </div>
+            </details>
+          </li>
+          <li><a class="nav-pill__link" href="adventure-marketplace.html" data-experiences-link>Experiences</a></li>
+          <li><a class="nav-pill__link" href="jordan-narrative.html">Destinations</a></li>
+          <li><a class="nav-pill__link" href="pricing.html">Pricing</a></li>
+          <li><a class="nav-pill__link" href="about.html">About Us</a></li>
+          <li><a class="nav-pill__link" href="Contact-Us.html">Contact Us</a></li>
+          <li><a class="nav-pill__link" href="community.html" data-i18n="community">Community</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <div id="guestActions" class="nav-auth-group">
+          <a href="sign-in.html" class="btn btn--dark btn--md">
+            <i class="fa-regular fa-circle-user" aria-hidden="true"></i> Sign In
+          </a>
+        </div>
+
+        <div class="user-menu-wrap" id="loggedActions" style="display: none;">
+          <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-expanded="false">
+            <span class="user-avatar">N</span>
+            <span class="user-name">Nada Alawneh</span>
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdownMenu">
+            <div class="user-dropdown__header">
+              <p class="user-dropdown__title">Signed in as</p>
+              <p class="user-dropdown__email">nada@@roamly.com</p>
+            </div>
+            <ul class="user-dropdown__list">
+              <li><a href="profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> My Profile</a></li>
+              <li><a href="itineraries.html"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> My Itineraries</a></li>
+              <li><button type="button" class="currency-switch-btn"><i class="fa-solid fa-globe" aria-hidden="true"></i> Currency: <strong>USD ($)</strong></button></li>
+              <li><a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i> Account Settings</a></li>
+              <li class="user-dropdown__divider"></li>
+              <li><button type="button" id="logoutBtn" class="logout-link"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Log Out</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================= Flight Radar Journey System ================= -->
+    <div class="flight-journey-tracker" aria-hidden="true">
+      <svg class="flight-sky-svg" id="flightSkySvg">
+        <path class="flight-path-base" id="flightPathBase" d="" />
+        <path class="flight-path-active" id="flightPathActive" d="" />
+      </svg>
+      <div class="flight-plane" id="flightPlane">
+        <div class="jet-contrail"></div>
+        <svg class="jet-icon" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+        </svg>
+      </div>
+      <div class="flight-hud">
+        <div class="hud-radar-pulse"></div>
+        <div class="hud-info">
+          <span class="hud-flight-num">FLIGHT ROAMLY-2026</span>
+          <span class="hud-terminal" id="hudTerminal">GATE 01: TAKEOFF</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero -->
+    <section class="hero-video-section" aria-labelledby="hero-title">
+      <div class="hero-video-wrapper" aria-hidden="true">
+        <video class="hero-video-bg" autoplay muted loop playsinline preload="auto">
+          <source src="../shared/assets/img/roamly.mp4" type="video/mp4">
+        </video>
+        <div class="hero-video-overlay"></div>
+      </div>
+
+      <div class="container hero-video-content">
+        <h1 class="hero-overlap-title" id="hero-title">
+          <span class="title-line-1">From the whole world</span><br>
+          <span class="title-line-2">to Jordan.</span>
+        </h1>
+        <p class="hero-subtitle">
+          Discover Jordan through its people and places. Make a plan, try a local experience, or choose a complete trip.
+        </p>
+        <div class="hero-cta-group">
+          <a class="btn-hero-primary" href="booking-guide.html">
+            <span>Plan My Trip</span>
+            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          </a>
+          <button class="btn-hero-glass hero-film-trigger" type="button" data-dialog-open="welcome-film">
+            <i class="fa-regular fa-circle-play" aria-hidden="true"></i>
+            <span>Welcome to Roamly</span>
+          </button>
+        </div>
+        <div class="hero-proof-bar">
+          <div class="hero-stars-row" aria-hidden="true">
+            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+          </div>
+          <span class="hero-proof-text">Local stories · Experiences · Complete trips in Jordan</span>
+        </div>
+      </div>
+    </section>
+
+    <dialog class="modal welcome-film-modal" id="welcome-film" aria-labelledby="welcome-film-title">
+      <section class="modal__card welcome-film">
+        <header class="welcome-film__head">
+          <div><p class="welcome-film__eyebrow">WELCOME TO ROAMLY</p><h2 id="welcome-film-title">Your journey through Jordan starts here.</h2></div>
+          <button class="close-btn" type="button" data-dialog-close aria-label="Close welcome video"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <video class="welcome-film__video" controls playsinline preload="metadata">
+          <source src="../shared/assets/img/welcoming.mp4" type="video/mp4">
+          Your browser does not support video playback.
+        </video>
+      </section>
+    </dialog>
+
+    <!-- Search widget -->
+    <div class="container container--narrow search-wrap">
+      <form class="search-widget" action="ai-planner.html" method="get" aria-label="Design your escape">
+        <label class="search-field">
+          <span class="search-field__label"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Destination</span>
+          <div class="destination-combobox">
+            <input class="search-field__control" id="destinationSearch" data-jordan-only name="destination" placeholder="Choose a place in Jordan" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destinationSuggestions" required>
+            <button class="destination-toggle" id="destinationToggle" type="button" aria-label="Show destination suggestions" aria-expanded="false" aria-controls="destinationSuggestions"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+            <div class="destination-suggestions" id="destinationSuggestions" role="listbox" aria-label="Destination suggestions" hidden></div>
+          </div>
+        </label>
+        <label class="search-field">
+          <span class="search-field__label"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Trip length</span>
+          <select class="search-field__control" name="duration">
+            <option value="3 Days Quick Escape">3 days · Quick escape</option>
+            <option value="6 Days Full Experience" selected>6 days · Full experience</option>
+            <option value="10 Days Grand Tour">10 days · Grand tour</option>
+          </select>
+        </label>
+        <label class="search-field">
+          <span class="search-field__label"><i class="fa-solid fa-compass" aria-hidden="true"></i> Travel mood</span>
+          <select class="search-field__control" name="style">
+            <option value="" selected>Choose your style</option>
+            <option value="Adventure &amp; Nature">Adventure &amp; Nature</option>
+            <option value="Culture &amp; History">Culture &amp; History</option>
+            <option value="Culinary &amp; Food">Culinary &amp; Food</option>
+          </select>
+        </label>
+        <label class="search-field">
+          <span class="search-field__label"><i class="fa-solid fa-users" aria-hidden="true"></i> Travelers</span>
+          <select class="search-field__control" name="travelers">
+            <option value="1">1 traveler</option>
+            <option value="2" selected>2 travelers</option>
+            <option value="3">3 travelers</option>
+            <option value="4">4 travelers</option>
+            <option value="5">5 travelers</option>
+            <option value="6">6 travelers</option>
+            <option value="8">8 travelers</option>
+          </select>
+        </label>
+        <label class="search-field">
+          <span class="search-field__label"><i class="fa-solid fa-coins" aria-hidden="true"></i> Budget</span>
+          <select class="search-field__control" name="budget">
+            <option value="Budget">Budget-friendly</option>
+            <option value="Balanced" selected>Balanced</option>
+            <option value="Luxury">Luxury</option>
+          </select>
+        </label>
+        <button class="btn btn--dark search-widget__submit" type="submit">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Design My Escape
+        </button>
+      </form>
+    </div>
+
+    <!-- Popular destinations -->
+    <section class="home-section" aria-labelledby="popular-title">
+      <div class="container container--narrow">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow eyebrow--amber-dark">THE JORDANIAN NARRATIVE</p>
+            <h2 class="section-title" id="popular-title">Places with a story </h2>
+          </div>
+          <a class="text-link" href="jordan-narrative.html">View all destinations <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="grid-3">
+          <article class="dest-card" data-region="jordan">
+            <div class="dest-card__media media">
+              <img src="../shared/assets/img/jordan/chapters/amman.jpg" alt="Amman" width="600" height="400" loading="lazy">
+
+              <span class="dest-card__tag">City life</span>
+            </div>
+            <div class="dest-card__body">
+              <div class="dest-card__row">
+                <h3 class="dest-card__title">Amman</h3>
+                <span class="dest-card__meta">From the Citadel to Al-Balad</span>
+              </div>
+              <div class="dest-card__footer">
+
+                <a class="btn btn--soft btn--sm" href="jordan-narrative.html?place=amman">Learn more</a>
+              </div>
+            </div>
+          </article>
+          <article class="dest-card" data-region="jordan">
+            <div class="dest-card__media media">
+              <img src="../shared/assets/img/jordan/chapters/salt.jpg" alt="As-Salt" width="600" height="400" loading="lazy">
+
+              <span class="dest-card__tag">Local hospitality</span>
+            </div>
+            <div class="dest-card__body">
+              <div class="dest-card__row">
+                <h3 class="dest-card__title">As-Salt</h3>
+                <span class="dest-card__meta">Stone lanes and shared tables</span>
+              </div>
+              <div class="dest-card__footer">
+
+                <a class="btn btn--soft btn--sm" href="jordan-narrative.html?place=salt">Learn more</a>
+              </div>
+            </div>
+          </article>
+          <article class="dest-card" data-region="jordan">
+            <div class="dest-card__media media">
+              <img src="../shared/assets/img/jordan/chapters/jerash.jpg" alt="Jerash" width="600" height="400" loading="lazy">
+
+              <span class="dest-card__tag">Ancient streets</span>
+            </div>
+            <div class="dest-card__body">
+              <div class="dest-card__row">
+                <h3 class="dest-card__title">Jerash</h3>
+                <span class="dest-card__meta">Walk among the columns</span>
+              </div>
+              <div class="dest-card__footer">
+
+                <a class="btn btn--soft btn--sm" href="jordan-narrative.html?place=jerash">Learn more</a>
+              </div>
+            </div>
+          </article>
+          <article class="dest-card" data-region="jordan">
+            <div class="dest-card__media media">
+              <img src="../shared/assets/img/jordan/chapters/ajloun.jpg" alt="Ajloun" width="600" height="400" loading="lazy">
+
+              <span class="dest-card__tag">Nature and heritage</span>
+            </div>
+            <div class="dest-card__body">
+              <div class="dest-card__row">
+                <h3 class="dest-card__title">Ajloun</h3>
+                <span class="dest-card__meta">Forest trails and a hilltop castle</span>
+              </div>
+              <div class="dest-card__footer">
+
+                <a class="btn btn--soft btn--sm" href="jordan-narrative.html?place=ajloun">Learn more</a>
+              </div>
+            </div>
+          </article>
+          <article class="dest-card" data-region="jordan">
+            <div class="dest-card__media media">
+              <img src="../shared/assets/img/jordan/chapters/petra.jpg" alt="Petra" width="600" height="400" loading="lazy">
+
+              <span class="dest-card__tag">Carved in stone</span>
+            </div>
+            <div class="dest-card__body">
+              <div class="dest-card__row">
+                <h3 class="dest-card__title">Petra</h3>
+                <span class="dest-card__meta">Follow the Siq to the Treasury</span>
+              </div>
+              <div class="dest-card__footer">
+
+                <a class="btn btn--soft btn--sm" href="jordan-narrative.html?place=petra">Learn more</a>
+              </div>
+            </div>
+          </article>
+          <article class="dest-card" data-region="jordan">
+            <div class="dest-card__media media">
+              <img src="../shared/assets/img/jordan/chapters/wadi-rum.jpg" alt="Wadi Rum" width="600" height="400" loading="lazy">
+
+              <span class="dest-card__tag">Desert skies</span>
+            </div>
+            <div class="dest-card__body">
+              <div class="dest-card__row">
+                <h3 class="dest-card__title">Wadi Rum</h3>
+                <span class="dest-card__meta">Red sand and open skies</span>
+              </div>
+              <div class="dest-card__footer">
+
+                <a class="btn btn--soft btn--sm" href="jordan-narrative.html?place=wadi-rum">Learn more</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Roamly Air Concierge -->
+    <section class="home-section why" aria-labelledby="why-title">
+      <div class="container">
+        <header class="why__head">
+          <p class="eyebrow eyebrow--amber-dark eyebrow--wide"> WHY CHOOSE ROAMLY?</p>
+          <h2 class="why__title" id="why-title">Jordan, at your own pace. <span>From the first idea to the last day.</span></h2>
+          <p class="why__lead">Tell us what you enjoy and how much time you have. Save a day-by-day Jordan plan, or browse local experiences and complete packages when you’re ready.</p>
+        </header>
+
+        <ul class="features">
+          <li class="feature">
+            <span class="icon-tile icon-tile--amber" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+            <span class="feature__step">01 <span>PERSONALIZED PLANNING</span></span>
+            <h3 class="feature__title">A trip shaped around you</h3>
+            <p class="feature__text">Set your dates, travel mood, and budget. Get an itinerary made for the way you like to travel.</p>
+          </li>
+          <li class="feature">
+            <span class="icon-tile icon-tile--sky" aria-hidden="true"><i class="fa-solid fa-earth-americas"></i></span>
+            <span class="feature__step">02 <span>DESTINATION DISCOVERY</span></span>
+            <h3 class="feature__title">Find your kind of place</h3>
+            <p class="feature__text">Discover old towns, family tables, desert trails and the Red Sea.</p>
+          </li>
+          <li class="feature">
+            <span class="icon-tile icon-tile--purple" aria-hidden="true"><i class="fa-solid fa-map"></i></span>
+            <span class="feature__step">03 <span>DAY-BY-DAY ITINERARY</span></span>
+            <h3 class="feature__title">Every day, thoughtfully planned</h3>
+            <p class="feature__text">See your destination and daily itinerary come together before you set off.</p>
+          </li>
+          <li class="feature">
+            <span class="icon-tile icon-tile--emerald" aria-hidden="true"><i class="fa-solid fa-cloud-sun"></i></span>
+            <span class="feature__step">04 <span>TRAVEL DETAILS</span></span>
+            <h3 class="feature__title">The details, in sync</h3>
+            <p class="feature__text">Check what’s included and who will welcome you before you book.</p>
+          </li>
+        </ul>
+
+        <form class="quiz" action="ai-planner.html" method="get" aria-labelledby="quiz-title">
+          <div class="quiz__intro">
+            <p class="quiz__eyebrow">LET’S FIND YOUR SOMEWHERE</p>
+            <h3 class="quiz__title" id="quiz-title">Not sure where to go?</h3>
+            <p class="quiz__lead">Choose what interests you and how much you want to spend on your Jordan trip.</p>
+          </div>
+          <div class="quiz__fields">
+            <label class="field">
+              <span class="field__label">The kind of trip you want</span>
+              <select class="input" name="style">
+                <option value="Adventure &amp; Nature">Adventure &amp; Nature</option>
+                <option value="Culinary &amp; Food">Culinary &amp; Food</option>
+                <option value="Culture &amp; History">Culture &amp; History</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">Your budget per traveler</span>
+              <select class="input" name="budget">
+                <option value="Budget">Budget-friendly</option>
+                <option value="Balanced" selected>Balanced</option>
+                <option value="Luxury">Luxury</option>
+              </select>
+            </label>
+          </div>
+          <button class="btn btn--primary quiz__submit" type="submit">Find my destination <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Top deals -->
+    <section class="home-section" aria-labelledby="deals-title">
+      <div class="container container--narrow">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow eyebrow--rose-strong">TRAVEL YOUR WAY</p>
+            <h2 class="section-title" id="deals-title">Experiences and packages </h2>
+          </div>
+          <a class="text-link" href="../agencyDashboard/packages.html">Browse Jordan packages <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="grid-4">
+          <article class="deal-card">
+            <div>
+              <div class="deal-card__media media">
+                <img src="../shared/assets/img/experiences/salt-maqluba-illustration.png" alt="As-Salt" width="600" height="400" loading="lazy">
+                <span class="deal-card__badge">Local experience</span>
+              </div>
+              <div class="deal-card__body">
+                <h3 class="deal-card__title">Maqluba in As-Salt</h3>
+                <p class="deal-card__meta">Cook with a local host</p>
+              </div>
+            </div>
+            <div class="deal-card__footer">
+
+              <a class="btn btn--dark btn--sm" href="adventure-marketplace.html">View Details ➔</a>
+            </div>
+          </article>
+          <article class="deal-card">
+            <div>
+              <div class="deal-card__media media">
+                <img src="../shared/assets/img/jordan/chapters/ajloun.jpg" alt="Ajloun" width="600" height="400" loading="lazy">
+                <span class="deal-card__badge">Local experience</span>
+              </div>
+              <div class="deal-card__body">
+                <h3 class="deal-card__title">Walk through Ajloun</h3>
+                <p class="deal-card__meta">Forest paths and heritage</p>
+              </div>
+            </div>
+            <div class="deal-card__footer">
+
+              <a class="btn btn--dark btn--sm" href="adventure-marketplace.html">View Details ➔</a>
+            </div>
+          </article>
+          <article class="deal-card">
+            <div>
+              <div class="deal-card__media media">
+                <img src="../shared/assets/img/jordan/chapters/petra.jpg" alt="Petra" width="600" height="400" loading="lazy">
+                <span class="deal-card__badge">Travel office packages</span>
+              </div>
+              <div class="deal-card__body">
+                <h3 class="deal-card__title">Petra and Wadi Rum</h3>
+                <p class="deal-card__meta">A complete journey in Jordan</p>
+              </div>
+            </div>
+            <div class="deal-card__footer">
+
+              <a class="btn btn--dark btn--sm" href="../agencyDashboard/packages.html">View Details ➔</a>
+            </div>
+          </article>
+          <article class="deal-card">
+            <div>
+              <div class="deal-card__media media">
+                <img src="../shared/assets/img/jordan/chapters/wadi-rum.jpg" alt="Wadi Rum" width="600" height="400" loading="lazy">
+                <span class="deal-card__badge">Trip planner</span>
+              </div>
+              <div class="deal-card__body">
+                <h3 class="deal-card__title">Your Jordan itinerary</h3>
+                <p class="deal-card__meta">Plan and save your own trip</p>
+              </div>
+            </div>
+            <div class="deal-card__footer">
+
+              <a class="btn btn--dark btn--sm" href="ai-planner.html?destination=Jordan">View Details ➔</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="home-section reviews" aria-labelledby="reviews-title">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow eyebrow--wide">ROAMLY COMMUNITY</p>
+            <h2 class="section-title section-title--light" id="reviews-title">Jordan in three moments</h2>
+          </div>
+          <p class="section-head__aside">Stories from across Jordan</p>
+        </div>
+
+        <div class="grid-3">
+          <figure class="review">
+            <p class="review__stars" aria-hidden="true">★★★★★</p>
+            <blockquote class="review__quote">Tea first, then the recipe and lunch around the same table.</blockquote>
+            <figcaption class="review__author">
+              <span class="review__avatar review__avatar--amber" aria-hidden="true">AS</span>
+              <span><span class="review__name">As-Salt</span><br><span class="review__role">Food and hospitality</span></span>
+            </figcaption>
+          </figure>
+          <figure class="review">
+            <p class="review__stars" aria-hidden="true">★★★★★</p>
+            <blockquote class="review__quote">Take the forest trail slowly. The castle can wait.</blockquote>
+            <figcaption class="review__author">
+              <span class="review__avatar review__avatar--sky" aria-hidden="true">AJ</span>
+              <span><span class="review__name">Ajloun</span><br><span class="review__role">Nature and history</span></span>
+            </figcaption>
+          </figure>
+          <figure class="review">
+            <p class="review__stars" aria-hidden="true">★★★★★</p>
+            <blockquote class="review__quote">Stay a little longer after sunset, when the desert gets quiet.</blockquote>
+            <figcaption class="review__author">
+              <span class="review__avatar review__avatar--purple" aria-hidden="true">WR</span>
+              <span><span class="review__name">Wadi Rum</span><br><span class="review__role">Desert and adventure</span></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <ul class="metrics">
+          <li>
+            <p class="metric__value">15</p>
+            <p class="metric__label">Story chapters</p>
+          </li>
+          <li>
+            <p class="metric__value metric__value--amber">3</p>
+            <p class="metric__label">Ways to travel</p>
+          </li>
+          <li>
+            <p class="metric__value metric__value--sky">1</p>
+            <p class="metric__label">Jordan</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <div class="container container--narrow">
+      <section class="cta-banner" aria-labelledby="cta-title">
+        <h2 class="cta-banner__title" id="cta-title">Start your Jordan journey </h2>
+        <p class="cta-banner__text">Read a story, make a plan, or find your next experience in Jordan.</p>
+        <a class="btn btn--primary btn--xl" href="jordan-narrative.html">Explore Now </a>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container container--narrow site-footer__inner">
+      <section class="newsletter" aria-labelledby="newsletter-title">
+        <div>
+          <h2 class="newsletter__title" id="newsletter-title"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Subscribe to our newsletter</h2>
+          <p class="newsletter__text">Get stories from Jordan, local travel tips, and new experiences in your inbox.</p>
+        </div>
+        <form class="newsletter__form" action="#" method="post">
+          <label class="sr-only" for="newsletter-email">Email address</label>
+          <input class="newsletter__input" id="newsletter-email" type="email" name="email" placeholder="Enter your email..." autocomplete="email" required>
+          <button class="btn btn--primary" type="submit">Subscribe</button>
+        </form>
+      </section>
+
+      <div class="footer-grid">
+        <div class="footer-brand">
+           <a class="brand" href="index.html" aria-label="Roamly home">
+           <span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span>
+          </a><br>
+          <p class="footer-brand__text" style="color: var(--slate-400);">From the whole world to Jordan.</p><br>
+          <div class="socials">
+            <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true"></i></a>
+            <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+            <a href="#" aria-label="Twitter"><i class="fa-brands fa-twitter" aria-hidden="true"></i></a>
+            <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube" aria-hidden="true"></i></a>
+          </div>
+        </div>
+        <nav class="footer-col" aria-labelledby="footer-quick">
+          <h3 class="footer-col__title" id="footer-quick">Quick Links</h3>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="ai-planner.html">AI Planner </a></li>
+            <li><a href="jordan-narrative.html">Destinations</a></li>
+            <li><a href="../agencyDashboard/packages.html">Packages &amp; Deals</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-labelledby="footer-top">
+          <h3 class="footer-col__title" id="footer-top">Top Destinations</h3>
+          <ul><li><a href="jordan-narrative.html?place=amman">Amman</a></li><li><a href="jordan-narrative.html?place=salt">As-Salt</a></li><li><a href="jordan-narrative.html?place=petra">Petra</a></li><li><a href="jordan-narrative.html?place=ajloun">Ajloun</a></li><li><a href="jordan-narrative.html?place=aqaba">Aqaba</a></li></ul>
+        </nav>
+        <nav class="footer-col" aria-labelledby="footer-support">
+          <h3 class="footer-col__title" id="footer-support">Support</h3>
+          <ul>
+            <li><a href="Contact-Us.html">Contact Us</a></li>
+            <li><a href="Contact-Us.html#faq">FAQs</a></li>
+            <li><a href="booking-guide.html">Booking Guide</a></li>
+            <li><a href="terms.html">Terms &amp; Conditions</a></li>
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <p class="copyright">© Roamly AI Travel Planner. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../shared/js/platform.js" defer></script><script src="../shared/js/jordan-locations.js" defer></script><script src="../shared/js/main.js" defer></script>
+<script src="../shared/js/sidebar-controls.js" defer></script><script src="../shared/js/translations-ar.js" defer></script><script src="../shared/js/i18n.js" defer></script><script src="../shared/js/roamly-features.js" defer></script><script src="../shared/js/integration.js" defer></script></body>
+</html>

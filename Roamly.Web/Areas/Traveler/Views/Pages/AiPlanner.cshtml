@@ -1,0 +1,435 @@
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Itinerary Studio · Roamly</title>
+  <meta name="description" content="Plan your route, compare stays and experiences, and review your trip before booking.">
+  <link rel="icon" type="image/png" href="../shared/assets/img/logo.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/layout.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/planner.css">
+  <link rel="stylesheet" href="css/experiences.css">
+<link rel="stylesheet" href="../shared/css/features.css"><link rel="stylesheet" href="css/trip-group.css">  <link rel="stylesheet" href="../shared/css/hosted-cooking.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="Roamly home">
+       <span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
+        <i class="fa-solid fa-bars" aria-hidden="true"></i><span class="sr-only">Menu</span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul class="nav-pill">
+          <li><a class="nav-pill__link" href="index.html">Home</a></li>
+          <li>
+            <details class="rx-tourism">
+              <summary class="nav-pill__link" data-i18n="tourism">Explore Jordan ▾</summary>
+              <div class="rx-tourism-menu">
+                <a href="jordan-narrative.html" data-i18n="jordan">The Jordanian Narrative</a>
+                <a href="ai-planner.html" data-i18n="global">Jordan Trip Planner</a>
+              </div>
+            </details>
+          </li>
+          <li><a class="nav-pill__link" href="adventure-marketplace.html" data-experiences-link>Experiences</a></li>
+          <li><a class="nav-pill__link" href="destinations.html">Destinations</a></li>
+          <li><a class="nav-pill__link" href="pricing.html">Pricing</a></li>
+          <li><a class="nav-pill__link" href="about.html">About Us</a></li>
+          <li><a class="nav-pill__link" href="Contact-Us.html">Contact Us</a></li>
+          <li><a class="nav-pill__link" href="community.html" data-i18n="community">Community</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <div id="guestActions" class="nav-auth-group">
+          <a href="sign-in.html" class="btn btn--dark btn--md">
+            <i class="fa-regular fa-circle-user" aria-hidden="true"></i> Sign In
+          </a>
+        </div>
+
+        <div class="user-menu-wrap" id="loggedActions" style="display: none;">
+          <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-expanded="false">
+            <span class="user-avatar">N</span>
+            <span class="user-name">Nada Alawneh</span>
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdownMenu">
+            <div class="user-dropdown__header">
+              <p class="user-dropdown__title">Signed in as</p>
+              <p class="user-dropdown__email">nada@@roamly.com</p>
+            </div>
+            <ul class="user-dropdown__list">
+              <li><a href="profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> My Profile</a></li>
+              <li><a href="itineraries.html"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> My Itineraries</a></li>
+              <li><button type="button" class="currency-switch-btn"><i class="fa-solid fa-globe" aria-hidden="true"></i> Currency: <strong>USD ($)</strong></button></li>
+              <li><a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i> Account Settings</a></li>
+              <li class="user-dropdown__divider"></li>
+              <li><button type="button" id="logoutBtn" class="logout-link"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Log Out</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- existing code -->
+    <section class="page-hero page-hero--planner" aria-labelledby="planner-hero-title">
+      <div class="planner-hero__video" aria-hidden="true">
+        <video autoplay muted loop playsinline preload="metadata" tabindex="-1">
+          <source src="../shared/assets/img/AITravel.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="container page-hero__inner">
+        <h1 class="page-hero__title" id="planner-hero-title">Make your own Jordan itinerary.</h1>
+        <p class="page-hero__lead">Plan your own journey, find a local experience or choose a complete trip in Jordan.</p>
+      </div>
+    </section>
+
+    <div class="container container--narrow page-main planner-main jordan-traveler-flow">
+      <section class="traveler-flow-choice" aria-labelledby="traveler-choice-title">
+        <div class="traveler-flow-heading"><h2 id="traveler-choice-title">Explore Jordan your way</h2><p>Browse first, then decide how much of the trip you want to arrange yourself.</p></div>
+        <div class="traveler-path-grid">
+          <a class="traveler-path" href="#planner-options" data-start-planner aria-controls="planner-options" aria-expanded="false"><i class="fa-regular fa-map" aria-hidden="true"></i><span><strong>Make my own plan</strong><small>Build a day-by-day itinerary and save it.</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          <a class="traveler-path" href="adventure-marketplace.html"><i class="fa-solid fa-compass" aria-hidden="true"></i><span><strong>Choose a local experience</strong><small>Browse activities and contact the provider.</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          <a class="traveler-path" href="../agencyDashboard/packages.html"><i class="fa-solid fa-suitcase" aria-hidden="true"></i><span><strong>Choose a complete package</strong><small>See complete itineraries from travel offices.</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <p class="traveler-access-note" data-traveler-access></p>
+      </section>
+      <a class="traveler-path-back" href="#traveler-choice-title" data-exit-planner hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>All trip options</span></a>
+      <nav class="planner-navigation" aria-label="Trip planning steps" data-planner-progress></nav>
+      <form class="card planner-panel" id="planner-options" data-planner-form data-jordan-traveler aria-labelledby="planner-options-title">
+            <header class="planner-options__head">
+              <div>
+                <h2 id="planner-options-title">Plan your Jordan trip</h2>
+              </div>
+            </header>
+            <section class="planner-step-panel" data-planner-step-panel="trip" aria-labelledby="planner-trip-step-title">
+              <div class="planner-step-heading"><span class="planner-step-heading__icon"><i class="fa-solid fa-route" aria-hidden="true"></i></span><div><h3 id="planner-trip-step-title">Dates, places and travelers</h3></div></div>
+              <div class="planner-fields">
+          <label class="field">
+            <span class="field__label">Leaving from</span>
+            <div class="destination-combobox">
+              <input class="input" id="originSearch" name="origin" placeholder="Departure city" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="originSuggestions">
+              <button class="destination-toggle" id="originToggle" type="button" aria-label="Show departure suggestions" aria-expanded="false" aria-controls="originSuggestions"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+              <div class="destination-suggestions" id="originSuggestions" role="listbox" aria-label="Departure suggestions" hidden></div>
+            </div>
+          </label>
+          <label class="field">
+            <span class="field__label">Destination</span>
+            <div class="destination-combobox">
+              <input class="input" id="destinationSearch" data-jordan-only name="destination" placeholder="Choose a place in Jordan" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destinationSuggestions" required>
+              <button class="destination-toggle" id="destinationToggle" type="button" aria-label="Show destination suggestions" aria-expanded="false" aria-controls="destinationSuggestions"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+              <div class="destination-suggestions" id="destinationSuggestions" role="listbox" aria-label="Destination suggestions" hidden></div>
+            </div>
+          </label>
+          <label class="field">
+            <span class="field__label">Travelers</span>
+            <input class="input" name="travelers" type="number" min="1" max="20" value="2" inputmode="numeric" required>
+          </label>
+          <label class="field">
+            <span class="field__label">Trip duration</span>
+            <select class="input" name="duration">
+              <option>3 Days Quick Escape</option>
+              <option selected>6 Days Full Experience</option>
+              <option>10 Days Grand Tour</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Start date</span>
+            <input class="input" name="travelDate" type="date" autocomplete="off" required>
+          </label>
+          <label class="field">
+            <span class="field__label">How should we rank your options?</span>
+            <select class="input" name="budget">
+              <option value="Budget">Lowest price first</option>
+              <option value="Balanced" selected>Best value</option>
+              <option value="Luxury">Highest rated first</option>
+            </select>
+          </label>
+            </div>
+              <input type="hidden" name="vibe">
+              <input type="hidden" name="companions">
+              <input type="hidden" name="priority">
+              <input type="hidden" name="interests">
+              <input type="hidden" name="tripNotes">
+              <input type="hidden" name="tripPace">
+              <input type="hidden" name="activityLevel">
+              <div data-route-stops></div>
+            </section>
+            <section class="planner-step-panel" data-planner-step-panel="providers" aria-labelledby="planner-provider-step-title" hidden>
+              <div class="planner-step-heading"><span class="planner-step-heading__icon"><i class="fa-solid fa-handshake-angle" aria-hidden="true"></i></span><div><h3 id="planner-provider-step-title" data-i18n="plannerTripInterests">Trip interests</h3></div></div>
+              <div data-trip-style-choices></div>
+              <div class="planner-fields planner-fields--providers">
+                  <select name="style" hidden>
+                    <option value="Adventure &amp; Nature">Adventure &amp; Nature</option>
+                    <option value="Culture &amp; History">Culture &amp; History</option>
+                    <option value="Culinary &amp; Food">Culinary &amp; Food</option>
+                  </select>
+                <label class="field" hidden><span class="field__label" data-i18n="plannerAdventureActivityType">Adventure activity type</span><select class="input" name="experienceType"><option value="">Any matching activity</option></select></label>
+                <input type="hidden" name="providerStyle" value="Adventure &amp; Nature"><input type="hidden" name="supplierId" value="">
+              </div>
+
+              <div class="planner-wizard-actions planner-wizard-actions--split">
+
+                <button class="btn btn--primary btn--lg" type="submit"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> See my options</button>
+              </div>
+            </section>
+      </form>
+
+      <section id="planner-offers" class="planner-service-summary" aria-labelledby="planner-offers-title" tabindex="-1" hidden></section>
+
+      <section class="plan" id="plan" data-plan hidden aria-label="Your generated itinerary">
+          <header class="card plan-header">
+            <div class="plan-header__summary">
+              <p class="plan-ready" data-i18n="plannerReady">Your itinerary is ready</p>
+              <span class="pill pill--emerald" data-plan-style>Adventure &amp; Nature</span>
+              <h2 class="plan-header__title" data-plan-title>Jordan</h2>
+              <p class="plan-header__meta"><span data-plan-length>6 days</span> · <span data-quote="party">2 Adults</span> · <span data-plan-dates></span></p>
+              <p class="planner-review-intro" data-i18n="plannerReviewIntro">Open a day to see its activities, then review the price when you’re ready.</p>
+              <nav class="planner-result-nav" aria-label="Trip planning steps">
+                <a href="#trip-arrangements">Journey overview</a>
+                <a href="#trip-itinerary" data-i18n="plannerSeeDays">View days</a>
+                <a href="#trip-group" data-open-trip-group>Share with My Friends</a>
+              </nav>
+            </div>
+            <div class="plan-header__actions"><button class="btn btn--gold" type="button" data-save-itinerary>Save plan</button>
+              <a class="btn btn--gold planner-legacy-control" href="#trip-payment-summary" data-i18n="plannerSeePrice">See price and payment</a>
+              <details class="planner-manage-plan">
+                <summary class="btn btn--soft">Manage plan <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <div class="plan-header__tools" role="group" aria-label="Trip tools">
+                <a class="tool-btn" href="#planner-options">Edit trip details</a>
+                <a class="tool-btn planner-legacy-control" href="#planner-offers" data-review-offers data-i18n="plannerChangeOffers">Change experiences</a>
+                <button class="tool-btn tool-btn--sync" type="button"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Add to calendar</span></button>
+                <button class="tool-btn tool-btn--pdf" type="button"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Save as PDF</button>
+
+                </div>
+              </details>
+              <p class="planner-visible-tool-status" role="status" data-planner-tool-feedback></p>
+            </div>
+          </header>
+
+        <section id="trip-arrangements" class="card planner-logistics" data-planner-logistics hidden></section>
+        <section class="map-card planner-live-map" aria-labelledby="map-title">
+          <div class="widget-head">
+            <h3 class="widget-head__title" id="map-title" data-i18n="plannerLiveMap">Explore your route</h3>
+            <span class="map-card__tag" data-map-count></span>
+          </div>
+          <div class="planner-map-controls" data-map-stops></div>
+          <div class="planner-map-frame" data-live-map></div>
+          <div class="planner-map-footer">
+            <p data-map-status role="status"></p>
+            <a class="map-card__link" data-map-external href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer">Explore the area in Google Maps <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+          </div>
+        </section>
+
+        <div class="plan__col planner-result-days">
+          <h3 id="trip-itinerary" class="planner-itinerary-title">Day-by-day itinerary</h3>
+          <div class="day-list" data-day-list aria-labelledby="trip-itinerary"></div>
+          <details class="card planner-result-disclosure" id="trip-group">
+            <summary>Share with My Friends</summary>
+            <div class="trip-group-content" data-trip-group></div>
+          </details>
+
+          <details class="card planner-result-disclosure" data-trip-weather>
+            <summary><span data-i18n="plannerWeatherDisclosure">Weather options</span></summary>
+            <section class="weather-card" aria-labelledby="weather-title">
+              <h3 class="widget-head__title" id="weather-title"><i class="fa-solid fa-cloud-sun" aria-hidden="true"></i> Weather backup</h3>
+              <label class="field"><span data-i18n="plannerWeatherStop">Forecast by stop</span><select class="input" data-weather-stop></select></label>
+              <p data-weather-status role="status"></p>
+              <ul class="tips" data-weather-days></ul>
+              <small><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small>
+              <div class="forecast">
+                <span class="forecast__label" data-weather-label>Plan mode</span>
+                <span class="forecast__value" data-weather-value>Switch to rain mode whenever you need indoor ideas.</span>
+              </div>
+              <button class="btn btn--soft weather-refresh" type="button" data-weather-regenerate aria-pressed="false"><i class="fa-solid fa-cloud-rain" aria-hidden="true"></i> Show indoor alternatives</button>
+              <p class="weather-feedback" data-weather-feedback role="status" aria-live="polite"></p>
+              <ul class="tips">
+              <li data-weather-clothing hidden><i class="fa-solid fa-shirt" aria-hidden="true"></i> Wear a light waterproof jacket and grippy shoes; bring a compact umbrella.</li>
+              </ul>
+            </section>
+          </details>
+        </div>
+
+        <aside class="plan__col planner-booking-review planner-legacy-control">
+          <section class="quote-card" id="trip-payment-summary" aria-labelledby="quote-title">
+            <video class="quote-card__video" autoplay muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">
+              <source src="../shared/assets/img/payment.mp4" type="video/mp4">
+            </video>
+            <div class="quote-card__head">
+              <h3 class="quote-card__title" id="quote-title">Booking and payment</h3>
+              <span class="travelers-badge"><i class="fa-solid fa-user-group" aria-hidden="true"></i> <strong data-quote="travelers">2</strong> Travelers</span>
+            </div>
+              <section class="planner-booking-option" aria-labelledby="roamly-booking-title">
+                <h4 id="roamly-booking-title">Supplier experiences on Roamly</h4>
+                <p data-trip-payment-status role="status"></p>
+                <dl class="breakdown" data-roamly-estimates hidden>
+                  <div class="breakdown__row"><dt>Pay through Roamly · supplier experiences</dt><dd data-trip-experiences></dd></div>
+                </dl>
+                <button class="btn btn--gold" type="button" data-trip-payment hidden>Continue to booking</button>
+                <a class="btn btn--soft" href="#planner-offers" data-review-offers hidden>Choose supplier offers</a>
+              </section>
+            <div class="quote-total">
+              <p class="quote-total__label" data-trip-estimate-label>Estimated trip budget</p>
+              <p class="quote-total__amount" data-trip-combined></p>
+            </div>
+          </section>
+        </aside>
+      </section>
+    </div>
+
+    <dialog class="modal plan-change-modal" data-plan-change-dialog aria-labelledby="plan-change-title">
+      <form class="modal__card plan-change-form" data-plan-change-form>
+        <button class="close-btn modal__close" type="button" data-plan-change-close aria-label="Close request form"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <span class="plan-change-form__icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+        <p class="planner-requests__eyebrow">LET’S MAKE IT MORE YOU</p>
+        <h2 class="modal__title" id="plan-change-title">Not quite your kind of stop?</h2>
+        <p class="modal__text">Tell us what feels off and choose an experience that suits you better.</p>
+        <div class="plan-change-form__activity"><span data-change-day-label>DAY 01</span><strong data-change-activity-label>Selected activity</strong></div>
+        <label class="field"><span class="field__label">What doesn’t work for you?</span><textarea class="input" name="reason" rows="3" maxlength="500" required placeholder="For example: too crowded, too much walking, or not my kind of place."></textarea></label>
+        <label class="field"><span class="field__label">What would you rather do?</span><textarea class="input" name="preference" rows="3" maxlength="180" placeholder="Share a place, activity, or the kind of experience you prefer." required></textarea></label>
+        <p class="plan-change-form__note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Your change will be applied to this itinerary.</span></p>
+        <div class="plan-change-form__actions"><button class="btn btn--soft" type="button" data-plan-change-close>Keep this stop</button><button class="btn btn--primary" type="submit">Update this stop <i class="fa-solid fa-check" aria-hidden="true"></i></button></div>
+        <p class="plan-change-form__feedback" data-plan-change-feedback role="status" hidden></p>
+      </form>
+    </dialog>
+  </main>
+<!-- Booking and payment options -->
+  <dialog class="modal" id="checkout" aria-labelledby="checkout-title">
+    <form class="modal__card checkout" action="#" method="dialog">
+      <button class="close-btn modal__close" type="button" data-dialog-close aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <div class="checkout__head">
+        <span class="pill pill--emerald pill--xs"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Booking summary</span>
+        <h2 class="modal__title" id="checkout-title">Choose how you’d like to pay</h2>
+        <p class="modal__text">Review your trip total, included essentials, and payment split.</p>
+      </div>
+
+      <div class="checkout__summary">
+        <div class="checkout__summary-row">
+          <span><span data-plan-title>Jordan</span> · <span data-plan-length>6 days</span></span>
+          <strong data-quote="total-cents">$1,240.00</strong>
+        </div>
+        <ul class="cost-inclusions">
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i> Return flights</li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i> Accommodation</li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i> Local transfers and listed activities</li>
+        </ul>
+      </div>
+      <p class="checkout__demo-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> No card will be charged.</p>
+      <p class="checkout__inclusions">Meals, shopping, and personal spending are not included. You can choose and pay for them locally during your trip. Final rates depend on availability and confirmation.</p>
+
+      <fieldset class="pay-methods">
+        <legend class="field__label">Payment option</legend>
+        <div class="pay-methods__options">
+          <label class="pay-option">
+            <input type="radio" name="payment-option" value="full" checked>
+            <span class="pay-option__copy"><span class="pay-option__title">Pay in Full</span><span class="pay-option__text">Pay the full trip total in one payment.</span></span>
+          </label>
+          <label class="pay-option">
+            <input type="radio" name="payment-option" value="split">
+            <span class="pay-option__copy"><span class="pay-option__title">Split Bill</span><span class="pay-option__text">Divide the total equally between travelers.</span></span>
+          </label>
+        </div>
+      </fieldset>
+      <div class="payment-due" aria-live="polite">
+        <span><strong data-payment-label>Amount due today</strong><small data-payment-detail>One payment for the full trip</small></span>
+        <strong class="payment-due__amount" data-payment-amount>$1,240.00</strong>
+      </div>
+      <p class="split-payment-note" data-split-payment-note hidden><strong>Group payment window: 48 hours.</strong> Every traveler must complete their share within 48 hours. If the group does not complete payment in time, a 10% administrative fee is deducted and the remaining amount is refunded.</p>
+
+      <section class="checkout__form" aria-labelledby="payment-details-title">
+        <div class="checkout__payment-head"><h3 id="payment-details-title">Payment details</h3><span><i class="fa-regular fa-credit-card" aria-hidden="true"></i> Card payment</span></div>
+        <label class="field"><span class="field__label">Name on card</span><input class="input" name="cardholder" autocomplete="cc-name" placeholder="Full name on card" required></label>
+        <label class="field"><span class="field__label">Card number</span><input class="input" name="cardnumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19" pattern="[0-9 ]{13,19}" required></label>
+        <div class="form-row">
+          <label class="field"><span class="field__label">Expiry date</span><input class="input" name="expiry" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7" pattern="(0[1-9]|1[0-2])\s*/\s*([0-9]{2}|20[0-9]{2})" required></label>
+          <label class="field"><span class="field__label">Security code</span><input class="input" name="securityCode" inputmode="numeric" autocomplete="cc-csc" placeholder="CVV" maxlength="4" pattern="[0-9]{3,4}" required></label>
+        </div>
+        <p class="checkout__privacy-note">Your card details are used for this payment step and are not saved in your Roamly profile.</p>
+      </section>
+
+      <p class="checkout__status" data-payment-status role="status" hidden></p>
+      <div class="checkout__actions"><button class="btn btn--soft" type="button" data-dialog-close>Back to itinerary</button><button class="btn btn--primary" type="button" data-payment-continue>Pay $1,240.00</button></div>
+    </form>
+  </dialog>
+
+  <!-- Paywall modal -->
+  <dialog class="modal modal--dense" id="paywall" aria-labelledby="paywall-title">
+    <div class="modal__card paywall">
+      <button class="close-btn modal__close" type="button" data-dialog-close aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <span class="paywall__icon" aria-hidden="true"><i class="fa-solid fa-route"></i></span>
+      <h2 class="modal__title" id="paywall-title">Ready to plan another trip?</h2>
+      <p class="paywall__text">You have used your one free itinerary. Choose an additional trip credit or a subscription to continue.</p>
+      <a class="btn btn--primary btn--block" href="pricing.html">Explore plans</a>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container container--narrow site-footer__inner">
+      <section class="newsletter" aria-labelledby="newsletter-title">
+        <div>
+          <h2 class="newsletter__title" id="newsletter-title"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Subscribe to our newsletter</h2>
+          <p class="newsletter__text">Get stories from Jordan, local travel tips, and new experiences in your inbox.</p>
+        </div>
+        <form class="newsletter__form" action="#" method="post">
+          <label class="sr-only" for="newsletter-email">Email address</label>
+          <input class="newsletter__input" id="newsletter-email" type="email" name="email" placeholder="Enter your email..." autocomplete="email" required>
+          <button class="btn btn--primary" type="submit">Subscribe</button>
+        </form>
+      </section>
+
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="Roamly home">
+            <span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="32" height="28"></span>
+          </a><br>
+          <p class="footer-brand__text" style="color: var(--slate-400);">From the whole world to Jordan.</p><br>
+          <div class="socials">
+            <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true"></i></a>
+            <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+            <a href="#" aria-label="Twitter"><i class="fa-brands fa-twitter" aria-hidden="true"></i></a>
+            <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube" aria-hidden="true"></i></a>
+          </div>
+        </div>
+        <nav class="footer-col" aria-labelledby="footer-quick">
+          <h3 class="footer-col__title" id="footer-quick">Quick Links</h3>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="ai-planner.html">AI Planner </a></li>
+            <li><a href="destinations.html">Destinations</a></li>
+            <li><a href="deals.html">Packages &amp; Deals</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-labelledby="footer-top">
+          <h3 class="footer-col__title" id="footer-top">Top Destinations</h3>
+          <ul><li><a href="jordan-narrative.html?place=amman">Amman</a></li><li><a href="jordan-narrative.html?place=salt">As-Salt</a></li><li><a href="jordan-narrative.html?place=petra">Petra</a></li><li><a href="jordan-narrative.html?place=ajloun">Ajloun</a></li><li><a href="jordan-narrative.html?place=aqaba">Aqaba</a></li></ul>
+        </nav>
+        <nav class="footer-col" aria-labelledby="footer-support">
+          <h3 class="footer-col__title" id="footer-support">Support</h3>
+          <ul>
+            <li><a href="Contact-Us.html">Contact Us</a></li>
+            <li><a href="Contact-Us.html#faq">FAQs</a></li>
+            <li><a href="booking-guide.html">Booking Guide</a></li>
+            <li><a href="terms.html">Terms &amp; Conditions</a></li>
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <p class="copyright">© Roamly AI Travel Planner. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../shared/js/platform.js" defer></script>
+  <script src="../shared/js/hosted-cooking.js" defer></script><script src="js/trip-styles.js" defer></script><script src="../shared/js/supplier-services.js" defer></script><script src="js/planner-airports.js" defer></script><script src="js/planner-stays.js" defer></script><script src="js/planner-transport.js" defer></script><script src="js/planner-journey.js" defer></script><script src="../shared/js/jordan-locations.js" defer></script><script src="../shared/js/main.js" defer></script>
+<script src="../shared/js/sidebar-controls.js" defer></script><script src="../shared/js/translations-ar.js" defer></script><script src="../shared/js/i18n.js" defer></script><script src="../shared/js/roamly-features.js" defer></script><script src="../shared/js/offer-media.js" defer></script>
+  <script src="../shared/js/supplier-details.js" defer></script><script src="https://cdn.jsdelivr.net/npm/leaflet@@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script><script src="js/planner-map.js" defer></script><script src="js/trip-group.js" defer></script><script src="../shared/js/integration.js" defer></script></body>
+</html>

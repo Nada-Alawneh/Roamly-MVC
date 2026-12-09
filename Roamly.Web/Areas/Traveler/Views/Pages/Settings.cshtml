@@ -1,0 +1,110 @@
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings | Roamly</title>
+  <meta name="description" content="Set up your Roamly travel planning preferences and manage your saved trip data.">
+  <link rel="icon" type="image/png" href="../shared/assets/img/logo.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/layout.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="css/settings.css">
+  <link rel="stylesheet" href="../shared/css/features.css">
+<script src="../shared/js/platform.js" defer></script></head>
+<body class="user-settings-page" data-settings-page>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="Roamly home">
+       <span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
+        <i class="fa-solid fa-bars" aria-hidden="true"></i><span class="sr-only">Menu</span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul class="nav-pill">
+          <li><a class="nav-pill__link" href="index.html">Home</a></li>
+          <li>
+            <details class="rx-tourism">
+              <summary class="nav-pill__link" data-i18n="tourism">Explore Jordan ▾</summary>
+              <div class="rx-tourism-menu">
+                <a href="jordan-narrative.html" data-i18n="jordan">The Jordanian Narrative</a>
+                <a href="ai-planner.html" data-i18n="global">Jordan Trip Planner</a>
+              </div>
+            </details>
+          </li>
+          <li><a class="nav-pill__link" href="adventure-marketplace.html" data-experiences-link>Experiences</a></li>
+          <li><a class="nav-pill__link" href="destinations.html">Destinations</a></li>
+          <li><a class="nav-pill__link" href="pricing.html">Pricing</a></li>
+          <li><a class="nav-pill__link" href="about.html">About Us</a></li>
+          <li><a class="nav-pill__link" href="Contact-Us.html">Contact Us</a></li>
+          <li><a class="nav-pill__link" href="community.html" data-i18n="community">Community</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <div id="guestActions" class="nav-auth-group">
+          <a href="sign-in.html" class="btn btn--dark btn--md">
+            <i class="fa-regular fa-circle-user" aria-hidden="true"></i> Sign In
+          </a>
+        </div>
+
+        <div class="user-menu-wrap" id="loggedActions" style="display: none;">
+          <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-expanded="false">
+            <span class="user-avatar">N</span>
+            <span class="user-name">Nada Alawneh</span>
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdownMenu">
+            <div class="user-dropdown__header">
+              <p class="user-dropdown__title">Signed in as</p>
+              <p class="user-dropdown__email">nada@@roamly.com</p>
+            </div>
+            <ul class="user-dropdown__list">
+              <li><a href="profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> My Profile</a></li>
+              <li><a href="itineraries.html"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> My Itineraries</a></li>
+              <li><button type="button" class="currency-switch-btn"><i class="fa-solid fa-globe" aria-hidden="true"></i> Currency: <strong>USD ($)</strong></button></li>
+              <li><a href="settings.html" aria-current="page"><i class="fa-solid fa-gear" aria-hidden="true"></i> Account Settings</a></li>
+              <li class="user-dropdown__divider"></li>
+              <li><button type="button" id="logoutBtn" class="logout-link"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Log Out</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="settings-hero" aria-labelledby="settings-title"><div class="settings-hero__glow" aria-hidden="true"></div><div class="container settings-hero__inner"><div><p class="settings-kicker"><span></span> YOUR ROAMLY, YOUR RULES</p><h1 id="settings-title">Make every journey <em>feel like you.</em></h1><p>Set your travel defaults once, and let Roamly make planning feel a little more personal every time.</p></div><div class="settings-hero__art" aria-hidden="true"><span class="settings-art-orbit"></span><span class="settings-art-orbit settings-art-orbit--two"></span><i class="fa-solid fa-sliders"></i><i class="fa-solid fa-plane settings-art-plane"></i></div></div></section>
+
+    <section class="settings-layout container" aria-label="Account settings">
+      <aside class="settings-rail"><div class="settings-rail__identity"><span class="settings-rail__avatar" data-settings-initial>N</span><div><strong data-settings-name>Traveler</strong><small data-settings-email></small></div></div><p class="settings-rail__label">YOUR SETTINGS</p><a class="is-active" href="#travel-defaults"><i class="fa-solid fa-compass" aria-hidden="true"></i> Travel defaults</a><a href="#planning-options"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Planning options</a><a href="#currency-preference"><i class="fa-solid fa-coins" aria-hidden="true"></i> Currency</a><a href="#account-data"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Account &amp; data</a></aside>
+
+      <div class="settings-main">
+        <section class="settings-card settings-account-card" aria-labelledby="account-title"><div class="settings-card__icon settings-card__icon--navy"><i class="fa-solid fa-user-check" aria-hidden="true"></i></div><div class="settings-account-card__copy"><p class="settings-eyebrow">SIGNED IN SECURELY</p><h2 id="account-title">Your Roamly account</h2><p>Manage your personal details and sign-in security from your profile.</p><strong data-settings-account-email></strong></div><a class="settings-link-button" href="profile.html"><span>Open profile</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></section>
+
+        <form class="settings-card settings-form" data-settings-form id="travel-defaults">
+          <div class="settings-card__heading"><div class="settings-card__icon"><i class="fa-solid fa-route" aria-hidden="true"></i></div><div><p class="settings-eyebrow">YOUR USUAL WAY TO ROAM</p><h2>Travel defaults</h2><p>These choices prefill the AI Planner. You can change them for any trip.</p></div></div>
+          <div class="settings-fields"><label class="settings-field"><span>Usual number of travelers</span><select name="travelers"><option value="1">1 traveler</option><option value="2">2 travelers</option><option value="3">3 travelers</option><option value="4">4 travelers</option><option value="5">5 travelers</option><option value="6">6 travelers</option><option value="7">7 travelers</option><option value="8">8 travelers</option></select></label><label class="settings-field"><span>Budget style</span><select name="budget"><option>Budget</option><option selected>Balanced</option><option>Luxury</option></select></label><label class="settings-field settings-field--wide"><span>Favorite trip style</span><select name="style"><option>Culture &amp; Food</option><option>Adventure &amp; Outdoors</option><option>Relax &amp; Beach</option><option>Nightlife</option></select></label></div>
+          <label class="settings-toggle-row"><span class="settings-toggle-row__icon"><i class="fa-solid fa-bookmark" aria-hidden="true"></i></span><span class="settings-toggle-row__copy"><strong>Remember my travel defaults</strong><small>Use these choices to prefill new AI Planner trips.</small></span><input type="checkbox" name="rememberDefaults" data-settings-toggle><span class="settings-switch" aria-hidden="true"></span></label>
+          <div class="settings-form__footer"><p class="settings-feedback" data-settings-feedback role="status" aria-live="polite"></p><button class="btn btn--primary" type="submit"><i class="fa-solid fa-check" aria-hidden="true"></i> Save preferences</button></div>
+        </form>
+
+        <section class="settings-card" id="planning-options" aria-labelledby="planning-title"><div class="settings-card__heading"><div class="settings-card__icon settings-card__icon--gold"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></div><div><p class="settings-eyebrow">A LITTLE LESS REPETITION</p><h2 id="planning-title">Planning options</h2><p>Choose what Roamly should do with your trip ideas.</p></div></div><label class="settings-toggle-row"><span class="settings-toggle-row__icon"><i class="fa-regular fa-floppy-disk" aria-hidden="true"></i></span><span class="settings-toggle-row__copy"><strong>Automatically save generated plans</strong><small>New plans will appear in My Itineraries after you generate them.</small></span><input type="checkbox" data-auto-save-toggle><span class="settings-switch" aria-hidden="true"></span></label><p class="settings-inline-feedback" data-auto-save-feedback aria-live="polite"></p></section>
+
+        <section class="settings-card settings-currency-card" id="currency-preference" aria-labelledby="currency-title"><div class="settings-card__heading"><div class="settings-card__icon settings-card__icon--gold"><i class="fa-solid fa-coins" aria-hidden="true"></i></div><div><p class="settings-eyebrow">PRICES THAT FEEL FAMILIAR</p><h2 id="currency-title">Display currency</h2><p>Choose the currency used to display Roamly prices.</p></div></div><button class="currency-switch-btn settings-currency-trigger" type="button"><span class="settings-currency-trigger__globe"><i class="fa-solid fa-globe" aria-hidden="true"></i></span><span><small>Current currency</small><strong>USD ($)</strong></span><i class="fa-solid fa-chevron-right settings-currency-trigger__arrow" aria-hidden="true"></i></button></section>
+
+        <section class="settings-card" id="account-data" aria-labelledby="data-title"><div class="settings-card__heading"><div class="settings-card__icon settings-card__icon--navy"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></div><div><p class="settings-eyebrow">YOU’RE IN CONTROL</p><h2 id="data-title">Account &amp; data</h2><p>Keep your account protected and take a copy of your saved trip ideas.</p></div></div><div class="settings-actions"><a class="settings-action" href="profile.html#security"><span><i class="fa-solid fa-lock" aria-hidden="true"></i><span><strong>Password &amp; security</strong><small>Update your password in your profile.</small></span></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><button class="settings-action" type="button" data-export-itineraries><span><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i><span><strong>Export my trip data</strong><small>Download your saved itineraries and preferences.</small></span></span><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button></div><p class="settings-feedback" data-export-feedback role="status" aria-live="polite"></p></section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container container--narrow site-footer__inner"><section class="newsletter" aria-labelledby="newsletter-title"><div><h2 class="newsletter__title" id="newsletter-title"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Subscribe to our newsletter</h2><p class="newsletter__text">Get exclusive deals, AI travel tips, and destination inspiration straight to your inbox.</p></div><form class="newsletter__form" action="#" method="post"><label class="sr-only" for="newsletter-email">Email address</label><input class="newsletter__input" id="newsletter-email" type="email" name="email" placeholder="Enter your email..." autocomplete="email" required><button class="btn btn--primary" type="submit">Subscribe</button></form></section>
+    <div class="footer-grid"><div class="footer-brand"><a class="brand" href="index.html" aria-label="Roamly home"><span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span></a><br><p class="footer-brand__text" style="color: var(--slate-400);">From the whole world to Jordan.</p><br><div class="socials"><a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true"></i></a><a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a><a href="#" aria-label="Twitter"><i class="fa-brands fa-twitter" aria-hidden="true"></i></a><a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube" aria-hidden="true"></i></a></div></div><nav class="footer-col" aria-labelledby="footer-quick"><h3 class="footer-col__title" id="footer-quick">Quick Links</h3><ul><li><a href="index.html">Home</a></li><li><a href="ai-planner.html">AI Planner</a></li><li><a href="destinations.html">Destinations</a></li><li><a href="deals.html">Packages &amp; Deals</a></li><li><a href="pricing.html">Pricing</a></li></ul></nav><nav class="footer-col" aria-labelledby="footer-top"><h3 class="footer-col__title" id="footer-top">Top Destinations</h3><ul><li><a href="jordan-narrative.html?place=amman">Amman</a></li><li><a href="jordan-narrative.html?place=salt">As-Salt</a></li><li><a href="jordan-narrative.html?place=petra">Petra</a></li><li><a href="jordan-narrative.html?place=ajloun">Ajloun</a></li><li><a href="jordan-narrative.html?place=aqaba">Aqaba</a></li></ul></nav><nav class="footer-col" aria-labelledby="footer-support"><h3 class="footer-col__title" id="footer-support">Support</h3><ul><li><a href="Contact-Us.html">Contact Us</a></li><li><a href="Contact-Us.html#faq">FAQs</a></li><li><a href="booking-guide.html">Booking Guide</a></li><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="privacy-policy.html">Privacy Policy</a></li></ul></nav></div><p class="copyright">© Roamly AI Travel Planner. All Rights Reserved.</p></div></footer>
+  <script src="../shared/js/main.js" defer></script>
+<script src="../shared/js/translations-ar.js" defer></script><script src="../shared/js/i18n.js" defer></script>
+<script src="../shared/js/roamly-features.js" defer></script>
+<script src="../shared/js/integration.js" defer></script></body>
+</html>

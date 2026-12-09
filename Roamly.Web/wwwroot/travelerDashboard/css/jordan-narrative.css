@@ -1,0 +1,505 @@
+.jordan-narrative,
+.jordan-booking {
+  --jordan-ink: #2e241e;
+  --jordan-sand: #faf3e8;
+  --jordan-paper: #fffaf2;
+  --jordan-rust: #873a29;
+  --jordan-olive: #3d4831;
+  --jordan-border: #dfcdb9;
+}
+
+.jordan-narrative {
+  background: var(--jordan-sand);
+  color: var(--jordan-ink);
+}
+
+.jordan-anthem {
+  margin-block-start: .85rem;
+  min-block-size: 2.75rem;
+}
+
+.jordan-anthem-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  min-block-size: 2.75rem;
+  padding-inline: .95rem;
+  border: 1px solid #e2c292;
+  border-radius: 999px;
+  background: #2e241e;
+  color: #fffaf2;
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.jordan-anthem-toggle:hover {
+  background: #4b3428;
+}
+
+.jordan-anthem-toggle:focus-visible {
+  outline: 2px solid #cc823d;
+  outline-offset: 3px;
+}
+
+.jordan-anthem-icon {
+  flex: none;
+  inline-size: .75rem;
+  block-size: .8rem;
+  background: #ffe3a9;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.jordan-anthem-toggle[aria-pressed="true"] .jordan-anthem-icon {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.jordan-anthem.is-floating .jordan-anthem-toggle {
+  position: fixed;
+  inset-inline-start: 1rem;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 4px 16px #29180e45;
+}
+
+.jordan-route {
+  position: fixed;
+  z-index: 15;
+  inset-inline-end: clamp(.65rem, 2vw, 1.5rem);
+  inset-block-start: 0;
+  display: grid;
+  justify-items: end;
+  gap: .5rem;
+  inline-size: max-content;
+  max-inline-size: min(19rem, calc(100vw - 6rem));
+  transform: translateY(var(--jordan-flag-y, 64vh));
+  transition: transform 220ms ease-out;
+  pointer-events: none;
+}
+
+.jordan-route[hidden] {
+  display: none;
+}
+
+.jordan-route-mark {
+  position: relative;
+  inline-size: clamp(5.1rem, 9vw, 8.25rem);
+  filter: drop-shadow(0 5px 9px #29180e38);
+}
+
+.jordan-route-map {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.jordan-route-map path {
+  fill: #f0ddbc;
+  stroke: #7b5943;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  transition: fill 240ms ease;
+}
+
+.jordan-route-map .is-current {
+  fill: #a52538;
+  stroke: #5e1926;
+  filter: drop-shadow(0 0 3px #ffcf75);
+}
+
+.jordan-route-map.is-finale path {
+  fill: #197249;
+  stroke: #e2c298;
+}
+
+.jordan-route-copy {
+  color: #211710;
+  text-align: end;
+  font-size: clamp(.95rem, 1.3vw, 1.08rem);
+  line-height: 1.5;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px #fffaf2;
+  text-shadow: 0 1px 6px #fffaf2, 0 2px 12px #fffaf2;
+}
+
+.jordan-route-copy strong {
+  display: block;
+  color: #773121;
+  font-weight: 850;
+}
+
+.jordan-route-copy p {
+  margin: .15rem 0 0;
+  font-weight: 750;
+}
+
+@media (max-width: 760px) {
+  .jordan-route { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .jordan-route-copy { font-size: .88rem; }
+}
+
+.jordan-route-flag {
+  display: block;
+  inline-size: clamp(3.9rem, 7.6vw, 6.7rem);
+  block-size: auto;
+  margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jordan-route, .jordan-route-map path { transition: none; }
+}
+
+#irbid .jordan-photo figcaption a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.jordan-index h2,
+.jordan-narrative .jordan-chapter h2,
+.jordan-narrative .jordan-chapter h1,
+.jordan-booking h2 {
+  font-family: var(--font);
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  line-height: 1.12;
+  color: var(--jordan-ink);
+}
+
+.jordan-index a {
+  background: var(--jordan-paper);
+  border-color: var(--jordan-border);
+  color: var(--jordan-olive);
+  font-weight: 650;
+}
+
+.jordan-index a:hover,
+.jordan-index a:focus-visible {
+  background: #e9e8d8;
+}
+
+.jordan-chapters {
+  padding-block-end: 2rem;
+}
+
+.jordan-chapters > .jordan-chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.25rem, 3vw, 2rem) clamp(1.5rem, 5vw, 5rem);
+  padding-block: clamp(2rem, 5vw, 4.5rem);
+  border-block-start: 1px solid var(--jordan-border);
+}
+
+.jordan-arrival {
+  grid-column: 1 / -1;
+  padding-inline-start: clamp(.85rem, 2vw, 1.4rem);
+  border-inline-start: 4px solid var(--jordan-rust);
+}
+
+.jordan-narrative .jordan-arrival :is(h1, h2) {
+  margin-block: .2rem .5rem;
+}
+
+.jordan-arrival .jordan-arrival-line {
+  max-inline-size: 58ch;
+  margin: 0;
+  color: var(--jordan-olive);
+  font-size: clamp(1.08rem, 2vw, 1.4rem);
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+.jordan-place .jordan-arrival {
+  margin-block-end: 1.5rem;
+}
+
+.jordan-chapters .jordan-chapter-copy {
+  padding: 0;
+}
+
+.jordan-chapters .jordan-photo {
+  border-radius: 1rem;
+}
+
+.jordan-chapters .jordan-photo img {
+  aspect-ratio: 4 / 3;
+}
+
+.jordan-chapters .jordan-transition {
+  border-color: var(--jordan-rust);
+  color: var(--jordan-olive);
+}
+
+.jordan-narrative .jordan-place {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--jordan-border);
+  border-radius: 1.15rem;
+  background: var(--jordan-paper);
+  box-shadow: 0 .65rem 1.4rem #4d2b1410;
+}
+
+.jordan-narrative .jordan-photo {
+  position: relative;
+  background: #e6d1bc;
+}
+
+.jordan-narrative .jordan-place .jordan-photo {
+  border-radius: 0;
+}
+
+.jordan-photo figcaption {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: .8rem;
+  inset-inline-start: .8rem;
+  padding: .3rem .7rem;
+  border-radius: .25rem;
+  background: #2e241ee8;
+  color: #fffaf2;
+}
+
+.jordan-chapter-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(1.1rem, 2.5vw, 1.7rem);
+}
+
+.jordan-chapter-copy .jordan-region,
+.jordan-booking .eyebrow {
+  color: var(--jordan-rust);
+}
+
+.jordan-narrative .jordan-chapter h2 {
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+}
+
+.jordan-narrative .jordan-chapter h3 {
+  color: var(--jordan-olive);
+}
+
+.jordan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  margin-block-start: auto;
+  padding-block-start: .85rem;
+}
+
+.jordan-book.rx-button,
+.jordan-booking .rx-button {
+  min-height: 44px;
+  background: var(--jordan-rust);
+  color: #fffaf2;
+}
+
+.jordan-book:hover,
+.jordan-booking .rx-button:hover {
+  background: #692b1d;
+}
+
+.jordan-learn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: .55rem .9rem;
+  border: 1px solid var(--jordan-border);
+  border-radius: .65rem;
+  color: var(--jordan-olive);
+  font-weight: 700;
+}
+
+.jordan-learn:hover {
+  background: #eee9d8;
+}
+
+.jordan-place-wrap {
+  padding-block: 1.5rem 3rem;
+}
+
+.jordan-place-wrap > nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-block-end: 1rem;
+}
+
+.jordan-narrative .jordan-place .jordan-photo img {
+  aspect-ratio: 16 / 9;
+  object-position: center;
+}
+
+.jordan-place .jordan-chapter-copy {
+  width: min(100%, 55rem);
+  margin-inline: auto;
+  padding: clamp(1.2rem, 5vw, 3.5rem);
+}
+
+.jordan-place .jordan-story p + p {
+  margin-block-start: 1rem;
+}
+
+.jordan-narrative .jordan-place .jordan-place-intro,
+.jordan-narrative .jordan-visit-guide h2 {
+  margin: 0 0 .8rem;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+
+.jordan-visit-guide {
+  display: grid;
+  gap: clamp(1.35rem, 4vw, 2.4rem);
+  margin-block: clamp(1.8rem, 5vw, 3rem) .75rem;
+}
+
+.jordan-guide-story,
+.jordan-guide-route {
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--jordan-border);
+}
+
+.jordan-place .jordan-guide-route ol {
+  margin: 0;
+  padding-inline-start: 1.65rem;
+  list-style: decimal;
+}
+
+[dir="rtl"] .jordan-place .jordan-guide-route ol {
+  list-style-type: arabic-indic;
+}
+
+.jordan-guide-route li {
+  padding-inline-start: .35rem;
+}
+
+.jordan-guide-route li + li {
+  margin-block-start: 1rem;
+}
+
+.jordan-guide-route li::marker {
+  color: var(--jordan-rust);
+  font-weight: 800;
+}
+
+.jordan-place .jordan-guide-route h3 {
+  margin: 0 0 .2rem;
+}
+
+.jordan-visit-plan {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-inline-start: 4px solid var(--jordan-rust);
+  background: #f1e6d6;
+}
+
+.jordan-visit-plan ul {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  list-style: disc;
+  color: var(--jordan-ink);
+  line-height: 1.7;
+}
+
+.jordan-booking {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--jordan-border);
+  border-radius: 1.1rem;
+  background: var(--jordan-paper);
+  color: var(--jordan-ink);
+}
+
+.jordan-booking::backdrop {
+  background: #271b16b8;
+}
+
+.jordan-booking > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3;
+  object-fit: cover;
+}
+
+.jordan-booking-copy {
+  padding: clamp(1rem, 4vw, 2rem);
+}
+
+.jordan-booking .rx-close {
+  position: absolute;
+  inset-block-start: .65rem;
+  inset-inline-end: .65rem;
+  display: grid;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--jordan-border);
+  border-radius: 50%;
+  background: var(--jordan-paper);
+  color: var(--jordan-ink);
+}
+
+.jordan-booking-option {
+  margin-block-start: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--jordan-border);
+  border-radius: .75rem;
+}
+
+.jordan-booking-option dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .7rem;
+  margin-block: 1rem;
+}
+
+.jordan-booking-option dt {
+  font-size: .82rem;
+  color: var(--jordan-olive);
+}
+
+.jordan-booking-option dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+@media (min-width: 761px) {
+  .jordan-chapters > .jordan-chapter:nth-child(odd) .jordan-photo,
+  .jordan-chapters > .jordan-chapter:nth-child(odd) .jordan-chapter-copy {
+    grid-row: 2;
+  }
+
+  .jordan-chapters > .jordan-chapter:nth-child(even) .jordan-photo {
+    grid-area: 2 / 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .jordan-chapters > .jordan-chapter { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 580px) {
+  .jordan-place-wrap { padding-block-start: 3.6rem; }
+  .jordan-narrative .jordan-place .jordan-photo img { aspect-ratio: 4 / 3; }
+}
+.jordan-chapters>.jordan-chapter[hidden],.jordan-continuation[hidden]{display:none}
+.jordan-chapters>.jordan-chapter{scroll-margin-top:95px}
+.jordan-continuation{padding:clamp(18px,3vw,30px);margin-block:0 35px;border-radius:16px;background:#111b30;color:#fff;text-align:center}
+.jordan-continuation h2{margin:0;color:#fff}
+.jordan-continuation p{margin:5px 0 12px;color:#eee5cf}
+.jordan-continue{display:inline-flex;align-items:center;min-height:44px;padding:9px 15px;border-radius:9px;background:#e8ae4d;color:#111b30;font-weight:750;text-decoration:none}
+.jordan-continue:hover{background:#f6d38a;color:#111b30}
+.jordan-place-links{display:flex;flex-wrap:wrap;gap:10px;margin-block:20px 30px}
+.jordan-motif{min-height:clamp(190px,29vw,330px);display:grid;place-items:center;padding:24px;border-radius:14px;background:radial-gradient(ellipse at 15% 90%,#ad7a3d,#142038 70%);color:#f8e8c4}
+.jordan-motif--azraq{background:radial-gradient(ellipse at 15% 90%,#48675d,#142038 70%)}
+.jordan-motif p{max-width:14ch;margin:0;text-align:center;color:inherit;font-size:clamp(1.8rem,4vw,3.1rem);line-height:1.15;font-weight:750;text-wrap:balance}

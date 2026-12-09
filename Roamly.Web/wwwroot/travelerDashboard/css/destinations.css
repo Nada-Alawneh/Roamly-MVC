@@ -1,0 +1,119 @@
+/* ==========================================================================
+   Roamly — Destinations page (Figma frame "Destinations")
+   ========================================================================== */
+
+.page-hero--destinations { position: relative; isolation: isolate; min-height: 410px; display: flex; align-items: center; overflow: hidden; padding-block: 42px; background: var(--roamly-navy); }
+.destinations-hero__video { position: absolute; z-index: -2; inset: 0; overflow: hidden; }
+.destinations-hero__video video { width: 100%; height: 100%; object-fit: cover; object-position: center 24%; filter: brightness(1.12) contrast(1.04) saturate(1.06); }
+.page-hero--destinations::after { position: absolute; z-index: -1; inset: 0; content: ""; background: linear-gradient(90deg, rgba(8, 19, 41, .86) 0%, rgba(8, 19, 41, .7) 27%, rgba(8, 19, 41, .38) 46%, rgba(8, 19, 41, .08) 72%, transparent 100%), linear-gradient(0deg, rgba(8, 19, 41, .18), transparent 55%); pointer-events: none; }
+.page-hero--destinations .page-hero__inner { position: relative; z-index: 1; width: 100%; max-width: calc(1200px + 2 * var(--gutter)); gap: 13px; }
+.page-hero--destinations .eyebrow { color: #efd38c; }
+.page-hero--destinations .page-hero__title { max-width: 760px; font-size: clamp(34px, 4vw, 52px); line-height: 1.08; letter-spacing: -.035em; text-shadow: 0 3px 22px rgba(5, 14, 30, .48); }
+.page-hero--destinations .page-hero__title span { color: #e9c979; }
+.page-hero--destinations .page-hero__lead { max-width: 640px; color: rgba(238, 243, 250, .96); font-size: 15px; line-height: 1.65; text-shadow: 0 2px 15px rgba(5, 14, 30, .55); }
+
+@media (max-width: 640px) {
+  .page-hero--destinations { min-height: 340px; padding-block: 34px; }
+  .page-hero--destinations::after { background: linear-gradient(90deg, rgba(8, 19, 41, .88), rgba(8, 19, 41, .58) 68%, rgba(8, 19, 41, .2)), linear-gradient(0deg, rgba(8, 19, 41, .2), transparent 55%); }
+  .page-hero--destinations .page-hero__title { font-size: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .destinations-hero__video video { display: none; } }
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-color: var(--slate-200);
+  border-radius: var(--radius-lg);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  background: var(--slate-100);
+  color: var(--slate-700);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.chip:hover { background: var(--slate-200); }
+
+.chip[aria-pressed="true"] {
+  background: var(--roamly-navy);
+  color: var(--white);
+}
+
+.filter-bar__search {
+  width: 256px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.destination-match {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0 24px;
+  padding: 16px 20px;
+  border: 1px solid rgba(217, 164, 65, 0.28);
+  border-radius: 18px;
+  background: linear-gradient(110deg, rgba(217, 164, 65, 0.1), rgba(255, 255, 255, 0.92) 62%);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+}
+.destination-match[hidden] { display: none; }
+.destination-match__icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(217, 164, 65, 0.24);
+  border-radius: 14px;
+  background: #fff8e8;
+  color: #b47b24;
+}
+.destination-match__eyebrow { color: #9a6a1f; font-size: 9px; font-weight: 900; letter-spacing: .14em; }
+.destination-match__text { margin-top: 4px; color: #172033; font-size: 14px; line-height: 1.5; font-weight: 700; }
+.dest-card.is-recommended { border-color: rgba(217, 164, 65, .62); box-shadow: 0 16px 36px rgba(154, 106, 31, .15); }
+.dest-card__match-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 999px;
+  background: rgba(17, 28, 50, .88);
+  color: #f5d58d;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 800;
+  box-shadow: 0 5px 14px rgba(15,23,42,.2);
+}
+.dest-card__match-badge i { font-size: 9px; }
+
+.empty-state {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--slate-500);
+}
+
+@media (max-width: 720px) {
+  .filter-bar { flex-direction: column; align-items: stretch; }
+  .filter-bar__search { width: 100%; }
+}

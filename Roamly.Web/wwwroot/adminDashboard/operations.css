@@ -1,0 +1,37 @@
+.admin-operations header.topbar { background: var(--ro-workspace-header); color: #f5f7fc; border-bottom: 1px solid var(--ro-jordan-gold); }
+.admin-operations :is(.topbar-left h2,.topbar .profile-name) { color: inherit; }
+.admin-operations :is(.topbar .profile-role,.topbar .profile-chevron) { color: #c5d0e2; }
+.admin-operations .topbar .live-pill { background: #e8ae4d12; color: #f0c170; border: 1px solid #e8ae4d55; }
+.admin-operations .topbar .live-dot { background: currentColor; }
+.admin-operations .topbar .profile-dropdown { color: var(--ink); }
+.admin-operations .sidebar-nav { scrollbar-color: #e8ae4d transparent; }
+.admin-pending-count { margin-inline-start: auto; padding: 2px 7px; border-radius: 999px; background: #f6ddb1; color: #382a16; }
+.admin-operation-panel { margin-block-end: 16px; overflow: hidden; }
+.admin-receipt-panel { margin-block-start: 16px; }
+.admin-operation-panel .panel-title { margin: 0; font-size: 1.15rem; }
+.admin-account-filters { display: grid; gap: 12px; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); padding: 16px 20px; background: #f6f3ed; }
+.admin-account-filters label { display: grid; min-width: 0; gap: 5px; color: #17243b; font-size: .82rem; font-weight: 700; }
+.admin-account-filters .filter-input { width: 100%; min-width: 0; min-height: 42px; }
+.admin-account-list { list-style: none; margin: 0; padding: 0; }
+.admin-account-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px 16px; align-items: center; margin: 0; padding: 13px 20px; border-bottom: 1px solid #e7e0d4; }
+.admin-account-row:last-child { border-bottom: 0; }
+.admin-account-detail { min-width: 0; display: grid; gap: 4px; }
+.admin-account-row small { color: #52627a; overflow-wrap: anywhere; }
+.admin-review-state { width: fit-content; border-radius: 999px; color: #273753; background: #edf1f5; padding: 4px 10px; font-size: .76rem; font-weight: 750; }
+.admin-review-state[data-state=pending], .admin-review-state[data-state=needs-information] { background: #fbefd8; color: #735019; }
+.admin-review-state[data-state=approved] { background: #e5f2ec; color: #225441; }
+.admin-review-state:is([data-state=rejected],[data-state=suspended]) { background: #fbe9e7; color: #8a2a29; }
+.admin-account-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-account-actions button { border: 1px solid #dbe2eb; border-radius: var(--ro-workspace-control-radius); padding: 7px 9px; min-height: var(--ro-workspace-control-height); background: #fff; color: #182641; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.admin-account-actions button[data-decision=approved] { background: #e8ae4d; border-color: #e8ae4d; color: #111b30; }
+.admin-account-actions button[data-decision=rejected] { color: #8a2a29; }
+[data-account-directory] > p { padding: 12px 20px; }
+.admin-receipt-panel .admin-account-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+@media (max-width: 760px) {
+  .admin-account-row, .admin-receipt-panel .admin-account-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .admin-account-filters { grid-template-columns: minmax(0, 1fr); }
+}
+.admin-operation-links { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 10px; }
+.admin-operations .stat-val[data-admin-commission] { overflow-wrap: anywhere; }

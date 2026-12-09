@@ -1,0 +1,138 @@
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking Guide | Roamly</title>
+  <meta name="description" content="Learn how to explore destinations, create and save a Roamly itinerary, and understand your trip planning options.">
+  <link rel="icon" type="image/png" href="../shared/assets/img/logo.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/layout.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="css/booking-guide.css">
+  <link rel="stylesheet" href="../shared/css/features.css">
+<script src="../shared/js/platform.js" defer></script>  <link rel="stylesheet" href="../shared/css/jordan-identity.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="Roamly home">
+       <span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
+        <i class="fa-solid fa-bars" aria-hidden="true"></i><span class="sr-only">Menu</span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul class="nav-pill">
+          <li><a class="nav-pill__link" href="index.html">Home</a></li>
+          <li>
+            <details class="rx-tourism">
+              <summary class="nav-pill__link" data-i18n="tourism">Explore Jordan ▾</summary>
+              <div class="rx-tourism-menu">
+                <a href="jordan-narrative.html" data-i18n="jordan">The Jordanian Narrative</a>
+                <a href="ai-planner.html" data-i18n="global">Jordan Trip Planner</a>
+              </div>
+            </details>
+          </li>
+          <li><a class="nav-pill__link" href="adventure-marketplace.html" data-experiences-link>Experiences</a></li>
+          <li><a class="nav-pill__link" href="destinations.html">Destinations</a></li>
+          <li><a class="nav-pill__link" href="pricing.html">Pricing</a></li>
+          <li><a class="nav-pill__link" href="about.html">About Us</a></li>
+          <li><a class="nav-pill__link" href="Contact-Us.html">Contact Us</a></li>
+          <li><a class="nav-pill__link" href="community.html" data-i18n="community">Community</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <div id="guestActions" class="nav-auth-group">
+          <a href="sign-in.html" class="btn btn--dark btn--md">
+            <i class="fa-regular fa-circle-user" aria-hidden="true"></i> Sign In
+          </a>
+        </div>
+
+        <div class="user-menu-wrap" id="loggedActions" style="display: none;">
+          <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-expanded="false">
+            <span class="user-avatar">N</span>
+            <span class="user-name">Nada Alawneh</span>
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdownMenu">
+            <div class="user-dropdown__header">
+              <p class="user-dropdown__title">Signed in as</p>
+              <p class="user-dropdown__email">nada@@roamly.com</p>
+            </div>
+            <ul class="user-dropdown__list">
+              <li><a href="profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> My Profile</a></li>
+              <li><a href="itineraries.html"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> My Itineraries</a></li>
+              <li><button type="button" class="currency-switch-btn"><i class="fa-solid fa-globe" aria-hidden="true"></i> Currency: <strong>USD ($)</strong></button></li>
+              <li><a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i> Account Settings</a></li>
+              <li class="user-dropdown__divider"></li>
+              <li><button type="button" id="logoutBtn" class="logout-link"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Log Out</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="booking-guide-page">
+    <section class="booking-hero" aria-labelledby="booking-title">
+      <div class="booking-hero__glow" aria-hidden="true"></div>
+      <div class="container booking-hero__inner">
+        <div class="booking-hero__copy"><p class="booking-kicker"><span></span> YOUR ROAMLY BOOKING GUIDE</p><h1 id="booking-title">Choose your way through <em>Jordan.</em></h1><p>Save a plan, book a local experience, or choose a complete package in Jordan.</p><div class="booking-hero__actions"><a class="btn btn--primary btn--lg" href="ai-planner.html">Start planning <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><a class="booking-hero__link" href="#booking-steps">See how it works <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a></div></div>
+        <div class="booking-hero__visual" aria-label="A visual guide from inspiration to itinerary">
+          <div class="booking-ticket">
+            <div class="booking-ticket__top"><span class="booking-ticket__brand"><img src="../shared/assets/img/logo.png" alt="Roamly" width="118" height="48"></span><span class="booking-ticket__tag">YOUR TRIP, YOUR WAY</span></div>
+            <div class="booking-ticket__route"><div><small>START WITH</small><strong>An idea</strong><span>Choose a place or feeling</span></div><div class="booking-ticket__path"><i class="fa-solid fa-plane" aria-hidden="true"></i></div><div><small>SHAPE INTO</small><strong>Your itinerary</strong><span>Made around your details</span></div></div>
+            <div class="booking-ticket__divider"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="booking-ticket__bottom"><span><i class="fa-solid fa-compass" aria-hidden="true"></i> EXPLORE</span><span><i class="fa-solid fa-sliders" aria-hidden="true"></i> PERSONALIZE</span><span><i class="fa-regular fa-bookmark" aria-hidden="true"></i> SAVE</span></div>
+          </div>
+          <span class="booking-visual__orbit booking-visual__orbit--one" aria-hidden="true"></span><span class="booking-visual__orbit booking-visual__orbit--two" aria-hidden="true"></span>
+          <span class="booking-visual__spark booking-visual__spark--one" aria-hidden="true"></span><span class="booking-visual__spark booking-visual__spark--two" aria-hidden="true"></span>
+        </div>
+      </div>
+      <a class="booking-hero__scroll" href="#booking-steps">SCROLL TO EXPLORE <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+    </section>
+
+    <section class="booking-intro container" aria-label="Booking overview"><div><p class="booking-kicker booking-kicker--light">THE SHORT VERSION</p><h2>Find what fits your Jordan trip.</h2></div><p>Explore the Jordanian Narrative, build and save your own itinerary, or view bookable options from local partners.</p></section>
+
+    <section class="booking-steps" id="booking-steps" aria-labelledby="steps-title"><div class="container"><div class="booking-section-heading"><p class="booking-kicker booking-kicker--light">YOUR JOURNEY, STEP BY STEP</p><h2 id="steps-title">Explore, plan or book.</h2><p>Choose the path that suits your trip.</p></div>
+      <div class="booking-steps__grid">
+        <article class="booking-step"><span class="booking-step__num">01</span><span class="booking-step__icon"><i class="fa-solid fa-compass" aria-hidden="true"></i></span><h3>Explore freely</h3><p>Read the Jordanian Narrative one place at a time.</p><a href="jordan-narrative.html">Explore destinations <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></article>
+        <article class="booking-step"><span class="booking-step__num">02</span><span class="booking-step__icon"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span><h3>Save your own itinerary</h3><p>Choose dates, budget and interests, then build a day-by-day Jordan itinerary.</p><a href="ai-planner.html">Open AI Planner <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></article>
+        <article class="booking-step"><span class="booking-step__num">03</span><span class="booking-step__icon"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span><h3>Book a local experience</h3><p>Choose a single activity and message the provider if you have a question.</p><a href="adventure-marketplace.html">Browse local experiences <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></article>
+        <article class="booking-step"><span class="booking-step__num">04</span><span class="booking-step__icon"><i class="fa-regular fa-bookmark" aria-hidden="true"></i></span><h3>Choose a complete package</h3><p>See the itinerary, accommodation and activities included by the travel office.</p><a href="../agencyDashboard/packages.html">Browse Jordan packages <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></article>
+      </div>
+    </div></section>
+
+    <section class="booking-next container" aria-labelledby="next-title"><div class="booking-next__copy"><p class="booking-kicker booking-kicker--light">BEFORE YOU CONFIRM</p><h2 id="next-title">Review what’s included.</h2><p>Review the total, meeting point and cancellation terms for the activity or package you choose.</p><a class="booking-inline-link" href="ai-planner.html">See the planner <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div><div class="booking-next__card"><span class="booking-next__icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span><strong>Before you book</strong><p>Ask the provider or travel office about changes before you confirm.</p><a href="Contact-Us.html">Questions? Contact us <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div></section>
+
+    <section class="booking-faq" aria-labelledby="booking-faq-title"><div class="container booking-faq__inner"><div><p class="booking-kicker booking-kicker--light">GOOD TO KNOW</p><h2 id="booking-faq-title">A few quick answers.</h2><p>Need help with something specific? Our contact page is the best place to start.</p><a class="btn btn--dark" href="Contact-Us.html">Contact Roamly support</a></div><div class="booking-faq__list">
+      <details><summary>Can I use the planner before I create an account?<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><p>Yes. Browse the site and customize the planner freely. Sign in is requested when you generate your first itinerary.</p></details>
+      <details><summary>How many plans can I generate for free?<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><p>One itinerary generation is included per account. To generate more, compare the plans on our Pricing page.</p></details>
+      <details><summary>Does Book Trip reserve flights or accommodation?<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><p>No. It opens your trip cost summary. No payment is processed and no reservation is made through Roamly.</p></details>
+      <details><summary>Where do I find a plan I saved?<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><p>Sign in, open the account menu, and choose My Itineraries to review your saved plans.</p></details>
+    </div></div></section>
+
+    <section class="booking-final container"><div><p class="booking-kicker booking-kicker--light">READY WHEN YOU ARE</p><h2>Start with somewhere.</h2><p>Your first itinerary is one idea away.</p></div><a class="btn btn--primary btn--lg" href="ai-planner.html">Plan your first trip <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container container--narrow site-footer__inner">
+      <section class="newsletter" aria-labelledby="newsletter-title"><div><h2 class="newsletter__title" id="newsletter-title"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Subscribe to our newsletter</h2><p class="newsletter__text">Get destination inspiration and thoughtful travel planning tips in your inbox.</p></div><form class="newsletter__form" action="#" method="post"><label class="sr-only" for="newsletter-email">Email address</label><input class="newsletter__input" id="newsletter-email" type="email" name="email" placeholder="Enter your email..." autocomplete="email" required><button class="btn btn--primary" type="submit">Subscribe</button></form></section>
+      <div class="footer-grid">
+        <div class="footer-brand"><a class="brand" href="index.html" aria-label="Roamly home"><span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span></a><br><p class="footer-brand__text" style="color: var(--slate-400);">From the whole world to Jordan.</p><br><div class="socials"><a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true"></i></a><a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a><a href="#" aria-label="Twitter"><i class="fa-brands fa-twitter" aria-hidden="true"></i></a><a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube" aria-hidden="true"></i></a></div></div>
+        <nav class="footer-col" aria-labelledby="footer-quick"><h3 class="footer-col__title" id="footer-quick">Quick Links</h3><ul><li><a href="index.html">Home</a></li><li><a href="ai-planner.html">AI Planner</a></li><li><a href="destinations.html">Destinations</a></li><li><a href="../agencyDashboard/packages.html">Packages &amp; Deals</a></li><li><a href="pricing.html">Pricing</a></li></ul></nav>
+        <nav class="footer-col" aria-labelledby="footer-top"><h3 class="footer-col__title" id="footer-top">Top Destinations</h3><ul><li><a href="jordan-narrative.html?place=amman">Amman</a></li><li><a href="jordan-narrative.html?place=salt">As-Salt</a></li><li><a href="jordan-narrative.html?place=petra">Petra</a></li><li><a href="jordan-narrative.html?place=ajloun">Ajloun</a></li><li><a href="jordan-narrative.html?place=aqaba">Aqaba</a></li></ul></nav>
+        <nav class="footer-col" aria-labelledby="footer-support"><h3 class="footer-col__title" id="footer-support">Support</h3><ul><li><a href="about.html">About Us</a></li><li><a href="Contact-Us.html">Contact Us</a></li><li><a href="Contact-Us.html#faq">FAQs</a></li><li><a href="booking-guide.html" aria-current="page">Booking Guide</a></li><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="privacy-policy.html">Privacy Policy</a></li></ul></nav>
+      </div>
+      <p class="copyright">© Roamly AI Travel Planner. All Rights Reserved.</p>
+    </div>
+  </footer>
+  <script src="../shared/js/main.js" defer></script>
+<script src="../shared/js/sidebar-controls.js" defer></script><script src="../shared/js/translations-ar.js" defer></script><script src="../shared/js/i18n.js" defer></script>
+<script src="../shared/js/roamly-features.js" defer></script>
+<script src="../shared/js/integration.js" defer></script></body>
+</html>

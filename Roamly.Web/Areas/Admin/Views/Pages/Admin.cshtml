@@ -1,0 +1,353 @@
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roamly — Command Hub</title>
+  
+  <!-- Inter typography shared with the Roamly site -->
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Admin dashboard styles -->
+  <link rel="stylesheet" href="../shared/css/dashboard.css">
+  <link rel="stylesheet" href="../shared/css/features.css">
+  <link rel="stylesheet" href="operations.css">
+<script src="../shared/js/platform.js" defer></script>  <link rel="stylesheet" href="../shared/css/jordan-identity.css">
+</head>
+<body class="admin-operations">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside>
+    <div class="sidebar-top">
+      <div class="logo-row">
+        <img class="sidebar-logo" src="../shared/assets/img/logo.png" alt="Roamly Command Hub">
+        <span class="sidebar-brand-caption">Command Hub</span>
+      </div>
+      <nav class="sidebar-nav" aria-label="Admin sections">
+        <a href="#overview" onclick="switchAdminTab('overview')" id="nav-overview" class="admin-nav-link active" aria-current="page">
+          <i class="fa-solid fa-chart-pie"></i><span>Dashboard Overview</span>
+        </a>
+        <a href="#accounts" onclick="switchAdminTab('accounts')" id="nav-accounts" class="admin-nav-link">
+          <i class="fa-solid fa-users" aria-hidden="true"></i><span>Accounts &amp; approvals</span><span class="admin-pending-count" data-pending-count hidden></span>
+        </a>
+        <a href="#bookings" onclick="switchAdminTab('bookings')" id="nav-bookings" class="admin-nav-link">
+          <i class="fa-solid fa-suitcase-rolling"></i><span>Bookings &amp; payments</span>
+        </a>
+        <a href="#ai-monitor" onclick="switchAdminTab('ai-monitor')" id="nav-ai-monitor" class="admin-nav-link">
+          <i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Prompts &amp; Activity</span>
+        </a>
+        <a href="#promos" onclick="switchAdminTab('promos')" id="nav-promos" class="admin-nav-link">
+          <i class="fa-solid fa-ticket"></i><span>Promo Codes &amp; Offers</span>
+        </a>
+        <a href="#settings" onclick="switchAdminTab('settings')" id="nav-settings" class="admin-nav-link">
+          <i class="fa-solid fa-gear"></i><span>System Settings</span>
+        </a>
+      </nav>
+    </div>
+    <div class="sidebar-bottom">
+      <a href="../travelerDashboard/sign-in.html" class="logout-link">
+        <i class="fa-solid fa-right-from-bracket"></i><span>Log Out</span>
+      </a>
+      <a href="../travelerDashboard/index.html" class="back-link">
+        <i class="fa-solid fa-arrow-right-from-bracket"></i><span>Back to Main Site</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN AREA ================= -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h2 id="admin-page-title">Dashboard Overview</h2>
+        <span class="live-pill"><span class="live-dot"></span> Local workspace</span>
+      </div>
+      <div class="topbar-right">
+        <div class="profile-menu-wrap">
+          <button class="profile-menu-trigger" id="profileMenuToggle" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="profileMenu">
+            <span class="profile-meta">
+              <span class="profile-name" id="adminProfileName">Nada Alawneh</span>
+              <span class="profile-role" id="adminProfileRole">Administrator</span>
+            </span>
+            <span class="avatar" id="adminProfileAvatar">NA</span>
+            <i class="fa-solid fa-chevron-down profile-chevron" aria-hidden="true"></i>
+          </button>
+          <div class="profile-dropdown" id="profileMenu" hidden>
+            <div class="profile-dropdown__heading">YOUR ACCOUNT</div>
+            <a href="profile.html#profile" class="profile-dropdown__link">
+              <i class="fa-regular fa-user"></i><span><strong>My Profile</strong><small>Personal information</small></span>
+            </a>
+            <a href="profile.html#preferences" class="profile-dropdown__link">
+              <i class="fa-solid fa-sliders"></i><span><strong>Preferences</strong><small>Language &amp; notifications</small></span>
+            </a>
+            <div class="profile-dropdown__divider"></div>
+            <a href="../travelerDashboard/sign-in.html" class="profile-dropdown__logout"><i class="fa-solid fa-right-from-bracket"></i> Log Out</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- TAB 1: OVERVIEW -->
+      <div id="tab-overview" class="admin-tab active">
+        <section class="dashboard-hero" aria-labelledby="dashboard-welcome">
+          <div class="dashboard-hero__content">
+            <span class="hero-eyebrow"><span class="hero-eyebrow__spark"></span> ROAMLY COMMAND CENTER</span>
+            <h1 id="dashboard-welcome">Manage <span>Roamly Jordan.</span></h1>
+            <p>Review partner applications and follow bookings, subscriptions and commissions.</p>
+            <div class="hero-actions">
+              <button class="btn-hero-primary" type="button" onclick="switchAdminTab('accounts')"><i class="fa-solid fa-arrow-right"></i> Review accounts</button>
+              <span class="hero-status"><span class="live-dot"></span> Jordan operations</span>
+            </div>
+          </div>
+          <div class="hero-orbit" aria-hidden="true">
+            <span class="orbit orbit--one"></span><span class="orbit orbit--two"></span>
+            <span class="orbit-core"><i class="fa-solid fa-compass"></i></span>
+            <span class="orbit-star orbit-star--one"><i class="fa-solid fa-plane"></i></span>
+            <span class="orbit-star orbit-star--two"><i class="fa-solid fa-location-dot"></i></span>
+          </div>
+          <div class="hero-date" id="dashboard-date"></div>
+        </section>
+
+        <div class="stats-grid">
+          <div class="card stat-card">
+            <div>
+              <div class="stat-label">Booking commission</div>
+              <div class="stat-val" data-admin-commission>0</div>
+            </div>
+            <div class="stat-icon icon-amber"><i class="fa-solid fa-wallet"></i></div>
+          </div>
+          <div class="card stat-card">
+            <div>
+              <div class="stat-label">Confirmed bookings</div>
+              <div class="stat-val" data-admin-bookings>0</div>
+            </div>
+            <div class="stat-icon icon-sky"><i class="fa-solid fa-suitcase-rolling"></i></div>
+          </div>
+          <div class="card stat-card">
+            <div>
+              <div class="stat-label">Pending partner requests</div>
+              <div class="stat-val" data-admin-pending>0</div>
+            </div>
+            <div class="stat-icon icon-purple"><i class="fa-solid fa-brain"></i></div>
+          </div>
+          <div class="card stat-card">
+            <div>
+              <div class="stat-label">Active travelers</div>
+              <div class="stat-val" data-admin-travelers>0</div>
+            </div>
+            <div class="stat-icon icon-emerald"><i class="fa-solid fa-users"></i></div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="panel-head">
+              <div class="panel-title">Daily operations</div>
+            </div>
+            <div class="panel-body">
+              <p class="panel-subtitle">Review open requests and follow payment records.</p>
+              <div class="admin-operation-links">
+                <button class="btn-hero-primary" type="button" data-review-pending>Review pending requests</button>
+                <button class="btn-hero-primary" type="button" onclick="switchAdminTab('bookings')">View bookings and payments</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <div class="panel-title"><i class="fa-solid fa-shield-halved"></i> Master Controls</div>
+            </div>
+            <div class="panel-body">
+              <button class="control-btn" type="button" onclick="clearAiCache()">
+                <span><i class="fa-solid fa-broom left-icon"></i> &nbsp;Clear AI Response Cache</span>
+                <i class="fa-solid fa-chevron-right right"></i>
+              </button>
+              <button class="control-btn" type="button" onclick="sendBroadcast()">
+                <span><i class="fa-solid fa-bullhorn left-icon"></i> &nbsp;Broadcast Announcement</span>
+                <i class="fa-solid fa-chevron-right right"></i>
+              </button>
+              <button class="control-btn" type="button" onclick="downloadBackup()">
+                <span><i class="fa-solid fa-database left-icon"></i> &nbsp;Export local records</span>
+                <i class="fa-solid fa-chevron-right right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: BOOKINGS & SPLIT BILLS -->
+      <div id="tab-accounts" class="admin-tab">
+        <section class="card admin-operation-panel">
+          <div class="panel-head"><div><h2 class="panel-title">Accounts &amp; approvals</h2><p class="panel-subtitle">Review suppliers and travel agencies, or find an existing account.</p></div></div>
+          <div class="admin-account-filters">
+            <label>Search accounts<input type="search" class="filter-input" id="account-query" placeholder="Name, email or company"></label>
+            <label>Review status<select class="filter-input" id="account-status"><option value="all">All statuses</option><option value="pending">Pending approval</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="needs-information">Information required</option><option value="suspended">Suspended</option></select></label>
+            <label>Account type<select class="filter-input" id="account-role"><option value="all">All account types</option><option value="traveler">Traveler</option><option value="supplier">Supplier company</option><option value="agency">Travel agency</option><option value="admin">Administrator</option></select></label>
+          </div>
+          <div data-account-directory></div>
+        </section>
+      </div>
+      <div id="tab-bookings" class="admin-tab">
+        <section class="dashboard-hero dashboard-hero--section" aria-labelledby="bookings-welcome">
+          <div class="dashboard-hero__content">
+            <span class="hero-eyebrow"><span class="hero-eyebrow__spark"></span> TRAVELER JOURNEYS</span>
+            <h1 id="bookings-welcome">Bookings &amp; <span>payments.</span></h1>
+            <p>Track collected payments, partner earnings and Roamly commission.</p>
+          </div>
+          <div class="hero-orbit" aria-hidden="true">
+            <span class="orbit orbit--one"></span><span class="orbit orbit--two"></span>
+            <span class="orbit-core"><i class="fa-solid fa-suitcase-rolling"></i></span>
+            <span class="orbit-star orbit-star--one"><i class="fa-solid fa-plane"></i></span>
+            <span class="orbit-star orbit-star--two"><i class="fa-solid fa-location-dot"></i></span>
+          </div>
+        </section>
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title fs-16">Bookings &amp; Split Bills Ledger</div>
+              <p class="panel-subtitle">Monitor payment modes, references, and split shares.</p>
+              <p class="panel-subtitle" data-trip-payment-ledger></p>
+            </div>
+            <input type="search" class="filter-input" id="bookings-filter" placeholder="Search bookings…" aria-label="Search bookings">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Traveler</th>
+                  <th>Destination</th>
+                  <th>Reference</th>
+                  <th>Payment Mode</th>
+                  <th>Status</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <section class="card admin-operation-panel admin-receipt-panel">
+          <div class="panel-head"><div><h2 class="panel-title">Registration and subscription receipts</h2><p class="panel-subtitle" data-plan-totals></p></div></div>
+          <div data-plan-receipts></div>
+        </section>
+      </div>
+
+      <!-- TAB 3: AI PROMPTS & ACTIVITY -->
+      <div id="tab-ai-monitor" class="admin-tab">
+        <section class="dashboard-hero dashboard-hero--section" aria-labelledby="ai-welcome">
+          <div class="dashboard-hero__content">
+            <span class="hero-eyebrow"><span class="hero-eyebrow__spark"></span> ROAMLY AI STUDIO</span>
+            <h1 id="ai-welcome">Roamly <span>AI activity.</span></h1>
+            <p>Review AI activity after the service is connected.</p>
+          </div>
+          <div class="hero-orbit" aria-hidden="true">
+            <span class="orbit orbit--one"></span><span class="orbit orbit--two"></span>
+            <span class="orbit-core"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <span class="orbit-star orbit-star--one"><i class="fa-solid fa-star"></i></span>
+            <span class="orbit-star orbit-star--two"><i class="fa-solid fa-lightbulb"></i></span>
+          </div>
+        </section>
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title fs-16">Micro-Prompt &amp; AI Requests Inspector</div>
+              <p class="panel-subtitle">Review account information and summarize booking activity once AI is connected.</p>
+            </div>
+            <span class="engine-badge">AI connection pending</span>
+          </div>
+          <div class="panel-body" id="prompts-body"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PROMO CODES -->
+      <div id="tab-promos" class="admin-tab">
+        <section class="dashboard-hero dashboard-hero--section" aria-labelledby="promos-welcome">
+          <div class="dashboard-hero__content">
+            <span class="hero-eyebrow"><span class="hero-eyebrow__spark"></span> OFFERS &amp; REWARDS</span>
+            <h1 id="promos-welcome">A little offer. <span>A lot more adventure.</span></h1>
+            <p>Create rewards that welcome new travelers and give every next trip a reason to begin.</p>
+          </div>
+          <div class="hero-orbit" aria-hidden="true">
+            <span class="orbit orbit--one"></span><span class="orbit orbit--two"></span>
+            <span class="orbit-core"><i class="fa-solid fa-ticket"></i></span>
+            <span class="orbit-star orbit-star--one"><i class="fa-solid fa-tag"></i></span>
+            <span class="orbit-star orbit-star--two"><i class="fa-solid fa-gift"></i></span>
+          </div>
+        </section>
+        <div class="card card-padded">
+          <div class="panel-head panel-head-clean">
+            <div>
+              <div class="panel-title fs-16">Promo Code Manager</div>
+              <p class="panel-subtitle">Create and monitor active discount codes for Roamly subscriptions.</p>
+            </div>
+            <button class="btn-gold" type="button" onclick="addPromo()"><i class="fa-solid fa-plus"></i> Add New Code</button>
+          </div>
+          <div class="promo-grid" id="promo-grid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 6: SYSTEM SETTINGS -->
+      <div id="tab-settings" class="admin-tab">
+        <section class="dashboard-hero dashboard-hero--section" aria-labelledby="settings-welcome">
+          <div class="dashboard-hero__content">
+            <span class="hero-eyebrow"><span class="hero-eyebrow__spark"></span> ROAMLY PLATFORM</span>
+            <h1 id="settings-welcome">Set the tone for <span>every journey.</span></h1>
+            <p>Shape the brand, AI engine, pricing, and service status from one place.</p>
+          </div>
+          <div class="hero-orbit" aria-hidden="true">
+            <span class="orbit orbit--one"></span><span class="orbit orbit--two"></span>
+            <span class="orbit-core"><i class="fa-solid fa-sliders"></i></span>
+            <span class="orbit-star orbit-star--one"><i class="fa-solid fa-gear"></i></span>
+            <span class="orbit-star orbit-star--two"><i class="fa-solid fa-compass"></i></span>
+          </div>
+        </section>
+        <div class="card card-padded">
+          <div class="panel-title fs-16 mb-22">Platform Global Configuration</div>
+          <div class="settings-grid">
+            <div class="field-group">
+              <label for="setting-brand">Platform Brand Name</label>
+              <input id="setting-brand" type="text" value="Roamly AI Travel">
+            </div>
+            <div class="field-group">
+              <label for="setting-engine">AI Inference Engine</label>
+              <select id="setting-engine">
+                <option>Roamly AI Engine (Optimized)</option>
+                <option>Claude Sonnet Integration</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="setting-price">Pro Monthly Subscription Price ($)</label>
+              <input id="setting-price" type="number" min="0" step="0.01" value="4.99">
+            </div>
+            <div class="field-group">
+              <label for="setting-status">System Operational Status</label>
+              <select id="setting-status">
+                <option>Fully Operational (Live)</option>
+                <option>Maintenance Mode</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn-gold mt-24" type="button" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk"></i> Save System Settings</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION ================= -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <i class="fa-solid fa-circle-check" id="toast-icon"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- Admin dashboard interactions -->
+  <script src="admin.js" defer></script>
+  <script src="../shared/js/sidebar-controls.js" defer></script>
+<script src="../shared/js/translations-ar.js" defer></script><script src="../shared/js/i18n.js" defer></script>
+<script src="../shared/js/roamly-features.js" defer></script>
+<script src="../shared/js/integration.js" defer></script></body>
+</html>
