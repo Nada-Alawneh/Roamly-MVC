@@ -74,6 +74,7 @@ This roadmap follows the approved five-account Roamly flow. Complete a task when
 | AUTH-01 | ASP.NET Core Identity for registration, email verification, sign-in, logout, password reset, profile settings, and protected routes. | Server sessions and role and ownership checks protect pages and endpoints. |
 | AUTH-02 | Traveler self-registration, Supplier and Agency applications, free Local Host self-registration, and owner-provisioned Admin access. | Pending applicants see their status. Admin can approve, reject with reason, or request clarification. Partners receive operational access after approval. |
 | AUTH-03 | One SMTP configuration with Arabic and English verification, reset, onboarding, and workflow templates. Store credentials in environment secrets. | Authorized inboxes receive emails. Expiry, resend, and failure recovery work without repeating the underlying action. |
+| AUTH-05 | Add role cards below the regular sign-in form, following MS Wand. Use the approved named accounts for Traveler, Supplier, Travel Agency, Local Host, and Admin. | Clicking a card creates a server-authenticated session and opens the correct area in the local Development environment. The shortcuts are blocked on the server outside Development. Normal Identity and SMTP workflows are verified for the approved accounts. |
 | AUTH-04 | Admin account review, authorization policies, and audit history. | All five roles pass permission checks. Decisions record the actor and time. |
 
 ### Phase 04 — Supplier Services and Local Hosts
@@ -124,7 +125,7 @@ This roadmap follows the approved five-account Roamly flow. Complete a task when
 
 | ID | Deliverable | Acceptance criteria |
 | --- | --- | --- |
-| PAY-01 | Select and validate the payment gateway and agreed environment. Confirm one charge, automatic distribution, individual Host eligibility, currency, settlement timing, and refunds. | The chosen provider demonstrates the required flow in the agreed environment. |
+| PAY-01 | Integrate JoPACC using the supplied Jopacc.zip ASP.NET Core reference. Validate the checkout and payment verification in the assigned environment and confirm support for one charge, automatic distribution, individual Host recipients, currency, settlement timing, and refunds. | Checkout and verified payment status work in the assigned JoPACC environment. Confirm the mechanism and support for distribution and refunds separately before marking those tasks complete. |
 | PAY-02 | One charge for the traveler, with server-calculated totals and verified payment events. | Success, failure, abandonment, expiry, and repeated notifications are tested. A successful payment confirms the booking once. |
 | PAY-03 | Automatically distribute the agreed amounts to eligible parties and track each transfer. Pay the Host her full agreed fee. | The allocations and fees reconcile to the charge. Each transfer can be retried independently without paying twice. |
 | PAY-04 | Supplier and Agency subscription activation, renewal, expiry, and publishing access. | Both roles can manage subscriptions. Existing bookings stay accessible after expiry. Host accounts remain free. |
