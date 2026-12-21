@@ -1,15 +1,94 @@
+using Roamly.Web.Services.Agreements;
+using Roamly.Web.Services.Payments;
+using Roamly.Web.Services.AI;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.StaticFiles;
+using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
+using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Email;
+using Roamly.Web.Services.Auth;
 using Roamly.Web.Services.Catalog;
+using Roamly.Web.Services.Hosting;
 
-var builder = WebApplication.CreateBuilder(args);
+var importAccounts = args.SequenceEqual(new[] { "--import-accounts" });
+var builder = WebApplication.CreateBuilder(importAccounts ? [] : args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("roamly-ai", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.Identity?.Name ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(5) }));
+    options.AddPolicy("contact", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15) }));
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("password-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) }));
+});
 builder.Services.AddScoped<JordanLocationService>();
+builder.Services.AddScoped<HostingService>();
+builder.Services.AddScoped<SupplierCatalogService>();
+builder.Services.AddScoped<PackageChangeService>();
+builder.Services.AddScoped<TravelerAiPlanner>();
+builder.Services.AddScoped<RoleAiContext>();
+builder.Services.AddScoped<TravelerLookupPlanner>();
+builder.Services.AddScoped<AssistantAnswers>();
+builder.Services.AddScoped<BookingAllocationService>();
+builder.Services.AddScoped<AgreementTerms>();
+builder.Services.AddScoped<SimulatedBookingPayment>();
+builder.Services.AddScoped<PaymentEnvironment>();
+builder.Services.AddHttpClient<JoPaccSandboxCheckout>(client =>
+{
+    client.BaseAddress = new Uri(JoPaccSandboxCheckout.SandboxOrigin);
+    client.Timeout = TimeSpan.FromSeconds(20);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient<OllamaClient>((services, client) =>
+{
+    var cfg = services.GetRequiredService<IConfiguration>();
+    client.BaseAddress = new Uri(cfg["Ollama:BaseUrl"] ?? "http://localhost:11434/");
+    client.Timeout = TimeSpan.FromSeconds(120);
+});
 builder.Services.AddDbContext<RoamlyDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Roamly")));
 
+builder.Services.AddIdentity<RoamlyIdentityUser, IdentityRole<Guid>>(options =>
+{
+    options.SignIn.RequireConfirmedEmail = false;
+    options.User.RequireUniqueEmail = true;
+})
+.AddEntityFrameworkStores<RoamlyDbContext>()
+.AddDefaultTokenProviders();
+builder.Services.AddAuthentication().AddCookie("Roamly.Applicant", options =>
+{
+    options.LoginPath = "/travelerDashboard/sign-in.html";
+    options.Cookie.Name = ".Roamly.Applicant";
+    options.Cookie.Path = "/";
+    options.Cookie.HttpOnly = true;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(20);
+    options.SlidingExpiration = false;
+});
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/travelerDashboard/sign-in.html";
+    options.Cookie.HttpOnly = true;
+});
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.AddTransient<SmtpIdentityEmailSender>();
+builder.Services.AddTransient<IEmailSender<RoamlyIdentityUser>>(services => services.GetRequiredService<SmtpIdentityEmailSender>());
+builder.Services.AddScoped<AccountMailService>();
+builder.Services.AddHostedService<AccountMailDelivery>();
+
 var app = builder.Build();
+
+if (importAccounts)
+{
+    await AccountProvisioner.ImportAsync(app.Services, Console.In);
+    return;
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -17,7 +96,13 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
-app.UseStaticFiles();
+var contentTypes = new FileExtensionContentTypeProvider();
+contentTypes.Mappings[".vtt"] = "text/vtt";
+contentTypes.Mappings[".md"] = "text/plain; charset=utf-8";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypes });
+app.UseAuthentication();
+app.UseRateLimiter();
+app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/error", () => Results.Problem("The request could not be completed."));
 

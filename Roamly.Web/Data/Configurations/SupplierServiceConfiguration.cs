@@ -29,6 +29,7 @@ public sealed class SupplierServiceConfiguration : IEntityTypeConfiguration<Supp
             .IsFixedLength();
         entity.Property(e => e.Description).HasMaxLength(2000);
         entity.Property(e => e.HeritageDish).HasMaxLength(120);
+        entity.Property(e => e.AvailabilityNotes).HasMaxLength(500);
         entity.Property(e => e.HostName).HasMaxLength(120);
         entity.Property(e => e.PricingUnit)
             .HasMaxLength(10)

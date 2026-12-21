@@ -1,0 +1,121 @@
+using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
+using System.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Roamly.Web.Data;
+using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Payments;
+
+namespace Roamly.Web.Controllers;
+
+[Authorize(AuthenticationSchemes = "Identity.Application,Roamly.Applicant")]
+[AutoValidateAntiforgeryToken]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[Route("subscriptions")]
+public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users, PaymentEnvironment mode) : Controller
+{
+    public sealed record Option(string Code, string Name, byte Months, long Price, string Currency, byte Digits);
+    public sealed record Page(List<Option> Plans, bool Registered, long RegistrationFee, string? RegistrationCurrency,
+        byte RegistrationDigits, DateTime? ActiveUntil, DateTime? ScheduledUntil, bool Simulation, Guid Intent, bool FirstLogin);
+
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var owner = await Actor(ct);
+        if (owner is null) return Forbid();
+        var plans = await EligiblePlans(owner.RoleCode).Where(row => !row.IsRegistration && row.PeriodMonths > 0)
+            .OrderBy(row => row.PeriodMonths).Select(row => new Option(row.PlanCode, row.DisplayName, row.PeriodMonths!.Value,
+                row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits)).ToListAsync(ct);
+        var registration = await EligiblePlans(owner.RoleCode).Where(row => row.IsRegistration)
+            .Select(row => new { row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits })
+            .SingleOrDefaultAsync(ct);
+        var purchases = Paid(owner);
+        var now = DateTime.UtcNow;
+        return View(new Page(plans, await purchases.AnyAsync(row => row.ChargeKind == "Registration", ct),
+            registration?.PriceMinor ?? 0, registration?.CurrencyCode, registration?.MinorUnitDigits ?? 0,
+            await purchases.Where(row => row.ChargeKind == "Subscription" && row.StartsUtc <= now && row.EndsUtc > now)
+                .MaxAsync(row => row.EndsUtc, ct),
+            await purchases.Where(row => row.ChargeKind == "Subscription" && row.EndsUtc > now).MaxAsync(row => row.EndsUtc, ct),
+            mode.IsSimulation(HttpContext), Guid.NewGuid(), !(await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded));
+    }
+
+    [HttpPost("")]
+    public async Task<IActionResult> Pay(string? planCode, Guid intent, string? scenario, long reviewedTotal, CancellationToken ct)
+    {
+        if (!mode.IsSimulation(HttpContext)) return NotFound();
+        var owner = await Actor(ct);
+        if (owner is null) return Forbid();
+        if (intent == Guid.Empty || string.IsNullOrWhiteSpace(planCode) || planCode.Length > 32 ||
+            scenario is not ("Success" or "Declined" or "Abandoned")) return BadRequest();
+        if (scenario != "Success")
+        {
+            TempData["HostingError"] = scenario == "Declined" ? "The simulated subscription payment was declined." :
+                "The simulated subscription checkout was abandoned.";
+            return RedirectToAction(nameof(Index));
+        }
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var lockKey = $"roamly-subscription:{owner.AccountId:N}";
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            DECLARE @result int;
+            EXEC @result = sp_getapplock @Resource = {lockKey}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;
+            IF @result < 0 THROW 51074, 'Subscription checkout is busy.', 1;
+            """, ct);
+        var reference = $"demo-subscription-{owner.AccountId:N}-{intent:N}";
+        if (await db.PlanPurchases.AnyAsync(row => row.PaymentReference == reference, ct))
+        {
+            await tx.CommitAsync(ct);
+            return RedirectToAction(nameof(Index));
+        }
+        var plans = EligiblePlans(owner.RoleCode);
+        var plan = await plans.SingleOrDefaultAsync(row => row.PlanCode == planCode && !row.IsRegistration && row.PeriodMonths > 0, ct);
+        var purchases = Paid(owner);
+        var needsRegistration = !await purchases.AnyAsync(row => row.ChargeKind == "Registration", ct);
+        var registration = needsRegistration ? await plans.SingleOrDefaultAsync(row => row.IsRegistration, ct) : null;
+        if (plan is null || (needsRegistration && (registration is null || registration.CurrencyCode != plan.CurrencyCode)) ||
+            plan.PriceMinor + (registration?.PriceMinor ?? 0) != reviewedTotal)
+        {
+            TempData["HostingError"] = "The selected plan or total changed. Review the current price before paying.";
+            return RedirectToAction(nameof(Index));
+        }
+        var now = DateTime.UtcNow;
+        var paidThrough = await purchases.Where(row => row.ChargeKind == "Subscription" && row.EndsUtc > now)
+            .MaxAsync(row => row.EndsUtc, ct);
+        var start = paidThrough ?? now;
+        if (registration is not null)
+            db.PlanPurchases.Add(new PlanPurchase { AccountId = owner.AccountId, PlanCode = registration.PlanCode,
+                ChargeKind = "Registration", Status = "Paid", AmountMinor = registration.PriceMinor,
+                CurrencyCode = registration.CurrencyCode, PaymentReference = $"{reference}-registration", PaidUtc = now });
+        db.PlanPurchases.Add(new PlanPurchase { AccountId = owner.AccountId, PlanCode = plan.PlanCode,
+            ChargeKind = "Subscription", Status = "Paid", AmountMinor = plan.PriceMinor, CurrencyCode = plan.CurrencyCode,
+            StartsUtc = start, EndsUtc = start.AddMonths(plan.PeriodMonths!.Value), PaymentReference = reference, PaidUtc = now });
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        TempData["HostingNotice"] = paidThrough is null ? "Subscription activated." : "Renewal scheduled.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    private IQueryable<Plan> EligiblePlans(string role) =>
+        db.Plans.AsNoTracking().Where(row => row.AudienceRole == role && row.IsActive);
+
+    private IQueryable<PlanPurchase> Paid(Account owner) => db.PlanPurchases.AsNoTracking().Where(row =>
+        row.AccountId == owner.AccountId && row.Status == "Paid" && row.PlanCodeNavigation.AudienceRole == owner.RoleCode);
+
+    private async Task<Account?> Actor(CancellationToken ct)
+    {
+        var full = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        var principal = full.Principal ?? (await HttpContext.AuthenticateAsync("Roamly.Applicant")).Principal;
+        if (principal is null || await users.GetUserAsync(principal) is not { } identity) return null;
+        if (!full.Succeeded && (!identity.MustChangePassword || principal.FindFirstValue("roamly-purpose") != "partner-subscription" ||
+            principal.FindFirstValue("security-stamp") != await users.GetSecurityStampAsync(identity))) return null;
+        if (full.Succeeded && identity.MustChangePassword) return null;
+        var owner = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == identity.AccountId &&
+            !row.IsSuspended && (row.RoleCode == "Agency" || row.RoleCode == "Supplier"), ct);
+        if (owner is null || (full.Succeeded && !principal.IsInRole(owner.RoleCode)) ||
+            !await users.IsInRoleAsync(identity, owner.RoleCode)) return null;
+        return await db.AccountReviews.Where(row => row.AccountId == owner.AccountId).OrderByDescending(row => row.CreatedUtc)
+            .Select(row => row.Status).FirstOrDefaultAsync(ct) == "Approved" ? owner : null;
+    }
+}

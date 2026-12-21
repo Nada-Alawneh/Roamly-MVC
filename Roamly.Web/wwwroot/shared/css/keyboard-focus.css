@@ -1,0 +1,6 @@
+/* Shared keyboard focus for public, account, and workspace controls. */
+:where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold-400, #E8AE4D);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--navy-800, #131C33);
+}

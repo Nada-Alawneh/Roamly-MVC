@@ -1,0 +1,25 @@
+@model Roamly.Web.Controllers.InboxController.InboxPage
+@{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Inbox"; }
+<h1>Inbox</h1>
+<nav class="account-workspace__actions" aria-label="Inbox navigation">
+    <a class="btn" href="/inbox/notifications">Notifications <span aria-label="Unread notifications">@Model.NoticeCount</span></a>
+    @if (Model.Admin) { <a href="/adminDashboard/cases">Case overview</a> }
+</nav>
+@if (Model.ApplicationId is Guid application)
+{
+    <form method="post" action="/inbox/application/@application" class="account-workspace__card">
+        @Html.AntiForgeryToken()
+        <button class="btn btn--primary" type="submit">Message Roamly about your application</button>
+    </form>
+}
+@if (Model.Threads.Count == 0) { <p class="account-workspace__card">No conversations yet.</p> }
+@foreach (var thread in Model.Threads)
+{
+    <article class="account-workspace__card">
+        <h2 data-user-content>@thread.Other</h2>
+        <p>@(thread.Kind switch { "ServiceInquiry" => "Service inquiry", "PackageInquiry" => "Package inquiry",
+            "Coordination" => "Supplier activity request", "HostRequest" => "Hosting request", _ => "Account application" })</p>
+        <p><span data-unread>@thread.Unread</span> <span>unread messages</span></p>
+        <a class="btn" href="/inbox/@thread.Id">Open conversation</a>
+    </article>
+}

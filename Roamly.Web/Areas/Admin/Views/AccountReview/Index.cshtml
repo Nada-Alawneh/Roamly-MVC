@@ -1,0 +1,68 @@
+@model IReadOnlyList<Roamly.Web.Areas.Admin.Controllers.AccountReviewController.Entry>
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Accounts and approvals · Roamly</title>
+    <link rel="stylesheet" href="/shared/css/base.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/shared/css/account-workspace.css">
+    <link rel="stylesheet" href="/shared/css/keyboard-focus.css">
+    <script src="/shared/js/identity-session.js" defer></script>
+    <script src="/shared/js/translations-ar.js?v=locale-1" defer></script>
+    <script src="/shared/js/i18n.js?v=locale-1" defer></script>
+</head>
+<body class="account-workspace">
+    <header class="account-workspace__header">
+        <div class="account-workspace__bar topbar-right">
+            <div class="account-workspace__heading"><a class="account-workspace__brand" href="/travelerDashboard/index.html" aria-label="Roamly home"><img class="roamly-mark--dark" src="/shared/assets/img/logo.png" width="180" height="70" alt=""><span class="roamly-stitch" aria-hidden="true"></span></a><h1>Accounts and approvals</h1></div>
+            <div class="account-workspace__actions">
+                <a href="/adminDashboard/cases">Case overview</a>
+                <a href="/inbox">Inbox</a>
+                <a href="/billing">Billing and receipts</a>
+                <a href="/assistant">AI assistant</a>
+                <a href="/travelerDashboard/index.html">Main site</a>
+                <form id="roamly-session-token" method="post" action="/account/sign-out">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="account-workspace__sign-out" data-logout>Sign out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+    <main class="account-workspace__content">
+        @foreach (var row in Model)
+        {
+            <article class="account-workspace__card">
+                <h2 data-user-content>@row.Name</h2>
+                <p><span data-user-content>@row.Email</span> · <span>@row.Role</span> · <span>@row.Status</span></p>
+                @if (row.Business is not null) { <p data-user-content>@row.Business · @row.Registration</p> }
+                @if (row.Details is not null) { <p data-user-content>@row.Details</p> }
+                @if (row.ReviewId is Guid applicationId)
+                {
+                    @if (row.Status == "Approved") { <p><a href="/agreements/application/@applicationId">Review approval acknowledgment</a></p> }
+                    <p><a href="/assistant?recordId=@applicationId">Summarize application with AI</a></p>
+                    <form method="post" action="/inbox/application/@applicationId">
+                        @Html.AntiForgeryToken()
+                        <button class="btn" type="submit">Application messages</button>
+                    </form>
+                }
+                @if (row.ReviewId is not null && row.Status == "Pending")
+                {
+                    <form class="account-workspace__review" method="post" action="/adminDashboard/account-reviews/decision">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@row.ReviewId">
+                        <label>Reason or clarification <input class="input" name="reason" maxlength="500"></label>
+                        <div class="account-workspace__actions">
+                            <button class="btn btn--primary" name="decision" value="Approved">Approve</button>
+                            <button class="btn" name="decision" value="Rejected">Reject</button>
+                            <button class="btn" name="decision" value="Clarify">Request clarification</button>
+                        </div>
+                    </form>
+                }
+            </article>
+        }
+    </main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+@model List<Roamly.Web.Data.Entities.CoordinationRequest>
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Agency activity requests";
+    var hosted = ViewData["HostedServices"] as List<Roamly.Web.Data.Entities.HostingRequest> ?? [];
+}
+<h1>Agency activity requests</h1>
+@if (Model.Count == 0) { <p class="account-workspace__card">No agency activity requests yet.</p> }
+@foreach (var request in Model)
+{
+    <article class="account-workspace__card">
+        <div class="account-workspace__request-title"><h2 data-user-content>@request.Activity</h2><span class="account-workspace__status">@request.Status</span></div>
+        <p><strong data-user-content>@request.Agency.BusinessName</strong> · @request.Place.EnglishName · @request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm") (<span>Jordan time</span>) · @request.GroupSize <span>Guests</span></p>
+        <p data-user-content>@request.RequestDetails</p>
+        @if (request.QuotedMinor is long minor) { <p><strong>Group quote</strong> @((minor / 1000m).ToString("F3")) JOD</p> }
+        @if (request.Reason is not null) { <p data-user-content>@request.Reason</p> }
+        <a href="/agencyDashboard/package-studio/activity/@request.RequestId">Activity messages</a>
+        @if (request.Status is "Pending" or "NeedsDetails" or "Quoted")
+        {
+            <form method="post" action="/agencyDashboard/package-studio/supplier/@request.RequestId" class="account-workspace__review hosting-form">
+                @Html.AntiForgeryToken()
+                <label>Group quote (JOD) <input class="input" name="price" type="number" min=".001" max="100000" step=".001"></label>
+                <label>Accepted hosting agreement (optional)
+                    <select class="input" name="hostedServiceId">
+                        <option value="">No hosting agreement</option>
+                        @foreach (var item in hosted.Where(row => row.PartySize == request.GroupSize &&
+                            TimeZoneInfo.ConvertTimeFromUtc(row.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime) == request.ActivityLocalTime))
+                        { <option value="@item.ServiceId" selected="@(request.ServiceId == item.ServiceId)" data-user-content>@item.Dish</option> }
+                    </select>
+                </label>
+                <label>Reason if declining <input class="input" name="reason" maxlength="500"></label>
+                <div class="account-workspace__actions">
+                    <button class="btn btn--primary" type="submit" name="decision" value="Quoted">Send quote</button>
+                    <button class="btn btn--soft" type="submit" name="decision" value="Declined">Decline request</button>
+                </div>
+            </form>
+        }
+    </article>
+}

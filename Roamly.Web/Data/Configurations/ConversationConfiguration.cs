@@ -12,8 +12,8 @@ public sealed class ConversationConfiguration : IEntityTypeConfiguration<Convers
 
         entity.ToTable("Conversations", "roamly", table =>
         {
-            table.HasCheckConstraint("CK_Conversations_1", "ConversationKind IN ('ServiceInquiry','PackageInquiry','Coordination','Friends')");
-            table.HasCheckConstraint("CK_Conversations_2", "(ConversationKind = 'ServiceInquiry' AND ServiceId IS NOT NULL AND PackageId IS NULL AND RequestId IS NULL) OR (ConversationKind = 'PackageInquiry' AND PackageId IS NOT NULL AND ServiceId IS NULL AND RequestId IS NULL) OR (ConversationKind = 'Coordination' AND RequestId IS NOT NULL AND ServiceId IS NULL AND PackageId IS NULL) OR (ConversationKind = 'Friends' AND ServiceId IS NULL AND PackageId IS NULL AND RequestId IS NULL)");
+            table.HasCheckConstraint("CK_Conversations_1", "ConversationKind IN ('ServiceInquiry','PackageInquiry','Coordination','Friends','HostRequest','AccountReview')");
+            table.HasCheckConstraint("CK_Conversations_2", "(ConversationKind = 'ServiceInquiry' AND ServiceId IS NOT NULL AND PackageId IS NULL AND RequestId IS NULL AND HostingRequestId IS NULL AND AccountReviewId IS NULL) OR (ConversationKind = 'PackageInquiry' AND ServiceId IS NULL AND PackageId IS NOT NULL AND RequestId IS NULL AND HostingRequestId IS NULL AND AccountReviewId IS NULL) OR (ConversationKind = 'Coordination' AND ServiceId IS NULL AND PackageId IS NULL AND RequestId IS NOT NULL AND HostingRequestId IS NULL AND AccountReviewId IS NULL) OR (ConversationKind = 'HostRequest' AND ServiceId IS NULL AND PackageId IS NULL AND RequestId IS NULL AND HostingRequestId IS NOT NULL AND AccountReviewId IS NULL) OR (ConversationKind = 'AccountReview' AND ServiceId IS NULL AND PackageId IS NULL AND RequestId IS NULL AND HostingRequestId IS NULL AND AccountReviewId IS NOT NULL) OR (ConversationKind = 'Friends' AND ServiceId IS NULL AND PackageId IS NULL AND RequestId IS NULL AND HostingRequestId IS NULL AND AccountReviewId IS NULL)");
         });
 
         entity.HasIndex(e => new { e.ConversationId, e.PackageId }, "UQ__Conversa__1372DB2AECACF3E9").IsUnique().HasFilter(null);
@@ -22,7 +22,10 @@ public sealed class ConversationConfiguration : IEntityTypeConfiguration<Convers
         entity.Property(e => e.ConversationKind)
             .HasMaxLength(16)
             .IsUnicode(false);
-        entity.Property(e => e.PackageId).IsRequired();
+        entity.HasOne<HostingRequest>().WithMany().HasForeignKey(row => row.HostingRequestId).OnDelete(DeleteBehavior.NoAction);
+        entity.HasOne<AccountReview>().WithMany().HasForeignKey(row => row.AccountReviewId).OnDelete(DeleteBehavior.NoAction);
+        entity.HasIndex(row => row.HostingRequestId).IsUnique().HasFilter("[HostingRequestId] IS NOT NULL");
+        entity.HasIndex(row => row.AccountReviewId).IsUnique().HasFilter("[AccountReviewId] IS NOT NULL");
         entity.Property(e => e.StartedUtc)
             .HasPrecision(3)
             .HasDefaultValueSql("(sysutcdatetime())");

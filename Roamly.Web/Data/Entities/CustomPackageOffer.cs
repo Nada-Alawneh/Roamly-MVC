@@ -26,6 +26,7 @@ public partial class CustomPackageOffer
     public string Status { get; set; } = null!;
 
     public DateTime CreatedUtc { get; set; }
+    public DateTime? ExpiresUtc { get; set; }
 
     public virtual ICollection<Booking> Bookings { get; set; } = new List<Booking>();
 

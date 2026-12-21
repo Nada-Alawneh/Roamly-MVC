@@ -1,0 +1,143 @@
+@model Roamly.Web.Controllers.AgencyPackageStudioController.Editor
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Package itinerary";
+    var package = Model.Package;
+    var path = $"/agencyDashboard/package-studio/{package.PackageId}";
+    var nights = package.StartDate is DateOnly start && package.EndDate is DateOnly end ? end.DayNumber - start.DayNumber : -1;
+    var draft = package.Status == "Draft";
+}
+<p><a href="/agencyDashboard/package-studio">Back to Jordan packages</a> · <a href="/assistant?recordId=@package.PackageId">Review itinerary with AI</a></p>
+<section class="account-workspace__card">
+    <div class="account-workspace__request-title"><h1 data-user-content>@package.Title</h1><span class="account-workspace__status">@package.Status</span></div>
+    <p>@package.StartDate?.ToString("yyyy-MM-dd") → @package.EndDate?.ToString("yyyy-MM-dd") · @package.Capacity <span>Travelers</span></p>
+    <nav class="account-workspace__actions" aria-label="Package workflow">
+        <a href="#itinerary">Day-by-day itinerary</a><a href="#activities">Supplier activities</a><a href="#publication">Publication</a>
+    </nav>
+</section>
+@if (draft)
+{
+    <details class="account-workspace__card">
+        <summary>Package photos, video and hotel cost</summary>
+        <form method="post" action="@path/presentation" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>Hotel cost for the package (JOD)
+                <input class="input" type="number" min="0" step="0.001" name="hotelCost" value="@(package.HotelCostMinor / 1000m)">
+            </label>
+            <label>Photo URL <input class="input" type="url" maxlength="450" name="image" value="@package.OfferMedia.FirstOrDefault(row => row.SortOrder == 0)?.StorageKey"></label>
+            <label>Video URL <input class="input" type="url" maxlength="450" name="video" value="@package.OfferMedia.FirstOrDefault(row => row.SortOrder == 1)?.StorageKey"></label>
+            <p>Hotel cost is visible only to the agency.</p>
+            <div><button class="btn btn--primary" type="submit">Save media and hotel cost</button></div>
+        </form>
+    </details>
+}
+<section id="itinerary" class="hosting-requests">
+    <h2>Day-by-day itinerary</h2>
+    @for (var index = 0; index <= nights; index++)
+    {
+        var number = index + 1;
+        var existing = package.PackageDays.SingleOrDefault(row => row.DayNumber == number);
+        <details class="account-workspace__card" open="@(draft && existing is null && package.PackageDays.Count == index)">
+            <summary><span>Day</span> @number · @package.StartDate?.AddDays(index).ToString("yyyy-MM-dd") @if (existing is not null) { <span data-user-content> · @existing.Title</span> }</summary>
+            @if (draft)
+            {
+                <form method="post" action="@path/day" class="account-workspace__review hosting-form" data-package-day>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="number" value="@number">
+                    <label>Destination
+                        <select name="destinationId" class="input" required data-hotel-place>
+                            @foreach (var place in Model.Places)
+                            {
+                                <option value="@place.PlaceId" data-place="@place.EnglishName" selected="@(place.PlaceId == (existing?.DestinationId ?? package.PlaceId))">@place.EnglishName · @place.ArabicName</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Day title <input class="input" name="title" value="@existing?.Title" maxlength="160" required></label>
+                    <label class="hosting-form__wide">Itinerary details <textarea class="input" name="details" maxlength="2000" rows="2" required>@existing?.Details</textarea></label>
+                    <label>Transport arrangements <input class="input" name="transport" value="@existing?.TransportDetails" maxlength="500" required></label>
+                    <label>Meals included <input class="input" name="meals" value="@existing?.Meals" maxlength="250"></label>
+                    @if (index < nights)
+                    {
+                        var place = Model.Places.FirstOrDefault(row => row.PlaceId == (existing?.DestinationId ?? package.PlaceId))?.EnglishName ?? "Jordan";
+                        var search = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString($"Hotels in {place}, Jordan");
+                        <div class="hosting-form__wide"><a class="btn btn--soft" data-hotel-search href="@search" target="_blank" rel="noopener noreferrer">Find hotels on Google Maps</a><p>Confirm the rooms with the hotel, then record the details here.</p></div>
+                        <label>Confirmed hotel <input class="input" name="hotel" value="@existing?.HotelName" maxlength="180"></label>
+                        <label>Number of rooms <input class="input" name="rooms" type="number" min="1" max="100" value="@existing?.Rooms"></label>
+                        <label class="hosting-form__wide">Private hotel booking reference <input class="input" name="reference" value="@existing?.HotelReference" maxlength="160"></label>
+                    }
+                    <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save itinerary day</button></div>
+                </form>
+            }
+            else if (existing is not null)
+            {
+                <p data-user-content>@existing.Details</p>
+                <p data-user-content>@existing.TransportDetails</p>
+                <p data-user-content>@existing.HotelName</p>
+            }
+        </details>
+    }
+</section>
+<section class="hosting-requests" id="activities">
+    <h2>Supplier activities</h2>
+    @if (draft && package.PackageDays.Count > 0 && Model.Suppliers.Count > 0)
+    {
+        <details class="account-workspace__card">
+            <summary>Request a supplier activity</summary>
+            <form method="post" action="@path/request" class="account-workspace__review hosting-form">
+                @Html.AntiForgeryToken()
+                <label>Itinerary day <select class="input" name="day" required>
+                    @foreach (var day in package.PackageDays.Where(day => day.DestinationId != null).OrderBy(row => row.DayNumber))
+                    { <option value="@day.DayNumber" data-user-content>@day.DayNumber · @day.Title</option> }
+                </select></label>
+                <label>Supplier <select class="input" name="supplierId" required>
+                    @foreach (var supplier in Model.Suppliers) { <option value="@supplier.AccountId" data-user-content>@supplier.BusinessName</option> }
+                </select></label>
+                <label>Activity name <input class="input" name="activity" maxlength="160" required></label>
+                <label>Activity time in Jordan <input class="input" name="time" type="time" required></label>
+                <label class="hosting-form__wide">Request details <textarea class="input" name="details" maxlength="1500" rows="2"></textarea></label>
+                <div><button class="btn btn--primary" type="submit">Send activity request</button></div>
+            </form>
+        </details>
+    }
+    @foreach (var request in package.CoordinationRequests.OrderBy(row => row.ActivityLocalTime))
+    {
+        <article class="account-workspace__card">
+            <div class="account-workspace__request-title"><h3 data-user-content>@request.Activity</h3><span class="account-workspace__status">@request.Status</span></div>
+            <p data-user-content>@request.Supplier.BusinessName · @request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</p>
+            @if (request.QuotedMinor is long minor) { <p><strong>Group quote</strong> @((minor / 1000m).ToString("F3")) JOD</p> }
+            @if (request.Reason is not null) { <p data-user-content>@request.Reason</p> }
+            <div class="account-workspace__actions">
+                <a href="/agencyDashboard/package-studio/activity/@request.RequestId">Activity messages</a>
+                @if (draft && request.Status == "Quoted")
+                {
+                    <form method="post" action="@path/agreement">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="requestId" value="@request.RequestId"><input type="hidden" name="quotedMinor" value="@request.QuotedMinor">
+                        <button class="btn btn--primary" type="submit">Agree price and add activity</button>
+                    </form>
+                }
+                @if (draft && request.Status is not ("Confirmed" or "Cancelled"))
+                {
+                    <form method="post" action="@path/remove-activity">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="requestId" value="@request.RequestId">
+                        <button class="btn btn--soft" type="submit">Remove from draft</button>
+                    </form>
+                }
+            </div>
+        </article>
+    }
+</section>
+<section class="account-workspace__card" id="publication">
+    <h2>Publication</h2>
+    @if (draft)
+    {
+        <p>Complete the itinerary, confirmed hotels and supplier agreements before publishing.</p>
+        <form method="post" action="@path/publish">@Html.AntiForgeryToken()<button class="btn btn--primary" type="submit">Publish package</button></form>
+    }
+    else
+    {
+        <a class="btn btn--soft" href="/jordan/packages">View published packages</a>
+    }
+</section>
+@section Scripts { <script src="/shared/js/package-hotel-search.js" defer></script> }

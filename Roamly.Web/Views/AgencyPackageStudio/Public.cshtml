@@ -1,0 +1,99 @@
+@model IReadOnlyList<Roamly.Web.Controllers.AgencyPackageStudioController.PublicPackage>
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Published Jordan packages"; }
+<h1>@((bool?)ViewData["AllOffers"] == true ? "Services and packages" : "Published Jordan packages")</h1>
+@{
+    var allOffers = (bool?)ViewData["AllOffers"] == true;
+    var path = allOffers ? "/jordan/offers" : "/jordan/packages";
+    var kind = ViewData["Kind"] as string;
+    var search = Context.Request.Query["destination"].ToString();
+    var origin = Context.Request.Query["origin"].ToString();
+    var category = Context.Request.Query["category"].ToString();
+    var categories = (IReadOnlyList<Roamly.Web.Data.Entities.Category>)ViewData["Categories"]!;
+}
+<form action="@path" method="get" class="account-workspace__card account-workspace__review hosting-form">
+    <label>@(allOffers ? "Search offers" : "Search packages") <input class="input" type="search" name="destination" value="@search" maxlength="120"></label>
+    @if (allOffers)
+    {
+        <label>Offer type
+            <select class="input" name="kind">
+                <option value="">All offers</option>
+                <option value="services" selected="@(kind == "services")">Local services</option>
+                <option value="packages" selected="@(kind == "packages")">Complete packages</option>
+            </select>
+        </label>
+    }
+    <label>Traveler origin
+        <select class="input" name="origin">
+            <option value="">All travelers</option>
+            <option value="local" selected="@(origin == "local")">From within Jordan</option>
+            <option value="inbound" selected="@(origin == "inbound")">Arriving from abroad</option>
+        </select>
+    </label>
+    <label>Interest
+        <select class="input" name="category">
+            <option value="">All interests</option>
+            @foreach (var item in categories)
+            {
+                <option value="@item.CategoryId" selected="@(category == item.CategoryId.ToString())">@item.EnglishName</option>
+            }
+        </select>
+    </label>
+    <div class="account-workspace__actions hosting-form__wide">
+        <button class="btn btn--primary" type="submit">Apply filters</button>
+        <a class="btn btn--soft" href="@path">Clear filters</a>
+    </div>
+</form>
+@if (User.IsInRole("Traveler")) { <p><a href="/package-changes">Package conversations</a></p> }
+@if (ViewData["Services"] is IReadOnlyList<Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem> serviceList && serviceList.Count > 0)
+{
+    <h2>Local services</h2>
+    @await Html.PartialAsync("~/Views/SupplierCatalog/_PublicServices.cshtml", serviceList)
+}
+@if (allOffers && kind == "services" && ViewData["Services"] is IReadOnlyList<Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem> emptyServices && emptyServices.Count == 0)
+{
+    <p class="account-workspace__card">No local services match this search.</p>
+}
+@if (allOffers && Model.Count > 0) { <h2>Complete packages</h2> }
+@if (kind != "services" && Model.Count == 0) { <section class="account-workspace__card"><p>No published Jordan packages match this search.</p><a class="btn btn--primary" href="/jordan/guide">Jordan travel guide</a></section> }
+@foreach (var package in Model)
+{
+    var price = package.PriceMinor / (decimal)Math.Pow(10, package.Digits);
+    <article class="account-workspace__card">
+        <h2 data-user-content>@package.Title</h2>
+        <p>@package.Place · <span data-user-content>@package.Agency</span> · @package.Start.ToString("yyyy-MM-dd") → @package.End.ToString("yyyy-MM-dd")</p>
+        <p data-user-content>@package.Description</p>
+        @foreach (var item in package.Media)
+        {
+            if (item.Kind == "Image") { <img src="@item.Url" alt="@package.Title" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:min(100%,480px);min-width:0;height:auto"> }
+            if (item.Kind == "Video") { <video src="@item.Url" aria-label="@package.Title" controls preload="none" style="display:block;width:min(100%,480px);min-width:0"></video> }
+        }
+        <dl class="account-workspace__request-details">
+            <div><dt>Price per person</dt><dd>@price.ToString($"F{package.Digits}") @package.Currency</dd></div>
+            <div><dt>Travelers</dt><dd>@package.Capacity</dd></div>
+            <div><dt>Traveler origin</dt><dd>@(package.Audience == "Inbound" ? "Arriving from abroad" : package.Audience == "Local" ? "From within Jordan" : "Local and inbound")</dd></div>
+            <div><dt>Pickup point</dt><dd data-user-content>@package.Pickup</dd></div>
+            <div><dt>Drop-off point</dt><dd data-user-content>@package.Dropoff</dd></div>
+        </dl>
+        @foreach (var day in package.Days)
+        {
+            <details>
+                <summary><span>Day</span> @day.Number · <span data-user-content>@day.Title</span></summary>
+                <p>@day.Place</p><p data-user-content>@day.Details</p>
+                <p><strong>Transport arrangements</strong> <span data-user-content>@day.Transport</span></p>
+                @if (!string.IsNullOrWhiteSpace(day.Meals)) { <p><strong>Meals included</strong> <span data-user-content>@day.Meals</span></p> }
+                @if (!string.IsNullOrWhiteSpace(day.Hotel)) { <p><strong>Included hotel</strong> <span data-user-content>@day.Hotel</span></p> }
+                @foreach (var activity in day.Activities) { <p><strong>Included activity</strong> <span data-user-content>@activity</span></p> }
+            </details>
+        }
+        <div class="account-workspace__actions catalog-actions"><a class="btn btn--primary" href="/jordan/reserve/package/@package.Id">Book package</a>
+        @if (User.IsInRole("Traveler"))
+        {
+            <a class="btn btn--soft" href="/package-changes/start/@package.Id">Request a package change</a>
+        }
+        else if (User.Identity?.IsAuthenticated != true)
+        {
+            <a class="btn btn--soft" href="/travelerDashboard/sign-in.html?next=package-change-@package.Id">Sign in to request a package change</a>
+        }
+        </div>
+    </article>
+}

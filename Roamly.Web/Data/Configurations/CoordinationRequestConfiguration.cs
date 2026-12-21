@@ -12,6 +12,7 @@ public sealed class CoordinationRequestConfiguration : IEntityTypeConfiguration<
 
         entity.ToTable("CoordinationRequests", "roamly", table =>
         {
+            table.HasTrigger("TR_CoordinationRequests_Inbox");
             table.HasCheckConstraint("CK_CoordinationRequests_1", "GroupSize > 0");
             table.HasCheckConstraint("CK_CoordinationRequests_2", "BudgetMinor >= 0");
             table.HasCheckConstraint("CK_CoordinationRequests_3", "Status IN ('Pending','NeedsDetails','Quoted','Declined','Confirmed','Cancelled')");

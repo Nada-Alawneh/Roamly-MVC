@@ -1,0 +1,41 @@
+/* The full mark is shared across the public site and every workspace. */
+.roamly-mark--dark {
+  filter: brightness(1.32)
+    drop-shadow(0 0 2px rgba(226, 232, 240, 0.5))
+    drop-shadow(0 0 6px rgba(203, 213, 225, 0.32))
+    drop-shadow(0 0 14px rgba(148, 163, 184, 0.2));
+}
+
+.footer-brand .brand__mark img {
+  transition: transform .3s ease;
+}
+
+.footer-brand .brand:hover .brand__mark img {
+  transform: translateY(-1px);
+}
+
+/* Three stitched diamonds echo Jordanian embroidery in the existing gold. */
+.roamly-stitch {
+  display: block;
+  position: relative;
+  inline-size: 28px;
+  block-size: 8px;
+  color: #e5ac4e;
+  pointer-events: none;
+}
+.roamly-stitch::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-start: 11px;
+  inline-size: 5px;
+  block-size: 5px;
+  background: currentColor;
+  box-shadow: -6px 6px currentColor, 6px -6px currentColor;
+  transform: rotate(45deg);
+}
+.account-workspace__brand .roamly-stitch,
+.sidebar-top .roamly-stitch { margin-inline: auto; margin-block-start: 3px; }
+.account-workspace__brand img { object-fit: contain; }
+.account-workspace__heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+body.sidebar-collapsed .sidebar-top .roamly-stitch { display: none; }

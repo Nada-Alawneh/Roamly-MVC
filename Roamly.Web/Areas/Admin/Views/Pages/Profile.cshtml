@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1120">
   <title>Admin Profile - Roamly Command Hub</title>
-  <link rel="icon" type="image/png" href="../shared/assets/img/logo.png">
+  <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="../shared/css/dashboard.css">
   <link rel="stylesheet" href="profile.css">
@@ -17,7 +17,7 @@
   <aside>
     <div class="sidebar-top">
       <div class="logo-row">
-        <img class="sidebar-logo" src="../shared/assets/img/logo.png" alt="Roamly Command Hub">
+        <img class="sidebar-logo roamly-mark--dark" src="/shared/assets/img/logo.png" alt="Roamly Command Hub"><span class="roamly-stitch" aria-hidden="true"></span>
         <span class="sidebar-brand-caption">Command Hub</span>
       </div>
       <nav class="sidebar-nav" aria-label="Admin sections">
@@ -132,7 +132,13 @@
   <dialog class="photo-change-dialog" id="photoChangeDialog" aria-labelledby="photoChangeTitle"><div class="photo-change-dialog__content"><span class="section-icon section-icon--gold"><i class="fa-solid fa-camera"></i></span><p class="section-kicker">PROFILE PHOTO</p><h2 id="photoChangeTitle">Use this photo?</h2><p>Save it to update your profile photo, cancel to keep the current one, or remove the profile photo.</p><img class="photo-change-preview" id="photoChangePreview" alt="Preview of the selected profile photo"><div class="photo-change-dialog__actions"><button class="photo-action-remove" id="removePhoto" type="button">Remove photo</button><button class="photo-action-cancel" id="cancelPhotoChange" type="button">Cancel</button><button class="photo-action-save" id="savePhotoChange" type="button">Save change</button></div></div></dialog>
   <script src="profile.js" defer></script>
   <script src="../shared/js/sidebar-controls.js" defer></script>
-<script src="../shared/js/translations-ar.js" defer></script><script src="../shared/js/i18n.js" defer></script>
+<script src="../shared/js/translations-ar.js?v=locale-1" defer></script><script src="../shared/js/i18n.js?v=locale-1" defer></script>
 <script src="../shared/js/roamly-features.js" defer></script>
-<script src="../shared/js/integration.js" defer></script></body>
+<script src="../shared/js/integration.js" defer></script>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
+    <script src="/shared/js/identity-session.js" defer></script>
+}
+</body>
 </html>

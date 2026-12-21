@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Itineraries | Roamly</title>
   <meta name="description" content="Keep your Roamly travel plans together and pick up where your next journey begins.">
-  <link rel="icon" type="image/png" href="../shared/assets/img/logo.png">
+  <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
   <link rel="stylesheet" href="../shared/css/base.css">
   <link rel="stylesheet" href="../shared/css/layout.css">
@@ -15,68 +15,9 @@
   <link rel="stylesheet" href="../shared/css/features.css">
 <script src="../shared/js/platform.js" defer></script></head>
 <body class="itineraries-page" data-itineraries-page>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="container site-header__inner">
-      <a class="brand" href="index.html" aria-label="Roamly home">
-       <span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span>
-      </a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
-        <i class="fa-solid fa-bars" aria-hidden="true"></i><span class="sr-only">Menu</span>
-      </button>
-      <nav class="site-nav" id="site-nav" aria-label="Main">
-        <ul class="nav-pill">
-          <li><a class="nav-pill__link" href="index.html">Home</a></li>
-          <li>
-            <details class="rx-tourism">
-              <summary class="nav-pill__link" data-i18n="tourism">Explore Jordan ▾</summary>
-              <div class="rx-tourism-menu">
-                <a href="jordan-narrative.html" data-i18n="jordan">The Jordanian Narrative</a>
-                <a href="ai-planner.html" data-i18n="global">Jordan Trip Planner</a>
-              </div>
-            </details>
-          </li>
-          <li><a class="nav-pill__link" href="adventure-marketplace.html" data-experiences-link>Experiences</a></li>
-          <li><a class="nav-pill__link" href="destinations.html">Destinations</a></li>
-          <li><a class="nav-pill__link" href="pricing.html">Pricing</a></li>
-          <li><a class="nav-pill__link" href="about.html">About Us</a></li>
-          <li><a class="nav-pill__link" href="Contact-Us.html">Contact Us</a></li>
-          <li><a class="nav-pill__link" href="community.html" data-i18n="community">Community</a></li>
-        </ul>
-      </nav>
-      <div class="header-actions">
-        <div id="guestActions" class="nav-auth-group">
-          <a href="sign-in.html" class="btn btn--dark btn--md">
-            <i class="fa-regular fa-circle-user" aria-hidden="true"></i> Sign In
-          </a>
-        </div>
+  @await Html.PartialAsync("_TravelerHeader")
 
-        <div class="user-menu-wrap" id="loggedActions" style="display: none;">
-          <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-expanded="false">
-            <span class="user-avatar">N</span>
-            <span class="user-name">Nada Alawneh</span>
-            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-          </button>
-          <div class="user-dropdown" id="userDropdownMenu">
-            <div class="user-dropdown__header">
-              <p class="user-dropdown__title">Signed in as</p>
-              <p class="user-dropdown__email">nada@@roamly.com</p>
-            </div>
-            <ul class="user-dropdown__list">
-              <li><a href="profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> My Profile</a></li>
-              <li><a href="itineraries.html" aria-current="page"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> My Itineraries</a></li>
-              <li><button type="button" class="currency-switch-btn"><i class="fa-solid fa-globe" aria-hidden="true"></i> Currency: <strong>USD ($)</strong></button></li>
-              <li><a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i> Account Settings</a></li>
-              <li class="user-dropdown__divider"></li>
-              <li><button type="button" id="logoutBtn" class="logout-link"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Log Out</button></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="itinerary-hero" aria-labelledby="itinerary-title">
       <div class="itinerary-hero__glow" aria-hidden="true"></div>
       <div class="container itinerary-hero__inner">
@@ -94,18 +35,15 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container container--narrow site-footer__inner">
-      <section class="newsletter" aria-labelledby="newsletter-title"><div><h2 class="newsletter__title" id="newsletter-title"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Subscribe to our newsletter</h2><p class="newsletter__text">Get exclusive deals, AI travel tips, and destination inspiration straight to your inbox.</p></div><form class="newsletter__form" action="#" method="post"><label class="sr-only" for="newsletter-email">Email address</label><input class="newsletter__input" id="newsletter-email" type="email" name="email" placeholder="Enter your email..." autocomplete="email" required><button class="btn btn--primary" type="submit">Subscribe</button></form></section>
-      <div class="footer-grid"><div class="footer-brand"><a class="brand" href="index.html" aria-label="Roamly home"><span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span></a><br><p class="footer-brand__text" style="color: var(--slate-400);">From the whole world to Jordan.</p><br><div class="socials"><a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook" aria-hidden="true"></i></a><a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a><a href="#" aria-label="Twitter"><i class="fa-brands fa-twitter" aria-hidden="true"></i></a><a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube" aria-hidden="true"></i></a></div></div>
-        <nav class="footer-col" aria-labelledby="footer-quick"><h3 class="footer-col__title" id="footer-quick">Quick Links</h3><ul><li><a href="index.html">Home</a></li><li><a href="ai-planner.html">AI Planner</a></li><li><a href="destinations.html">Destinations</a></li><li><a href="deals.html">Packages &amp; Deals</a></li><li><a href="pricing.html">Pricing</a></li></ul></nav>
-        <nav class="footer-col" aria-labelledby="footer-top"><h3 class="footer-col__title" id="footer-top">Top Destinations</h3><ul><li><a href="jordan-narrative.html?place=amman">Amman</a></li><li><a href="jordan-narrative.html?place=salt">As-Salt</a></li><li><a href="jordan-narrative.html?place=petra">Petra</a></li><li><a href="jordan-narrative.html?place=ajloun">Ajloun</a></li><li><a href="jordan-narrative.html?place=aqaba">Aqaba</a></li></ul></nav>
-        <nav class="footer-col" aria-labelledby="footer-support"><h3 class="footer-col__title" id="footer-support">Support</h3><ul><li><a href="Contact-Us.html">Contact Us</a></li><li><a href="Contact-Us.html#faq">FAQs</a></li><li><a href="booking-guide.html">Booking Guide</a></li><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="privacy-policy.html">Privacy Policy</a></li></ul></nav>
-      </div><p class="copyright">© Roamly AI Travel Planner. All Rights Reserved.</p>
-    </div>
-  </footer>
+  @await Html.PartialAsync("_TravelerFooter")
   <script src="../shared/js/main.js" defer></script>
-<script src="../shared/js/translations-ar.js" defer></script><script src="../shared/js/i18n.js" defer></script>
+<script src="../shared/js/translations-ar.js?v=locale-1" defer></script><script src="../shared/js/i18n.js?v=locale-1" defer></script>
 <script src="../shared/js/roamly-features.js" defer></script>
-<script src="../shared/js/integration.js" defer></script></body>
+<script src="../shared/js/integration.js" defer></script>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
+    <script src="/shared/js/identity-session.js" defer></script>
+}
+</body>
 </html>

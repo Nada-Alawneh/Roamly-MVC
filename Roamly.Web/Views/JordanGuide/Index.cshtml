@@ -1,0 +1,23 @@
+@model IReadOnlyList<Roamly.Web.Controllers.JordanGuideController.Stop>
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Jordan travel guide"; }
+<section class="hosting-intro account-workspace__card">
+    <div>
+        <h1>Jordan travel guide</h1>
+        <p>Find real places and local traditions to build your trip around.</p>
+        <a class="btn btn--primary" href="/jordan/plan">Plan my trip</a>
+    </div>
+    <img src="/shared/assets/img/jordan/petra-camel.jpg" alt="Petra">
+</section>
+<div class="jordan-guide-grid">
+    @foreach (var stop in Model)
+    {
+        <article class="account-workspace__card jordan-guide-card">
+            <img src="/shared/assets/img/jordan/@stop.Image" alt="" width="480" height="270" loading="lazy">
+            <div>
+                <h2 data-user-content><span class="guide-en" lang="en">@stop.Name</span><span class="guide-ar" lang="ar">@stop.ArabicName</span></h2>
+                <p data-user-content><span class="guide-en" lang="en">@stop.Description</span><span class="guide-ar" lang="ar">@stop.ArabicDescription</span></p>
+                <a class="btn" href="@stop.Source">Read more on Visit Jordan</a>
+            </div>
+        </article>
+    }
+</div>

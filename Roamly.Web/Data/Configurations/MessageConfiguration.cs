@@ -12,6 +12,7 @@ public sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
 
         entity.ToTable("Messages", "roamly", table =>
         {
+            table.HasTrigger("TR_Messages_Inbox");
             table.HasCheckConstraint("CK_Messages_1", "LEN(TRIM(Body)) > 0");
         });
 

@@ -1,0 +1,57 @@
+@model Roamly.Web.Controllers.AssistantController.Page
+@{
+    Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Roamly AI assistant";
+    var guidance = Model.Role switch {
+        "Supplier" => "Draft or improve an experience description.",
+        "Agency" => "Review a package itinerary or find areas to look for hotels.",
+        "Host" => "Summarize a hosting request or draft a reply.",
+        "Admin" => "Summarize an application and check for missing information.",
+        _ => "Ask about Jordan, published offers, or your trips."
+    };
+}
+<section class="account-workspace__card">
+    <h1>Roamly AI assistant</h1>
+    <p>@guidance</p>
+    @{
+        var manual = Model.Role switch
+        {
+            "Supplier" => "/supplierDashboard/catalog",
+            "Agency" => Model.Selected is Guid packageId ? $"/agencyDashboard/package-studio/{packageId}" : "/agencyDashboard/package-studio",
+            "Host" => Model.Selected is Guid requestId ? $"/hosting/{requestId}" : "/hosting",
+            "Admin" => "/adminDashboard/account-reviews",
+            _ => "/jordan/plan"
+        };
+    }
+    <p><a href="@manual">Continue manually</a></p>
+    @if (Model.Role != "Traveler" && Model.Records.Count == 0) { <p>No records available for assistance yet.</p> }
+    else
+    {
+        <form method="post" action="/assistant" data-assistant-form novalidate class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="language" value="en" data-ai-language>
+            @if (Model.Role != "Traveler")
+            {
+                <label>Choose a record
+                    <select name="recordId" class="input" required>
+                        <option value="">Choose a record</option>
+                        @foreach (var row in Model.Records)
+                        {
+                            <option value="@row.Id" selected="@(Model.Selected == row.Id)" data-user-content>@row.Label</option>
+                        }
+                    </select>
+                </label>
+            }
+            <label>Your question <textarea class="input" name="question" rows="4" maxlength="700" required>@Model.Question</textarea></label>
+            <div><button class="btn btn--primary" type="submit" data-ai-submit>Ask Roamly</button></div>
+            <p data-ai-progress role="status" hidden>Preparing your suggestion…</p>
+        </form>
+    }
+</section>
+<section class="account-workspace__card assistant-result" aria-labelledby="draft-answer" data-assistant-result hidden="@(Model.Answer is null)">
+    <h2 id="draft-answer">AI suggestion</h2>
+    <p data-assistant-answer data-user-content dir="auto">@Model.Answer</p>
+    <p data-assistant-note>Review the suggestion before using it.</p>
+</section>
+<p class="account-workspace__card" data-assistant-error role="alert" hidden></p>
+@section Scripts { <script src="/shared/js/assistant-form.js?v=workspace-2" defer></script> }

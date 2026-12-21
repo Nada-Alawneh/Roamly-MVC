@@ -1,0 +1,46 @@
+@model Roamly.Web.Controllers.RefundsController.Page
+@{
+    Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Booking refund";
+    var booking = Model.Booking;
+    var refund = Model.Refund;
+    var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
+}
+<p><a href="/billing">Billing and receipts</a>
+@if (User.IsInRole("Admin")) { <span> · </span><a href="/refunds">Refund requests</a> }
+</p>
+<section class="account-workspace__card">
+    <h1>Booking refund</h1>
+    <h2 data-user-content>@booking.OfferTitle</h2>
+    <dl class="account-workspace__request-details">
+        <div><dt>Booking status</dt><dd>@booking.Status</dd></div>
+        <div><dt>Refund status</dt><dd>@(refund?.Status ?? "No refund requested")</dd></div>
+        @if (refund is not null)
+        {
+            <div><dt>Refund amount</dt><dd>@((refund.AmountMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</dd></div>
+            <div><dt>Reason</dt><dd data-user-content>@refund.Reason</dd></div>
+            @if (refund.ReviewNote is not null) { <div><dt>Review note</dt><dd data-user-content>@refund.ReviewNote</dd></div> }
+            @if (refund.Reference is not null && !refund.Reference.StartsWith("demo-", StringComparison.OrdinalIgnoreCase)) { <div><dt>Provider reference</dt><dd data-user-content style="overflow-wrap:anywhere">@refund.Reference</dd></div> }
+        }
+    </dl>
+    @if (booking.ConfirmedUtc is not null && !User.IsInRole("Admin")) { <p><a href="/agreements/booking/@booking.BookingId">View booking agreement</a></p> }
+    @if (Model.CanRequest)
+    {
+        <form method="post" action="/refunds/@booking.BookingId/request" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>Reason <textarea class="input" name="reason" rows="3" minlength="3" maxlength="500" required></textarea></label>
+            <div><button class="btn btn--primary" type="submit">Request full refund</button></div>
+        </form>
+    }
+    @if (Model.CanReview)
+    {
+        <form method="post" action="/refunds/@booking.BookingId/review" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>Review note <textarea class="input" name="note" rows="3" minlength="3" maxlength="500" required></textarea></label>
+            <div class="account-workspace__actions">
+                <button class="btn btn--primary" type="submit" name="decision" value="Approve">Approve refund</button>
+                <button class="btn" type="submit" name="decision" value="Decline">Decline refund</button>
+            </div>
+        </form>
+    }
+</section>

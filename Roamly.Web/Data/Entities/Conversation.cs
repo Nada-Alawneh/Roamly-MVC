@@ -15,6 +15,10 @@ public partial class Conversation
 
     public Guid? RequestId { get; set; }
 
+    public Guid? HostingRequestId { get; set; }
+
+    public Guid? AccountReviewId { get; set; }
+
     public DateTime StartedUtc { get; set; }
 
     public virtual ICollection<ConversationParticipant> ConversationParticipants { get; set; } = new List<ConversationParticipant>();

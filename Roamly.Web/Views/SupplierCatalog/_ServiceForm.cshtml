@@ -1,0 +1,44 @@
+@model (Roamly.Web.Controllers.SupplierCatalogController.Workspace Workspace, Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem? Offer)
+@{
+    var offer = Model.Offer;
+}
+<form method="post" action="/supplierDashboard/catalog/service" class="account-workspace__review hosting-form">
+    @Html.AntiForgeryToken()
+    @if (offer is not null) { <input type="hidden" name="id" value="@offer.Id"> }
+    <label>Service name <input name="title" class="input" value="@offer?.Title" required maxlength="160"></label>
+    <label>Service branch
+        @if (offer is not null) { <input type="hidden" name="branchId" value="@offer.BranchId"> }
+        <select name="branchId" class="input" disabled="@(offer is not null)" required>
+            <option value="">Choose a service branch</option>
+            @foreach (var branch in Model.Workspace.Branches)
+            {
+                <option value="@branch.BranchId" selected="@(offer?.BranchId == branch.BranchId)">@branch.Category.EnglishName · @branch.EnglishName</option>
+            }
+        </select>
+    </label>
+    <label>Public area
+        <select name="placeId" class="input" required>
+            <option value="">Choose an area</option>
+            @foreach (var place in Model.Workspace.Places)
+            {
+                <option value="@place.PlaceId" selected="@(offer?.PlaceId == place.PlaceId)">@place.EnglishName · @place.ArabicName</option>
+            }
+        </select>
+    </label>
+    <label>Capacity <input name="capacity" class="input" type="number" min="1" max="100" value="@offer?.Capacity" required></label>
+    <label>Price (JOD) <input name="price" class="input" type="number" min=".001" max="100000" step=".001"
+        value="@(offer is null ? null : (offer.PriceMinor / 1000m).ToString(System.Globalization.CultureInfo.InvariantCulture))" required></label>
+    <label>Pricing unit
+        <select class="input" name="pricingUnit">
+            @foreach (var unit in new[] { "Person", "Group", "Vehicle" })
+            {
+                <option value="@unit" selected="@(offer?.PricingUnit == unit)">@unit</option>
+            }
+        </select>
+    </label>
+    <label class="hosting-form__wide">Public description <textarea name="description" class="input" required rows="3" maxlength="2000">@offer?.Description</textarea></label>
+    <label class="hosting-form__wide">Availability notes <textarea name="availability" class="input" rows="2" maxlength="500">@offer?.Availability</textarea></label>
+    <label>Media link <input name="mediaUrl" class="input" type="url" value="@offer?.MediaUrl" maxlength="450"></label>
+    <label>Media type <select name="mediaKind" class="input"><option value="Image">Photo</option><option value="Video" selected="@(offer?.MediaKind == "Video")">Video</option></select></label>
+    <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Save service</button></div>
+</form>

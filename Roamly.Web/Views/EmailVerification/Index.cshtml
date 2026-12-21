@@ -1,0 +1,30 @@
+@model Roamly.Web.Controllers.EmailVerificationController.Page
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Verify your email"; }
+<section class="account-workspace__card">
+    <h1>Verify your email</h1>
+    @if (Model.Screen == "request")
+    {
+        <form action="/account/email" method="post" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>Email address <input class="input" type="email" name="email" autocomplete="email" maxlength="254" required></label>
+            <div><button class="btn btn--primary" type="submit">Send verification link</button></div>
+        </form>
+    }
+    else if (Model.Screen == "verify")
+    {
+        <form action="/account/email/verify" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="userId" value="@Model.UserId">
+            <input type="hidden" name="code" value="@Model.Code">
+            <button class="btn btn--primary" type="submit">Verify email address</button>
+        </form>
+    }
+    else if (Model.Screen == "requested") { <p>If your account needs verification, check your inbox for the link.</p> }
+    else if (Model.Screen == "complete") { <p>Your email address is verified.</p> }
+    else
+    {
+        <p>This verification link is invalid or expired.</p>
+        <p><a href="/account/email">Request another verification link</a></p>
+    }
+    <p><a href="/travelerDashboard/sign-in.html">Back to sign in</a></p>
+</section>

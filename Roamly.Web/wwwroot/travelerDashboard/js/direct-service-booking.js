@@ -8,6 +8,7 @@
   const feedback = form.querySelector("[data-direct-feedback]");
   const pay = form.querySelector("[data-direct-pay]");
   let current = null;
+  const planner = new URLSearchParams(location.search);
 
   const quote = () => current && platform.directSupplierQuote(current.serviceId, Number(form.elements.travelers.value));
   function refreshTotal() {
@@ -21,7 +22,9 @@
     const trigger = event.target.closest("[data-direct-book]");
     if (!trigger) return;
     if (platform.account()?.role !== "traveler") {
-      const next = "adventure-marketplace.html?book=" + encodeURIComponent(trigger.dataset.directBook);
+      const resume = new URLSearchParams(location.search);
+      resume.set("book", trigger.dataset.directBook);
+      const next = "adventure-marketplace.html?" + resume;
       location.href = "sign-in.html?next=" + encodeURIComponent(next);
       return;
     }
@@ -36,16 +39,30 @@
     const today = new Date();
     form.elements.date.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     form.elements.date.value = form.elements.date.min;
+    const requestedDate = planner.get("travelDate");
+    if (requestedDate && requestedDate >= form.elements.date.min) {
+      form.elements.date.value = requestedDate;
+      if (!form.elements.date.value) form.elements.date.value = form.elements.date.min;
+    }
+    const requestedTravelers = Number(planner.get("travelers"));
+    if (Number.isInteger(requestedTravelers) && requestedTravelers > 0) {
+      form.elements.travelers.value = requestedTravelers;
+    }
     form.querySelector("h2").textContent = initial.service.title;
     form.querySelector("[data-direct-location]").textContent = initial.service.location || initial.service.serviceArea || "";
     fields.hidden = false;
     pay.hidden = false;
-    feedback.textContent = "";
+    feedback.textContent = form.elements.travelers.validity.rangeOverflow
+      ? "The selected group exceeds this service’s capacity. Choose a smaller group to continue."
+      : "";
     refreshTotal();
     dialog.showModal();
   });
 
-  form.elements.travelers.addEventListener("input", refreshTotal);
+  form.elements.travelers.addEventListener("input", () => {
+    feedback.textContent = "";
+    refreshTotal();
+  });
   form.querySelectorAll("[data-direct-close]").forEach((button) => button.addEventListener("click", () => dialog.close()));
   form.addEventListener("submit", (event) => {
     event.preventDefault();

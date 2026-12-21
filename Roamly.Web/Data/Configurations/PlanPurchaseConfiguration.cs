@@ -51,8 +51,8 @@ public sealed class PlanPurchaseConfiguration : IEntityTypeConfiguration<PlanPur
             .HasMaxLength(12)
             .IsUnicode(false);
 
-        entity.HasOne(d => d.Account).WithOne(p => p.PlanPurchase)
-            .HasForeignKey<PlanPurchase>(d => d.AccountId)
+        entity.HasOne(d => d.Account).WithMany(p => p.PlanPurchases)
+            .HasForeignKey(d => d.AccountId)
             .OnDelete(DeleteBehavior.ClientSetNull)
             .HasConstraintName("FK__PlanPurch__Accou__6A30C649");
 

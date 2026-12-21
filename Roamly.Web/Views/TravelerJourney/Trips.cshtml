@@ -1,0 +1,36 @@
+@model Roamly.Web.Controllers.TravelerJourneyController.TripPage
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "My Trips"; }
+<h1>My Trips</h1>
+<p><a href="/billing">Billing and receipts</a></p>
+<p><a href="/jordan/journey">Explore Jordan your way</a></p>
+<h2>Saved itineraries</h2>
+@if (Model.Plans.Count == 0) { <p>No saved itineraries yet.</p> }
+@foreach (var plan in Model.Plans)
+{
+    <details class="account-workspace__card">
+        <summary data-user-content>@plan.Title · @plan.StartDate?.ToString("yyyy-MM-dd") · @plan.Travelers travelers</summary>
+        @foreach (var day in plan.TripPlanDays.OrderBy(row => row.DayNumber))
+        {
+            <h3>@day.Title</h3><p data-user-content style="overflow-wrap:anywhere">@day.Details</p>
+        }
+    </details>
+}
+<h2>Reservations</h2>
+@if (Model.Bookings.Count == 0) { <p>No reservations yet.</p> }
+@foreach (var booking in Model.Bookings)
+{
+    var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
+    <article class="account-workspace__card">
+        <h3 data-user-content>@booking.OfferTitle</h3>
+        <p>@booking.ServiceDate.ToString("yyyy-MM-dd") · @booking.PartySize travelers · @((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</p>
+        <p>@(booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status)</p>
+        @if (booking.ConfirmedUtc != null)
+        {
+            <p><a href="/agreements/booking/@booking.BookingId">View booking agreement</a> · <a href="/refunds/@booking.BookingId">Booking refund</a></p>
+        }
+        <p><a href="/checkout/bookings/@booking.BookingId">Booking payment</a></p>
+        <p><a href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a></p>
+        <small style="overflow-wrap:anywhere">@booking.BookingId</small>
+        @if (booking.CustomOfferId != null) { <p><a href="/package-changes/reservation/@booking.BookingId">View private package reservation</a></p> }
+    </article>
+}

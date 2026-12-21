@@ -1,0 +1,22 @@
+@model Roamly.Web.Controllers.AgencyPackageStudioController.ActivityThread
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Activity messages"; }
+<a href="@(Model.IsAgency ? $"/agencyDashboard/package-studio/{Model.Request.PackageId}" : "/agencyDashboard/package-studio/supplier")">Back to activity requests</a>
+<section class="account-workspace__card">
+    <h1>Activity messages</h1>
+    @if (Model.Request.Status == "Confirmed") { <p><a href="/agreements/activity/@Model.Request.RequestId">Review and sign agreement</a></p> }
+    <p><strong data-user-content>@Model.Request.Activity</strong> · @Model.Request.Status</p>
+    @if (Model.Messages.Count == 0) { <p>Ask about the activity, timing or group arrangements here.</p> }
+    <ol class="hosting-messages">
+        @foreach (var message in Model.Messages)
+        {
+            <li class="@(message.IsMine ? "hosting-message hosting-message--mine" : "hosting-message")">
+                <strong data-user-content>@message.Sender</strong><p data-user-content>@message.Body</p>
+            </li>
+        }
+    </ol>
+</section>
+<form method="post" action="/agencyDashboard/package-studio/activity/@Model.Request.RequestId/messages" class="account-workspace__card account-workspace__review">
+    @Html.AntiForgeryToken()
+    <label>Your message <textarea class="input" name="body" maxlength="2000" rows="3" required></textarea></label>
+    <div><button class="btn btn--primary" type="submit">Send message</button></div>
+</form>

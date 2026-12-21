@@ -12,6 +12,7 @@ public sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
 
         entity.ToTable("Bookings", "roamly", table =>
         {
+            table.HasTrigger("TR_Bookings_Inbox");
             table.HasCheckConstraint("CK_Bookings_1", "PaymentMode IN ('Full','Split')");
             table.HasCheckConstraint("CK_Bookings_2", "PartySize > 0");
             table.HasCheckConstraint("CK_Bookings_3", "Status IN ('PendingPayment','Confirmed','Cancelled','Expired')");

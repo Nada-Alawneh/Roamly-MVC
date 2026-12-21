@@ -1,10 +1,12 @@
 using System;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Roamly.Web.Data.Entities;
 
 namespace Roamly.Web.Data;
 
-public sealed class RoamlyDbContext : DbContext
+public sealed class RoamlyDbContext : IdentityDbContext<RoamlyIdentityUser, IdentityRole<Guid>, Guid>
 {
     public RoamlyDbContext(DbContextOptions<RoamlyDbContext> options)
         : base(options)
@@ -73,8 +75,22 @@ public sealed class RoamlyDbContext : DbContext
 
     public DbSet<TripPlanStop> TripPlanStops { get; set; }
 
+    public DbSet<AccountReview> AccountReviews => Set<AccountReview>();
+    public DbSet<LocalHostProfile> LocalHostProfiles => Set<LocalHostProfile>();
+    public DbSet<HostingRequest> HostingRequests => Set<HostingRequest>();
+    public DbSet<BookingRevision> BookingRevisions => Set<BookingRevision>();
+    public DbSet<TravelerContinuation> TravelerContinuations => Set<TravelerContinuation>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<JoPaccCheckoutAttempt> JoPaccCheckoutAttempts => Set<JoPaccCheckoutAttempt>();
+    public DbSet<AgreementSignature> AgreementSignatures => Set<AgreementSignature>();
+    public DbSet<BookingRefund> BookingRefunds => Set<BookingRefund>();
+    public DbSet<BookingPayout> BookingPayouts => Set<BookingPayout>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<RoamlyIdentityUser>().HasOne<Account>().WithOne()
+            .HasForeignKey<RoamlyIdentityUser>(user => user.AccountId).OnDelete(DeleteBehavior.NoAction);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(RoamlyDbContext).Assembly);
     }
 }

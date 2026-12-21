@@ -416,7 +416,9 @@
       var b = e.target.closest("[data-book]");
       if (!b) return;
       if (!account) {
-        location.href = "sign-in.html?next=adventure-marketplace.html";
+        const resume = new URLSearchParams(location.search);
+        resume.set("inquire", b.dataset.book);
+        location.href = "sign-in.html?next=" + encodeURIComponent("adventure-marketplace.html?" + resume);
         return;
       }
       var s = services.find(function (x) {
@@ -656,6 +658,13 @@
       document.dispatchEvent(new CustomEvent("roamly:marketplace-updated"));
     });
     render();
+    if (account && plannerParams.has("inquire")) {
+      const url = new URL(location.href);
+      const target = url.searchParams.get("inquire");
+      url.searchParams.delete("inquire");
+      history.replaceState(null, "", url);
+      [...list.querySelectorAll("[data-book]")].find(button => button.dataset.book === target)?.click();
+    }
   }
   if (document.getElementById("market-list")) marketplace();
 })();

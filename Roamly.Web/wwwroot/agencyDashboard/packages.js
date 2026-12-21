@@ -9,9 +9,12 @@
     feedback = get("catalog-status"),
     checkout = get("checkout");
   const params = new URLSearchParams(location.search);
-  const signIn =
-    "../travelerDashboard/sign-in.html?next=" +
-    encodeURIComponent("../agencyDashboard/packages.html" + location.search);
+  function signInForPackage(packageId) {
+    const resume = new URLSearchParams(location.search);
+    resume.set("package", packageId);
+    return "../travelerDashboard/sign-in.html?next=" +
+      encodeURIComponent("../agencyDashboard/packages.html?" + resume);
+  }
   const preferredInterests = (params.get("interests") || params.get("style") || "").split("|");
   const preferredParty = Math.min(100, Math.max(1, Math.floor(Number(params.get("travelers"))) || 1));
   const preferredPlace = (params.get("destination") || "").replace(/,\s*Jordan$/i, "").toLowerCase();
@@ -116,7 +119,7 @@
                   h(row.id) +
                   '"><label>Your message<textarea name="note" maxlength="500" placeholder="Ask about another hotel, no hotel, or a different activity" required></textarea></label><button type="submit">Send message</button></form></details>'
                 : !traveler
-                  ? '<a class="button" href="' + signIn + '">Sign in to book</a>'
+                  ? '<a class="button" href="' + signInForPackage(row.id) + '">Sign in to book</a>'
                   : "") +
               "</details>",
           )
@@ -280,4 +283,15 @@
   });
   renderCatalog();
   renderRequests();
+  if (P.account()?.role === "traveler" && params.has("package")) {
+    const form = [...catalog.querySelectorAll("[data-package]")].find(
+      node => node.dataset.package === params.get("package"),
+    );
+    if (form) {
+      form.closest("details").open = true;
+      form.elements.party.focus();
+    } else {
+      feedback.textContent = "This package is no longer available. Choose another package.";
+    }
+  }
 })();

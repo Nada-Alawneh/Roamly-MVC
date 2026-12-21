@@ -1,0 +1,59 @@
+@model Roamly.Web.Controllers.BookingCheckoutController.Page
+@{
+    Layout = "~/Views/Shared/_TravelerLayout.cshtml";
+    ViewData["Title"] = "Booking payment";
+    var booking = Model.Booking;
+    var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
+    var isOpen = booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow;
+}
+<p><a href="/jordan/my-trips">My Trips</a></p>
+<section class="account-workspace__card">
+    <h1>Booking payment</h1>
+    <h2 data-user-content>@booking.OfferTitle</h2>
+    <dl class="account-workspace__request-details">
+        <div><dt>Booking status</dt><dd>@booking.Status</dd></div>
+        <div><dt>Travelers</dt><dd>@booking.PartySize</dd></div>
+        <div><dt>Total for one payment</dt><dd>@((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</dd></div>
+    </dl>
+    @if (Model.Sandbox && (isOpen || Model.Attempt?.MessageId != null))
+    {
+        <section>
+            <h2>JoPACC sandbox</h2>
+            <p>The sandbox request and status are recorded separately from settlement.</p>
+            @if (Model.Attempt?.MessageId is not null)
+            {
+                <p>@Model.Attempt.GatewayStatus</p>
+                <form method="post" action="/checkout/bookings/@booking.BookingId/status">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn--primary" type="submit">Check JoPACC sandbox status</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" action="/checkout/bookings/@booking.BookingId/sandbox">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn--primary" type="submit">Start one JoPACC sandbox payment</button>
+                </form>
+            }
+        </section>
+    }
+    @if (Model.Simulation && Model.Attempt is null && (isOpen || Model.CanRetry))
+    {
+        <section class="account-workspace__card">
+            <h2>Pay with JoPACC</h2>
+            <p>Pay the full booking total in one payment.</p>
+            <form method="post" action="/checkout/bookings/@booking.BookingId/simulation" class="account-workspace__review hosting-form">
+                @Html.AntiForgeryToken()
+                @if (Model.CanRetry)
+                {
+                    <button class="btn btn--primary" type="submit" name="scenario" value="RetryTransfers">Retry transfers</button>
+                }
+                else
+                {
+                    <input type="hidden" name="scenario" value="Success">
+                    <div><button class="btn btn--primary" type="submit">Pay with JoPACC</button></div>
+                }
+            </form>
+        </section>
+    }
+</section>

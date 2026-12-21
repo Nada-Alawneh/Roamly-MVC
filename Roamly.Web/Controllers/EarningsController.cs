@@ -1,0 +1,32 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Roamly.Web.Data;
+using Roamly.Web.Data.Entities;
+
+namespace Roamly.Web.Controllers;
+
+[Authorize(Roles = "Host,Supplier,Agency")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[Route("earnings")]
+public sealed class EarningsController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users) : Controller
+{
+    public sealed record Transfer(string Title, long Amount, string Currency, byte Digits, string Status, string? Reference);
+
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var identity = await users.GetUserAsync(User);
+        if (identity is null || !await db.Accounts.AnyAsync(row => row.AccountId == identity.AccountId && !row.IsSuspended, ct))
+            return Forbid();
+        var records = await (from payout in db.BookingPayouts.AsNoTracking()
+            join booking in db.Bookings on payout.BookingId equals booking.BookingId
+            join currency in db.Currencies on payout.CurrencyCode equals currency.Code
+            where payout.BeneficiaryId == identity.AccountId
+            orderby payout.CreatedUtc descending
+            select new Transfer(booking.OfferTitle, payout.AmountMinor, payout.CurrencyCode, currency.MinorUnitDigits,
+                payout.Status, payout.ProviderReference)).Take(100).ToListAsync(ct);
+        return View(records);
+    }
+}

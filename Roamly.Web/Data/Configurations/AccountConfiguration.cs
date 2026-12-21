@@ -15,7 +15,7 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         entity.ToTable("Accounts", "roamly", table =>
         {
             table.HasCheckConstraint("CK_Accounts_1", "PreferredLanguage IN ('ar','en')");
-            table.HasCheckConstraint("CK_Accounts_2", "RoleCode IN ('Admin','Traveler','Supplier','Agency')");
+            table.HasCheckConstraint("CK_Accounts_2", "RoleCode IN ('Admin','Traveler','Supplier','Agency','Host')");
         });
 
         entity.HasIndex(e => e.NormalizedEmail, "UQ__Accounts__368B291A311C5084").IsUnique().HasFilter(null);

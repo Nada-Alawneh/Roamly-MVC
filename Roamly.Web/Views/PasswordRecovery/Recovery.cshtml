@@ -1,0 +1,77 @@
+@model Roamly.Web.Controllers.PasswordRecoveryController.RecoveryPage
+@{
+    Layout = null;
+    var title = Model.Screen switch
+    {
+        "forgot" => "Forgot your password?",
+        "requested" => "Check your inbox",
+        "reset" => "Choose a new password",
+        "complete" => "Password updated",
+        _ => "Request a new link"
+    };
+}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@title | Roamly</title>
+  <link rel="icon" href="/shared/assets/img/logo.png">
+  <link rel="stylesheet" href="/shared/css/base.css">
+  <link rel="stylesheet" href="/shared/css/components.css">
+  <link rel="stylesheet" href="/travelerDashboard/css/sign-in.css">
+  <script src="/shared/js/translations-ar.js?v=locale-1" defer></script>
+  <script src="/shared/js/i18n.js?v=locale-1" defer></script>
+</head>
+<body class="auth-page">
+  <main class="auth-recovery">
+    <section class="auth-recovery__card" aria-labelledby="auth-title">
+      <a class="auth-brand" href="/travelerDashboard/index.html" aria-label="Roamly home">
+        <img src="/shared/assets/img/logo.png" alt="Roamly" width="180" height="70">
+      </a>
+      <div class="auth-heading">
+        <h1 id="auth-title">@title</h1>
+      </div>
+      @if (Model.Screen == "forgot" || Model.Screen == "reset")
+      {
+          <form class="auth-form" method="post" action="/account/password/@Model.Screen">
+            @Html.AntiForgeryToken()
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="auth-message is-error" role="alert">@Html.ValidationSummary()</div>
+            }
+            @if (Model.Screen == "forgot")
+            {
+                <p class="auth-intro">Enter the email address you use to sign in to Roamly.</p>
+                <label class="auth-field"><span>Email address</span><input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+                <button class="auth-submit" type="submit">Send reset link</button>
+            }
+            else
+            {
+                <input type="hidden" name="userId" value="@Model.UserId">
+                <input type="hidden" name="code" value="@Model.Code">
+                <label class="auth-field"><span>New password</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
+                <label class="auth-field"><span>Confirm new password</span><input class="input" name="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
+                <button class="auth-submit" type="submit">Save new password</button>
+            }
+          </form>
+      }
+      else if (Model.Screen == "requested")
+      {
+          <p class="auth-intro">If the address belongs to a Roamly account, you’ll receive a link to choose a new password.</p>
+      }
+      else if (Model.Screen == "complete")
+      {
+          <p class="auth-intro">You can now sign in with your new password.</p>
+      }
+      else
+      {
+          <p class="auth-intro">This link is invalid, expired, or has already been used.</p>
+          <p><a href="/account/password/forgot">Request another reset link</a></p>
+      }
+      <p class="auth-recovery__back"><a href="/account/email">Verify your email</a></p>
+      <p class="auth-recovery__back"><a href="/travelerDashboard/sign-in.html">Back to sign in</a></p>
+    </section>
+  </main>
+</body>
+</html>

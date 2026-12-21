@@ -372,25 +372,13 @@
         "Your first AI plan is free. This purchase adds access without resetting your free-plan usage.",
         "أول خطة ذكية مجانية. تضيف هذه العملية وصولاً جديداً دون إعادة ضبط استخدام خطتك المجانية.",
       )) +
-      '</p><div class="rx-notice">' +
-      tr(
-        "No payment or recurring charge will be made.",
-        "لن تُخصم أي دفعة أو رسوم متكررة.",
-      ) +
-      '</div><label><input type="checkbox" id="acknowledge-payment" required> ' +
-      tr("I understand this is a simulated payment.", "أفهم أن هذه محاكاة للدفع.") +
-      '</label><br><button class="rx-button" id="confirm-subscription" type="button" ' +
+      '</p><button class="rx-button" id="confirm-subscription" type="button" ' +
       (paid ? "disabled" : "") +
       ">" +
-      tr("Confirm selection", "تأكيد الاختيار") +
+      tr("Pay with JoPACC", "ادفع عبر جوباك") +
       '</button><p id="payment-status" role="status"></p>';
     host.querySelector("button").onclick = () => {
       if (paid) return;
-      const check = host.querySelector("input");
-      if (!check.checked) {
-        check.reportValidity();
-        return;
-      }
       try {
         P.activatePlan(key, receiptId);
         paid = true;

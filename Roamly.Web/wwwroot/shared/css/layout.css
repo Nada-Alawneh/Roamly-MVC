@@ -283,25 +283,9 @@ html:has(.site-header) { scrollbar-gutter: stable; }
 
 .footer-brand .brand__mark {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-direction: column;
   overflow: visible;
-}
-
-.footer-brand .brand__mark img {
-  filter:
-    brightness(1.32)
-    drop-shadow(0 0 2px rgba(226, 232, 240, 0.5))
-    drop-shadow(0 0 6px rgba(203, 213, 225, 0.32))
-    drop-shadow(0 0 14px rgba(148, 163, 184, 0.2));
-  transition: filter 0.3s ease, transform 0.3s ease;
-}
-
-.footer-brand .brand:hover .brand__mark img {
-  filter:
-    brightness(1.4)
-    drop-shadow(0 0 3px rgba(241, 245, 249, 0.65))
-    drop-shadow(0 0 10px rgba(251, 191, 36, 0.35));
-  transform: translateY(-1px);
 }
 
 .socials {
@@ -362,7 +346,7 @@ html:has(.site-header) { scrollbar-gutter: stable; }
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  color: var(--slate-500);
+  color: var(--slate-400);
 }
 
 @media (max-width: 900px) {

@@ -8,8 +8,8 @@
     <link rel="stylesheet" href="../shared/css/base.css" />
     <link rel="stylesheet" href="../shared/css/layout.css" />
     <link rel="stylesheet" href="../shared/css/components.css" />
-    <link rel="stylesheet" href="../shared/css/features.css" />
-    <link rel="stylesheet" href="css/jordan-narrative.css" />
+    <link rel="stylesheet" href="/shared/css/features.css?v=narrative-player-2" />
+    <link rel="stylesheet" href="/travelerDashboard/css/jordan-narrative.css?v=chapter-gallery-1" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css"
@@ -17,94 +17,34 @@
     <script src="../shared/js/platform.js" defer></script>
 </head>
   <body>
-    <header class="site-header">
-    <div class="container site-header__inner">
-      <a class="brand" href="index.html" aria-label="Roamly home">
-       <span class="brand__mark"><img src="../shared/assets/img/logo.png" alt="" width="180" height="70"></span>
-      </a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
-        <i class="fa-solid fa-bars" aria-hidden="true"></i><span class="sr-only">Menu</span>
-      </button>
-      <nav class="site-nav" id="site-nav" aria-label="Main">
-        <ul class="nav-pill">
-          <li><a class="nav-pill__link" href="index.html">Home</a></li>
-          <li>
-            <details class="rx-tourism">
-              <summary class="nav-pill__link" data-i18n="tourism">Explore Jordan ▾</summary>
-              <div class="rx-tourism-menu">
-                <a href="jordan-narrative.html" data-i18n="jordan">The Jordanian Narrative</a>
-                <a href="ai-planner.html" data-i18n="global">Jordan Trip Planner</a>
+    @await Html.PartialAsync("_TravelerHeader")
+
+    <main id="main" tabindex="-1" class="roam-experience jordan-narrative">
+      <section class="jordan-feature-film jordan-feature-film--wide" aria-labelledby="jordan-feature-title">
+        <div class="jordan-feature-film__backdrop" aria-hidden="true">
+          <video src="/shared/assets/img/jordan/narrative-hero.mp4?v=2" poster="/shared/assets/img/jordan/narrative-hero.jpg" muted playsinline preload="none" disablepictureinpicture></video>
+        </div>
+        <div class="container jordan-feature-film__layout">
+          <div class="jordan-feature-film__copy">
+            <h1 id="jordan-feature-title" data-i18n="jordan">The Jordanian Narrative</h1>
+            <p>Every road in Jordan has a story waiting for you.</p>
+            <div class="jordan-feature-film__actions">
+              <a class="btn btn--primary" href="#jordan-chapters-title">Explore places in Jordan</a>
+              <div class="jordan-anthem">
+                <button class="jordan-anthem-toggle" type="button" id="jordan-anthem-toggle" aria-pressed="false">
+                  <span class="jordan-anthem-icon" aria-hidden="true"></span>
+                  <span data-i18n="jordanAnthem">Royal Jordanian Anthem</span>
+                </button>
+                <span class="sr-only" id="jordan-anthem-status" role="status"></span>
+                <audio id="jordan-anthem" src="/shared/assets/img/jordan/jordan-anthem.ogg" preload="none" loop></audio>
               </div>
-            </details>
-          </li>
-          <li><a class="nav-pill__link" href="adventure-marketplace.html" data-experiences-link>Experiences</a></li>
-          <li><a class="nav-pill__link" href="destinations.html">Destinations</a></li>
-          <li><a class="nav-pill__link" href="pricing.html">Pricing</a></li>
-          <li><a class="nav-pill__link" href="about.html">About Us</a></li>
-          <li><a class="nav-pill__link" href="Contact-Us.html">Contact Us</a></li>
-          <li><a class="nav-pill__link" href="community.html" data-i18n="community">Community</a></li>
-        </ul>
-      </nav>
-      <div class="header-actions">
-        <div id="guestActions" class="nav-auth-group">
-          <a href="sign-in.html" class="btn btn--dark btn--md">
-            <i class="fa-regular fa-circle-user" aria-hidden="true"></i> Sign In
-          </a>
-        </div>
-
-        <div class="user-menu-wrap" id="loggedActions" style="display: none;">
-          <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-expanded="false">
-            <span class="user-avatar">N</span>
-            <span class="user-name">Nada Alawneh</span>
-            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-          </button>
-          <div class="user-dropdown" id="userDropdownMenu">
-            <div class="user-dropdown__header">
-              <p class="user-dropdown__title">Signed in as</p>
-              <p class="user-dropdown__email">nada@@roamly.com</p>
-            </div>
-            <ul class="user-dropdown__list">
-              <li><a href="profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> My Profile</a></li>
-              <li><a href="itineraries.html"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> My Itineraries</a></li>
-              <li><button type="button" class="currency-switch-btn"><i class="fa-solid fa-globe" aria-hidden="true"></i> Currency: <strong>USD ($)</strong></button></li>
-              <li><a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i> Account Settings</a></li>
-              <li class="user-dropdown__divider"></li>
-              <li><button type="button" id="logoutBtn" class="logout-link"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Log Out</button></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-    <main id="main" class="roam-experience jordan-narrative">
-      <section class="rx-jordan jordan-film">
-        <div class="container jordan-film-layout">
-          <div class="jordan-film-copy">
-            <p class="eyebrow" data-i18n="jordanKicker">THE JORDANIAN NARRATIVE</p>
-            <h1 data-i18n="jordanTitle">Some places stay with you.</h1>
-            <p data-i18n="jordanLead">
-              Walk through rose-red history. Follow the silence of the desert. Find a seat at a table that
-              feels like home.
-            </p>
-            <a class="rx-button" href="#jordan-chapters-title" data-i18n="explore">Find your Jordan story</a>
-            <div class="jordan-anthem" hidden>
-              <button class="jordan-anthem-toggle" type="button" id="jordan-anthem-toggle" aria-pressed="false">
-                <span class="jordan-anthem-icon" aria-hidden="true"></span>
-                <span data-i18n="jordanAnthem">Royal Jordanian Anthem</span>
-              </button>
-              <span class="sr-only" id="jordan-anthem-status" role="status"></span>
-              <!-- Instrumental recording by the United States Navy Band.
-                   https://commons.wikimedia.org/wiki/File:National_anthem_of_Jordan_instrumental.ogg -->
-              <audio id="jordan-anthem" src="../shared/assets/img/jordan/jordan-anthem.ogg" preload="none" loop></audio>
             </div>
           </div>
-          <figure class="jordan-film-frame">
-            <video id="jordan-film" muted loop playsinline preload="none" poster="../shared/assets/img/jordan/petra-camel.jpg" aria-hidden="true">
-              <source src="../shared/assets/img/jordan/jordan.mp4" type="video/mp4" />
-            </video>
-            <button type="button" id="jordan-film-toggle" hidden>Play Jordan video</button>
-          </figure>
+          <video class="jordan-feature-film__player" src="/shared/assets/img/jordan/narrative-hero.mp4?v=2"
+                 poster="/shared/assets/img/jordan/narrative-hero.jpg" controls playsinline preload="metadata"
+                 aria-label="The Jordanian Narrative" data-hero-video>
+            <a href="/shared/assets/img/jordan/narrative-hero.mp4">Open the video</a>
+          </video>
         </div>
       </section>
       <nav class="container jordan-index" aria-labelledby="jordan-chapters-title">
@@ -128,18 +68,16 @@
             <li><a href="#azraq">Azraq</a></li>
         </ul>
       </nav>
-      <section class="container jordan-chapters" aria-labelledby="jordan-chapters-title">
+      <section class="jordan-chapters" aria-labelledby="jordan-chapters-title">
         <article class="jordan-chapter" id="amman">
-          <header class="jordan-arrival">
+          <figure class="jordan-photo"><img src="/shared/assets/img/jordan/chapters/amman-editorial.webp" alt="Morning light across the ruins of the Amman Citadel" loading="lazy" decoding="async" /><figcaption class="jordan-photo-credit" data-user-content><a href="https://commons.wikimedia.org/wiki/File:Amman_citadel.jpg">Rehaga123</a> <span aria-hidden="true">·</span> <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption></figure>
+          <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
             <p class="jordan-arrival-location sr-only">Amman Governorate</p>
             <h2 data-place-name="Amman">Amman</h2>
-            <p class="jordan-arrival-line">Our story begins on hills that wake to the sound of Al-Balad.</p>
+            <p class="jordan-arrival-line">Coffee rises from downtown while the morning light spills over the Citadel.</p>
           </header>
-          <figure class="jordan-photo">
-            <img src="../shared/assets/img/jordan/chapters/amman.jpg" alt="The Amman Citadel and the hills of the city" loading="lazy" decoding="async" />
-            <figcaption>Amman</figcaption>
-          </figure>
-          <div class="jordan-chapter-copy">
+
             <h3>The city opens on its hills</h3>
             <div class="jordan-story">
               <p>Start at the Citadel, where the view gathers the hills of Amman into one frame. Then head down to the Roman Theatre and the streets of downtown. On foot, the distance between the old city and the everyday city feels shorter.</p>
@@ -153,16 +91,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="salt">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Balqa Governorate</p>
-            <h2 data-place-name="As-Salt">As-Salt</h2>
-            <p class="jordan-arrival-line">In As-Salt, honey-coloured stone keeps the old market’s stories warm.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/salt.jpg" alt="Hillside houses around Beit Jaber in As-Salt" loading="lazy" decoding="async" />
             <figcaption>As-Salt</figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Balqa Governorate</p>
+            <h2 data-place-name="As-Salt">As-Salt</h2>
+            <p class="jordan-arrival-line">In the old lanes, the honey-coloured stone holds the warmth of the afternoon.</p>
+          </header>
+
             <h3>Yellow stone and steep lanes</h3>
             <div class="jordan-story">
               <p>In As-Salt, the yellow stone houses follow the slope of the hills. The stairs turn a short walk into a series of small discoveries, from carved doorways to balconies looking across the valley.</p>
@@ -176,16 +115,14 @@
           </div>
         </article>
         <article class="jordan-chapter" id="jerash">
-          <header class="jordan-arrival">
+          <figure class="jordan-photo"><img src="/shared/assets/img/jordan/chapters/jerash-editorial.webp" alt="The Oval Forum and its colonnade in Jerash" loading="lazy" decoding="async" /><figcaption class="jordan-photo-credit" data-user-content><a href="https://commons.wikimedia.org/wiki/File:The_oval_Forum%2C_Ancient_Jerash_-_panoramio.jpg">Alexey Komarov</a> <span aria-hidden="true">·</span> <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></figcaption></figure>
+          <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
             <p class="jordan-arrival-location sr-only">Jerash Governorate</p>
             <h2 data-place-name="Jerash">Jerash</h2>
-            <p class="jordan-arrival-line">Between the columns, you can almost hear the city finding its feet again.</p>
+            <p class="jordan-arrival-line">Long shadows fall between the columns. Follow them into the heart of old Jerash.</p>
           </header>
-          <figure class="jordan-photo">
-            <img src="../shared/assets/img/jordan/chapters/jerash.jpg" alt="Sunlight on the columns of the Oval Forum in Jerash" loading="lazy" decoding="async" />
-            <figcaption>Jerash</figcaption>
-          </figure>
-          <div class="jordan-chapter-copy">
+
             <h3>A city told in stone</h3>
             <div class="jordan-story">
               <p>The Oval Plaza makes an expansive first impression. From there, the colonnaded street leads you through the traces of a city built for gathering, trading and moving between public spaces.</p>
@@ -199,16 +136,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="ajloun">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Ajloun Governorate</p>
-            <h2 data-place-name="Ajloun">Ajloun</h2>
-            <p class="jordan-arrival-line">From the castle walls, the green hills draw your eye further north.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/ajloun.jpg" alt="Ajloun Castle above a wooded ridge" loading="lazy" decoding="async" />
             <figcaption>Ajloun</figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Ajloun Governorate</p>
+            <h2 data-place-name="Ajloun">Ajloun</h2>
+            <p class="jordan-arrival-line">From the castle, the north opens into green ridges and quiet woodland paths.</p>
+          </header>
+
             <h3>A castle above the trees</h3>
             <div class="jordan-story">
               <p>Ajloun Castle gives the northern hills a different scale. Look out from the stone walls, then carry that view with you into the wooded landscape below.</p>
@@ -222,16 +160,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="irbid">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Irbid Governorate</p>
-            <h2 data-i18n="irbidCity" data-place-name="Irbid">Irbid</h2>
-            <p class="jordan-arrival-line" data-i18n="irbidArrival">In Irbid, the north tells its story one street at a time.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/irbid.jpg" alt="Dar Al-Saraya Museum in Irbid" loading="lazy" decoding="async" />
             <figcaption><span data-i18n="irbidPhoto">Dar Al-Saraya Museum in Irbid</span> · <a href="https://commons.wikimedia.org/wiki/File:Dar_As-Saraya_Museum_(36369195750).jpg" data-i18n="irbidPhotographer">David Stanley</a> · <a href="https://creativecommons.org/licenses/by/2.0/" data-i18n="irbidPhotoLicense">CC BY 2.0</a></figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Irbid Governorate</p>
+            <h2 data-i18n="irbidCity" data-place-name="Irbid">Irbid</h2>
+            <p class="jordan-arrival-line">Follow the voices and the smell of fresh bread into a northern city that knows how to welcome you.</p>
+          </header>
+
             <h3 data-i18n="irbidHeadline">A morning in the heart of the north</h3>
             <div class="jordan-story">
               <p data-i18n="irbidStory">Start at Dar Al-Saraya, where an old Ottoman building now houses an archaeological museum. Take your time with the stone arches before heading back into the streets of downtown Irbid.</p>
@@ -242,16 +181,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="umm-qais">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Irbid Governorate</p>
-            <h2 data-place-name="Umm Qais">Umm Qais</h2>
-            <p class="jordan-arrival-line">In Umm Qais, dark stones open onto a horizon too wide for a single glance.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/umm-qais.jpg" alt="The sun setting over the ruins of Gadara at Umm Qais" loading="lazy" decoding="async" />
             <figcaption>Umm Qais</figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Irbid Governorate</p>
+            <h2 data-place-name="Umm Qais">Umm Qais</h2>
+            <p class="jordan-arrival-line">Dark stone underfoot, then a wide horizon beyond the last arch.</p>
+          </header>
+
             <h3>The north at its widest</h3>
             <div class="jordan-story">
               <p>Dark basalt gives the ruins at Umm Qais their character. The stone streets and theatre reward a slow walk, especially when you pause to look out over the surrounding landscape.</p>
@@ -264,16 +204,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="madaba">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Madaba Governorate</p>
-            <h2 data-place-name="Madaba and Mount Nebo">Madaba and Mount Nebo</h2>
-            <p class="jordan-arrival-line">In Madaba, a whole landscape fits between pieces of mosaic stone.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/madaba.jpg" alt="The floor mosaic map at St George’s Church in Madaba" loading="lazy" decoding="async" />
             <figcaption>Madaba and Mount Nebo</figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Madaba Governorate</p>
+            <h2 data-place-name="Madaba and Mount Nebo">Madaba and Mount Nebo</h2>
+            <p class="jordan-arrival-line">Look down at the tiny stones of Madaba, then lift your eyes to the horizon at Mount Nebo.</p>
+          </header>
+
             <h3>Small tiles, wide horizons</h3>
             <div class="jordan-story">
               <p>Begin in Madaba with the mosaic map at St George’s Church. Up close, the small pieces of stone make it easier to appreciate how patiently the larger picture was assembled.</p>
@@ -287,16 +228,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="dead-sea">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Balqa Governorate · Northern Dead Sea shore</p>
-            <h2 data-place-name="The Dead Sea">The Dead Sea</h2>
-            <p class="jordan-arrival-line">At the Dead Sea shore, even the road seems to stop and take a breath.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/dead-sea.jpg" alt="White salt formations beside the green water of the Dead Sea" loading="lazy" decoding="async" />
             <figcaption>The Dead Sea</figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Balqa Governorate · Northern Dead Sea shore</p>
+            <h2 data-place-name="The Dead Sea">The Dead Sea</h2>
+            <p class="jordan-arrival-line">At the edge of the water, white salt catches the last light of the day.</p>
+          </header>
+
             <h3>A pause at the water’s edge</h3>
             <div class="jordan-story">
               <p>The descent toward the Dead Sea changes the landscape gradually. The hills open up and the water takes over the view. Give the shoreline time of its own, especially if the rest of your journey is full of walks and historic sites.</p>
@@ -309,16 +251,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="karak">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Karak Governorate</p>
-            <h2 data-place-name="Karak">Karak</h2>
-            <p class="jordan-arrival-line">The castle holds the high ground. The shared table brings everyone close.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/karak.jpg" alt="Stone walls of Karak Castle along the ridge" loading="lazy" decoding="async" />
             <figcaption>Karak</figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Karak Governorate</p>
+            <h2 data-place-name="Karak">Karak</h2>
+            <p class="jordan-arrival-line">Follow the cool passageways of the castle until the southern sky opens in front of you.</p>
+          </header>
+
             <h3>A stronghold and a shared table</h3>
             <div class="jordan-story">
               <p>Karak Castle rises above the town. Its long stone corridors make a natural starting point, and the streets outside give you a chance to bring the visit back to the life of the city.</p>
@@ -332,16 +275,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="dana">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Tafilah Governorate</p>
-            <h2 data-place-name="Dana">Dana</h2>
-            <p class="jordan-arrival-line">In Dana, the last doorstep in the village opens onto a whole valley.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/dana.jpg" alt="Dana’s stone village above the valley" loading="lazy" decoding="async" />
             <figcaption>Dana</figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Tafilah Governorate</p>
+            <h2 data-place-name="Dana">Dana</h2>
+            <p class="jordan-arrival-line">In Dana, the valley falls away beneath the village, one ridge after another.</p>
+          </header>
+
             <h3>A village on the valley’s edge</h3>
             <div class="jordan-story">
               <p>From the stone lanes of Dana village, the view drops into the valley. Take time to look back toward the houses and terraces before continuing into the landscape.</p>
@@ -355,16 +299,14 @@
           </div>
         </article>
         <article class="jordan-chapter" id="petra">
-          <header class="jordan-arrival">
+          <figure class="jordan-photo"><img src="/shared/assets/img/jordan/chapters/petra-editorial.webp" alt="Petra’s Treasury seen through the surrounding sandstone" loading="lazy" decoding="async" /><figcaption class="jordan-photo-credit" data-user-content><a href="https://commons.wikimedia.org/wiki/File:A_different_angle_into_the_treasury_in_Petra.JPG">Mzgoul</a> <span aria-hidden="true">·</span> <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></figcaption></figure>
+          <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
             <p class="jordan-arrival-location sr-only">Ma’an Governorate</p>
             <h2 data-place-name="Petra">Petra</h2>
-            <p class="jordan-arrival-line">One last turn in the Siq, and rose-red stone stops you in your tracks.</p>
+            <p class="jordan-arrival-line">The Siq keeps the Treasury out of sight until a narrow ribbon of light gives it away.</p>
           </header>
-          <figure class="jordan-photo">
-            <img src="../shared/assets/img/jordan/chapters/petra.jpg" alt="The rose-red façade of Petra’s Treasury" loading="lazy" decoding="async" />
-            <figcaption>Petra</figcaption>
-          </figure>
-          <div class="jordan-chapter-copy">
+
             <h3>Through the Siq to the rose-red city</h3>
             <div class="jordan-story">
               <p>The approach to Petra is part of the visit. Follow the narrow sandstone passage through the Siq until the Treasury comes into view. Once you reach it, stop long enough to take in the change from the shaded passage to the open space.</p>
@@ -378,16 +320,14 @@
           </div>
         </article>
         <article class="jordan-chapter" id="wadi-rum">
-          <header class="jordan-arrival">
+          <figure class="jordan-photo"><img src="/shared/assets/img/jordan/chapters/wadi-rum-editorial.webp" alt="Sandstone mountains rising above Wadi Rum" loading="lazy" decoding="async" /><figcaption class="jordan-photo-credit" data-user-content><a href="https://commons.wikimedia.org/wiki/File:Wadi_rum_Jordan.jpg">Ahmad.alnatour</a> <span aria-hidden="true">·</span> <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption></figure>
+          <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
             <p class="jordan-arrival-location sr-only">Aqaba Governorate</p>
             <h2 data-place-name="Wadi Rum">Wadi Rum</h2>
-            <p class="jordan-arrival-line">In Wadi Rum, sunset leaves its colour in the sand and the rest to the stars.</p>
+            <p class="jordan-arrival-line">The ridges turn copper at sunset. Stay a little longer and watch the stars take over.</p>
           </header>
-          <figure class="jordan-photo">
-            <img src="../shared/assets/img/jordan/chapters/wadi-rum.jpg" alt="Red sand dunes below the cliffs of Wadi Rum" loading="lazy" decoding="async" />
-            <figcaption>Wadi Rum</figcaption>
-          </figure>
-          <div class="jordan-chapter-copy">
+
             <h3>Between the sandstone and the stars</h3>
             <div class="jordan-story">
               <p>In Wadi Rum, the wide valleys make the sandstone formations seem to rise straight out of the sand. A journey with a local host leaves room to stop, listen and see the colour change as the light moves.</p>
@@ -401,16 +341,17 @@
           </div>
         </article>
         <article class="jordan-chapter" id="aqaba">
-          <header class="jordan-arrival">
-            <p class="jordan-arrival-location sr-only">Aqaba Governorate</p>
-            <h2 data-place-name="Aqaba">Aqaba</h2>
-            <p class="jordan-arrival-line">The road ends at the Red Sea, and Jordan stays with you on the way home.</p>
-          </header>
           <figure class="jordan-photo">
             <img src="../shared/assets/img/jordan/chapters/aqaba.jpg" alt="Boats on the turquoise waters of Aqaba" loading="lazy" decoding="async" />
             <figcaption>Aqaba</figcaption>
           </figure>
           <div class="jordan-chapter-copy">
+            <header class="jordan-arrival">
+            <p class="jordan-arrival-location sr-only">Aqaba Governorate</p>
+            <h2 data-place-name="Aqaba">Aqaba</h2>
+            <p class="jordan-arrival-line">From the shoreline, the Red Sea looks still. Beneath it, a different city comes to life.</p>
+          </header>
+
             <h3>The road ends at the Red Sea</h3>
             <div class="jordan-story">
               <p>Aqaba brings the journey back to the water. Walk along the shore, take your time over a seafood lunch, or spend part of the day out on the Red Sea.</p>
@@ -424,16 +365,18 @@
           </div>
         </article>
         <article class="jordan-chapter jordan-chapter--editorial" id="pella">
-          <header class="jordan-arrival"><p class="jordan-arrival-location sr-only">Irbid Governorate</p><h2 data-place-name="Pella">Pella</h2><p class="jordan-arrival-line">In Pella, the valley keeps its stories close to the ground.</p></header>
-          <div class="jordan-motif jordan-motif--pella"><p>The hills remember.</p></div>
-          <div class="jordan-chapter-copy"><h3>A pause above the Jordan Valley</h3><div class="jordan-story"><p>Look across the valley before walking among the ruins. From a distance the hillside looks quiet, then the scattered stones start to suggest the outlines of a city.</p></div><p class="jordan-transition">From the hills of the valley, our story turns east toward water in the desert.</p>
+          <figure class="jordan-photo"><img src="/shared/assets/img/jordan/chapters/pella-editorial.webp" alt="Byzantine church ruins at Pella" loading="lazy" decoding="async" /><figcaption class="jordan-photo-credit" data-user-content><a href="https://commons.wikimedia.org/wiki/File:Pella_Jordan_004.jpg">Freedom’s Falcon</a> <span aria-hidden="true">·</span> <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption></figure>
+          <div class="jordan-chapter-copy">
+            <header class="jordan-arrival"><p class="jordan-arrival-location sr-only">Irbid Governorate</p><h2 data-place-name="Pella">Pella</h2><p class="jordan-arrival-line">Stone columns rise from the valley floor, with the hills keeping watch behind them.</p></header>
+            <h3>A pause above the Jordan Valley</h3><div class="jordan-story"><p>Look across the valley before walking among the ruins. From a distance the hillside looks quiet, then the scattered stones start to suggest the outlines of a city.</p></div><p class="jordan-transition">From the hills of the valley, our story turns east toward water in the desert.</p>
             <div class="jordan-actions"><a class="jordan-learn" href="jordan-narrative.html?place=pella">Learn more</a></div>
           </div>
         </article>
         <article class="jordan-chapter jordan-chapter--editorial" id="azraq">
-          <header class="jordan-arrival"><p class="jordan-arrival-location sr-only">Zarqa Governorate</p><h2 data-place-name="Azraq">Azraq</h2><p class="jordan-arrival-line">In Azraq, the sound of water changes the desert.</p></header>
-          <div class="jordan-motif jordan-motif--azraq"><p>Water in the quiet.</p></div>
-          <div class="jordan-chapter-copy"><h3>When the desert pauses</h3><div class="jordan-story"><p>Slow down at the edge of the reeds. Watch the surface of the pools and look for the birds that stop here on journeys of their own.</p></div><p class="jordan-transition">Give yourself one last quiet moment before closing the story.</p>
+          <figure class="jordan-photo"><img src="/shared/assets/img/jordan/chapters/azraq-editorial.webp" alt="A pool at the Azraq Wetland Reserve" loading="lazy" decoding="async" /><figcaption class="jordan-photo-credit" data-user-content><a href="https://commons.wikimedia.org/wiki/File:Azraq_Wetland_Reserve%2C_May_2017.jpg">Joe Roe</a> <span aria-hidden="true">·</span> <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption></figure>
+          <div class="jordan-chapter-copy">
+            <header class="jordan-arrival"><p class="jordan-arrival-location sr-only">Zarqa Governorate</p><h2 data-place-name="Azraq">Azraq</h2><p class="jordan-arrival-line">Listen beside the reeds. Water and wings give this corner of the desert its own rhythm.</p></header>
+            <h3>When the desert pauses</h3><div class="jordan-story"><p>Slow down at the edge of the reeds. Watch the surface of the pools and look for the birds that stop here on journeys of their own.</p></div><p class="jordan-transition">Give yourself one last quiet moment before closing the story.</p>
             <div class="jordan-actions"><a class="jordan-learn" href="jordan-narrative.html?place=azraq">Learn more</a></div>
           </div>
         </article>
@@ -465,93 +408,21 @@
       </div>
       <p class="container jordan-credits"><a href="../shared/assets/img/jordan/CREDITS.md">Media credits</a></p>
     </main>
-    <footer class="site-footer">
-      <div class="container container--narrow site-footer__inner">
-        <section class="newsletter" aria-labelledby="newsletter-title">
-          <div>
-            <h2 class="newsletter__title" id="newsletter-title">
-              <i class="fa-regular fa-envelope" aria-hidden="true"></i> Subscribe to our newsletter
-            </h2>
-            <p class="newsletter__text">
-              Get exclusive deals, AI travel tips, and destination inspiration straight to your inbox.
-            </p>
-          </div>
-          <form class="newsletter__form" action="#" method="post">
-            <label class="sr-only" for="newsletter-email">Email address</label>
-            <input
-              class="newsletter__input"
-              id="newsletter-email"
-              type="email"
-              name="email"
-              placeholder="Enter your email..."
-              autocomplete="email"
-              required
-            />
-            <button class="btn btn--primary" type="submit">Subscribe</button>
-          </form>
-        </section>
-
-        <div class="footer-grid">
-          <div class="footer-brand">
-            <a class="brand" href="index.html" aria-label="Roamly home">
-              <span class="brand__mark"
-                ><img src="../shared/assets/img/logo.png" alt="" width="32" height="28"
-              /></span> </a
-            ><br />
-            <p class="footer-brand__text" style="color: var(--slate-400)">
-              From the whole world to Jordan.
-            </p>
-            <br />
-            <div class="socials">
-              <a href="#" aria-label="Facebook"
-                ><i class="fa-brands fa-facebook" aria-hidden="true"></i
-              ></a>
-              <a href="#" aria-label="Instagram"
-                ><i class="fa-brands fa-instagram" aria-hidden="true"></i
-              ></a>
-              <a href="#" aria-label="Twitter"
-                ><i class="fa-brands fa-twitter" aria-hidden="true"></i
-              ></a>
-              <a href="#" aria-label="YouTube"
-                ><i class="fa-brands fa-youtube" aria-hidden="true"></i
-              ></a>
-            </div>
-          </div>
-          <nav class="footer-col" aria-labelledby="footer-quick">
-            <h3 class="footer-col__title" id="footer-quick">Quick Links</h3>
-            <ul>
-              <li><a href="index.html">Home</a></li>
-              <li><a href="ai-planner.html">AI Planner </a></li>
-              <li><a href="destinations.html">Destinations</a></li>
-              <li><a href="deals.html">Packages &amp; Deals</a></li>
-              <li><a href="pricing.html">Pricing</a></li>
-            </ul>
-          </nav>
-          <nav class="footer-col" aria-labelledby="footer-top">
-            <h3 class="footer-col__title" id="footer-top">Explore Jordan</h3>
-            <ul><li><a href="jordan-narrative.html?place=amman">Amman</a></li><li><a href="jordan-narrative.html?place=salt">As-Salt</a></li><li><a href="jordan-narrative.html?place=petra">Petra</a></li><li><a href="jordan-narrative.html?place=ajloun">Ajloun</a></li><li><a href="jordan-narrative.html?place=aqaba">Aqaba</a></li></ul>
-          </nav>
-          <nav class="footer-col" aria-labelledby="footer-support">
-            <h3 class="footer-col__title" id="footer-support">Support</h3>
-            <ul>
-              <li><a href="Contact-Us.html">Contact Us</a></li>
-              <li><a href="Contact-Us.html#faq">FAQs</a></li>
-              <li><a href="booking-guide.html">Booking Guide</a></li>
-              <li><a href="terms.html">Terms &amp; Conditions</a></li>
-              <li><a href="privacy-policy.html">Privacy Policy</a></li>
-            </ul>
-          </nav>
-        </div>
-
-        <p class="copyright">© Roamly AI Travel Planner. All Rights Reserved.</p>
-      </div>
-    </footer>
+    @await Html.PartialAsync("_TravelerFooter")
     <script src="../shared/js/main.js" defer></script>
-    <script src="../shared/js/translations-ar.js" defer></script>
-    <script src="../shared/js/i18n.js" defer></script>
+    <script src="/shared/js/translations-ar.js?v=locale-1" defer></script>
+    <script src="../shared/js/i18n.js?v=locale-1" defer></script>
     <script src="../shared/js/roamly-features.js" defer></script>
     <script src="../shared/js/integration.js" defer></script>
     <script src="js/jordan-places.js" defer></script>
-    <script src="js/jordan-narrative.js" defer></script>
-  </body>
+    <script src="/travelerDashboard/js/jordan-gallery.js" defer></script>
+    <script src="/travelerDashboard/js/jordan-narrative.js?v=chapter-bands-1" defer></script>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
+    <script src="/shared/js/identity-session.js" defer></script>
+}
+    <script src="/shared/js/travel-film.js" defer></script>
+</body>
 </html>

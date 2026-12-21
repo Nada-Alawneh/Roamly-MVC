@@ -1,0 +1,105 @@
+@model Roamly.Web.Controllers.HostingController.Inbox
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Hosting requests";
+}
+<section class="hosting-intro account-workspace__card" aria-labelledby="hosting-title">
+    <div>
+        <p class="hosting-intro__name" data-user-content>@Model.Name</p>
+        <h1 id="hosting-title">Hosting requests</h1>
+        <p>@(Model.IsSupplier
+            ? "Invite a local host to share a Jordanian dish and agree on the details together."
+            : "Share a dish from your kitchen. Review the group, timing and your fee before accepting.")</p>
+        @if (Model.IsSupplier && Model.Hosts.Count > 0)
+        {
+            <a class="btn btn--primary" href="#new-request">New hosting request</a>
+        }
+    </div>
+    <img src="@(Model.IsSupplier ? "/shared/assets/img/jordan/salt.jpg" : "/shared/assets/img/experiences/salt-maqluba-illustration.png")"
+         alt="@(Model.IsSupplier ? "Stone homes on the hills of As-Salt" : "Maqluba served at a Jordanian family table")">
+</section>
+
+@if (Model.IsSupplier)
+{
+    <section class="account-workspace__card" id="new-request" aria-labelledby="new-request-title">
+        <h2 id="new-request-title">Send a hosting request</h2>
+        @if (Model.Hosts.Count == 0)
+        {
+            <p>No approved local hosts are available yet.</p>
+        }
+        else
+        {
+            <form class="account-workspace__review hosting-form" method="post" action="/hosting/new">
+                @Html.AntiForgeryToken()
+                <label>Local host
+                    <select class="input" name="hostId" required>
+                        <option value="">Choose a host</option>
+                        @foreach (var host in Model.Hosts)
+                        {
+                            <option value="@host.Id" data-user-content>@host.Name@(host.Area is null ? "" : $" · {host.Area}")</option>
+                        }
+                    </select>
+                </label>
+                <label>Traditional dish <input class="input" name="dish" placeholder="For example, maqluba" required maxlength="160"></label>
+                <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required></label>
+                <label>Guests <input class="input" name="partySize" type="number" min="1" max="100" required></label>
+                <label>Hosting fee (JOD) <input class="input" name="fee" type="number" min=".001" max="100000" step=".001" required></label>
+                <label class="hosting-form__wide">Dietary notes <textarea class="input" name="notes" rows="2" maxlength="500"></textarea></label>
+                <label class="hosting-form__wide">Private meeting details <textarea class="input" name="privateMeetingDetails" rows="2" maxlength="500"></textarea></label>
+                <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Send request</button></div>
+            </form>
+        }
+    </section>
+}
+else
+{
+    <details class="account-workspace__card">
+        <summary>Hosting profile and availability</summary>
+        <form class="account-workspace__review hosting-form" method="post" action="/hosting/profile">
+            @Html.AntiForgeryToken()
+            <label>Area in Jordan
+                <select class="input" name="placeId" required>
+                    <option value="">Choose an area</option>
+                    @foreach (var place in Model.Places)
+                    {
+                        <option value="@place.Id" selected="@(Model.Profile?.PlaceId == place.Id)">@place.EnglishName · @place.ArabicName</option>
+                    }
+                </select>
+            </label>
+            <label class="hosting-form__wide">Traditional dishes <textarea class="input" name="dishes" rows="2" maxlength="1000">@Model.Profile?.TraditionalDishes</textarea></label>
+            <label class="hosting-form__wide">Availability notes <textarea class="input" name="availability" rows="2" maxlength="1000">@Model.Profile?.ProfileNotes</textarea></label>
+            <label class="hosting-form__wide hosting-profile-toggle"><input type="checkbox" name="accepting" value="true" checked="@(Model.Profile?.AcceptingRequests != false)"> Accept new hosting requests</label>
+            <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save hosting profile</button></div>
+        </form>
+    </details>
+    <section class="account-workspace__card">
+        <h2>Agreed hosting fees</h2>
+        <p>Your full fee for accepted requests. These totals reflect agreements.</p>
+        @foreach (var total in Model.Requests.Where(row => row.Status == "Accepted").GroupBy(row => new { row.Currency, row.MinorUnitDigits }))
+        {
+            var amount = total.Sum(row => (decimal)row.FeeMinor) / (decimal)Math.Pow(10, total.Key.MinorUnitDigits);
+            <p><strong>@amount.ToString($"F{total.Key.MinorUnitDigits}") @total.Key.Currency</strong></p>
+        }
+        @if (!Model.Requests.Any(row => row.Status == "Accepted")) { <p>No agreed fees yet.</p> }
+    </section>
+}
+
+<section class="hosting-requests" aria-labelledby="requests-title">
+    <h2 id="requests-title">@(Model.IsSupplier ? "Sent requests" : "Your requests")</h2>
+    @if (Model.Requests.Count == 0)
+    {
+        <div class="account-workspace__card account-workspace__empty">
+            <h3>No hosting requests yet</h3>
+            <p>@(Model.IsSupplier ? "Requests you send and their decisions will appear here." :
+                "When a supplier sends you a request, you’ll see the dish, date, number of guests and your fee here.")</p>
+        </div>
+    }
+    @foreach (var request in Model.Requests)
+    {
+        <article class="account-workspace__card">
+            @await Html.PartialAsync("_RequestSummary", request)
+            <p><span>@(Model.IsSupplier ? "Local host" : "Supplier")</span> · <strong data-user-content>@(Model.IsSupplier ? request.Host : request.Supplier)</strong></p>
+            <a class="btn btn--soft" href="/hosting/@request.Id">Open request and messages</a>
+        </article>
+    }
+</section>

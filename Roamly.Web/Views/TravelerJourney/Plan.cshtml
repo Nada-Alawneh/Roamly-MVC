@@ -1,0 +1,69 @@
+@model Roamly.Web.Controllers.TravelerJourneyController.PlanPage
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Plan your Jordan trip"; var draft = Model.Draft; }
+<p><a href="/jordan/journey">Explore Jordan your way</a></p>
+<section class="account-workspace__card">
+<h1>Plan your Jordan trip</h1>
+<form method="post" action="/jordan/plan" class="account-workspace__review hosting-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="language" value="en" data-ai-language>
+    <label>Arrival
+        <select class="input" name="origin"><option value="Local" selected="@(draft?.Origin != "Inbound")">From within Jordan</option><option value="Inbound" selected="@(draft?.Origin == "Inbound")">Arriving from abroad</option></select>
+    </label>
+    <label>Starting point or Jordanian arrival airport <input class="input" name="arrival" value="@draft?.Arrival" maxlength="200" required></label>
+    <label>Destination <select class="input" name="placeId" required>
+        <option value="">Choose a destination</option>
+        @foreach (var place in Model.Places) { <option value="@place.PlaceId" selected="@(draft?.PlaceId == place.PlaceId)">@place.EnglishName</option> }
+    </select></label>
+    <label>Start date <input class="input" type="date" name="start" value="@draft?.Start.ToString("yyyy-MM-dd")" required></label>
+    <label>End date <input class="input" type="date" name="end" value="@draft?.End.ToString("yyyy-MM-dd")" required></label>
+    <label>Travelers <input class="input" type="number" name="travelers" value="@(draft?.Travelers ?? 1)" min="1" max="100" required></label>
+    <label>Budget in JOD (optional) <input class="input" type="number" name="budget" value="@draft?.Budget" step="0.001" min="0" max="100000"></label>
+    <label>Travel pace <select class="input" name="style">
+        @foreach (var pace in new[] { "Balanced", "Relaxed", "Active" }) { <option selected="@(draft?.Style == pace)">@pace</option> }
+    </select></label>
+    <fieldset><legend>Interests</legend>
+        @foreach (var category in Model.Categories) { <label><input type="checkbox" name="interests" value="@category.CategoryId" checked="@(draft?.Interests?.Contains(category.CategoryId) == true)"> @category.EnglishName</label> }
+    </fieldset>
+    <div class="account-workspace__actions">
+        <button class="btn btn--primary" formaction="/jordan/plan/generate" data-ai-submit>Generate with AI</button>
+        <button class="btn" name="intent" value="preview">Preview itinerary</button>
+    </div>
+    <p data-ai-progress role="status" hidden>Preparing your suggestion…</p>
+    @if (draft?.Days is { } days)
+    {
+        <h2>Your day-by-day itinerary</h2>
+        @for (var i = 0; i < days.Length; i++)
+        {
+            <label>Day @(i + 1) <textarea class="input" name="days" rows="3" maxlength="1000" required>@days[i]</textarea></label>
+        }
+        <div><button class="btn btn--primary" name="intent" value="save">@(User.IsInRole("Traveler") ? "Save to My Trips" : "Sign in to save")</button></div>
+    }
+</form>
+</section>
+
+@if (draft?.Days is { Length: > 0 })
+{
+    <section class="account-workspace__card">
+        <h2>Matching published offers</h2>
+        @if (Model.Offers.Count == 0)
+        {
+            <p>No published offers matched your selections. You can still save the itinerary.</p>
+        }
+        @foreach (var group in Model.Offers.GroupBy(offer => offer.Kind).OrderByDescending(group => group.Key == "service"))
+        {
+            <h3>@(group.Key == "service" ? "Local services" : "Complete packages")</h3>
+            <div class="jordan-guide-grid plan-offer-grid">
+                @foreach (var offer in group)
+                {
+                    <article class="account-workspace__card">
+                        <h4 data-user-content>@offer.Title</h4>
+                        <p>@offer.Total.ToString("0.###") @offer.Currency · <span>Group total</span></p>
+                        <p>@(offer.Date is DateOnly date ? date.ToString("yyyy-MM-dd") : "Review available dates")</p>
+                        <a class="btn btn--soft" href="@offer.Link">Review offer</a>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+}
+@section Scripts { <script src="/shared/js/assistant-form.js" defer></script> }

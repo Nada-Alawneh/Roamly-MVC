@@ -1,0 +1,139 @@
+@model Roamly.Web.Controllers.SupplierCatalogController.Workspace
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Supplier services and team";
+}
+<section class="account-workspace__card">
+    <h1>Supplier services and team</h1>
+    <div class="account-workspace__actions">
+        <a href="/hosting">Hosting requests</a>
+        <a href="/agencyDashboard/package-studio/supplier">Agency activity requests</a>
+        <a href="/experiences/local">Published experiences</a>
+    </div>
+</section>
+<details class="account-workspace__card" open="@(Model.Profile is null)">
+    <summary>Supplier profile</summary>
+    <form method="post" action="/supplierDashboard/catalog/profile" class="account-workspace__review hosting-form">
+        @Html.AntiForgeryToken()
+        <label>Business name <input class="input" name="businessName" value="@Model.Profile?.BusinessName" required maxlength="160"></label>
+        @if (Model.Profile is null)
+        {
+            <label>Company registration number <input class="input" name="registrationNumber" required maxlength="100"></label>
+        }
+        else
+        {
+            <p><strong>Company registration number</strong> <span data-user-content>@Model.Profile.RegistrationNumber</span></p>
+        }
+        <label>Contact number <input class="input" name="phone" type="tel" value="@Model.Profile?.ContactPhone" maxlength="32"></label>
+        <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save supplier profile</button></div>
+    </form>
+</details>
+@if (Model.Profile is not null)
+{
+    <section class="hosting-requests" aria-labelledby="supplier-services-title" id="services">
+        <h2 id="supplier-services-title">Services</h2>
+        <details class="account-workspace__card">
+            <summary>Add service</summary>
+            @await Html.PartialAsync("_ServiceForm", (Model, (Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem?)null))
+        </details>
+        @foreach (var request in Model.AcceptedRequests)
+        {
+            <details class="account-workspace__card">
+                <summary>Link accepted cooking request <strong data-user-content>@request.Dish</strong></summary>
+                <form method="post" action="/supplierDashboard/catalog/hosting-draft" class="account-workspace__review hosting-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="requestId" value="@request.Id">
+                    <label>Public area
+                        <select name="placeId" class="input" required>
+                            <option value="">Choose an area</option>
+                            @foreach (var place in Model.Places) { <option value="@place.PlaceId">@place.EnglishName · @place.ArabicName</option> }
+                        </select>
+                    </label>
+                    <label>Price per person (JOD) <input name="price" class="input" type="number" min=".001" max="100000" step=".001" required></label>
+                    <label class="hosting-form__wide">Public description <textarea name="description" class="input" required maxlength="2000" rows="3"></textarea></label>
+                    <label class="hosting-form__wide">Photo link <input name="imageUrl" class="input" type="url" maxlength="450"></label>
+                    <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Create linked cooking draft</button></div>
+                </form>
+            </details>
+        }
+        @foreach (var service in Model.Services.Where(row => row.Status != "Archived"))
+        {
+            <article class="account-workspace__card">
+                <div class="account-workspace__request-title">
+                    <h3 data-user-content>@service.Title</h3><a href="/assistant?recordId=@service.Id">Draft description with AI</a><span class="account-workspace__status">@service.Status</span>
+                </div>
+                <p>@service.Branch · @service.Place</p>
+                @if (service.RequestId is Guid requestId)
+                {
+                    <p><a href="/hosting/@requestId">View accepted hosting request</a></p>
+                }
+                else if (service.Currency == "JOD")
+                {
+                    <details><summary>Edit service</summary>@await Html.PartialAsync("_ServiceForm", (Model, (Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem?)service))</details>
+                }
+                <form method="post" action="/supplierDashboard/catalog/publication">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="serviceId" value="@service.Id">
+                    <button type="submit" class="btn btn--soft supplier-catalog__action" name="publish" value="@(service.Status == "Published" ? "false" : "true")">@(service.Status == "Published" ? "Unpublish" : "Publish")</button>
+                </form>
+                <details>
+                    <summary>Assigned team</summary>
+                    <form method="post" action="/supplierDashboard/catalog/assignment" class="account-workspace__review">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="serviceId" value="@service.Id">
+                        <fieldset class="supplier-catalog__branches">
+                            <legend>Active team members for this branch</legend>
+                            @foreach (var member in Model.Team.Where(member => member.Active && member.Branches.Contains(service.BranchId)))
+                            {
+                                <label><input type="checkbox" name="team" value="@member.Id" checked="@Model.Assignments.Any(row => row.ServiceId == service.Id && row.EmployeeId == member.Id)"> <span data-user-content>@member.Name</span></label>
+                            }
+                        </fieldset>
+                        <div><button type="submit" class="btn btn--primary">Save service team</button></div>
+                    </form>
+                </details>
+            </article>
+        }
+    </section>
+    <section class="hosting-requests" aria-labelledby="supplier-team-title">
+        <h2 id="supplier-team-title">Team members</h2>
+        @foreach (var member in new Roamly.Web.Controllers.SupplierCatalogController.TeamRow?[] { null }.Concat(Model.Team))
+        {
+            <details class="account-workspace__card">
+                <summary>@if (member is null) { <span>Add team member</span> } else { <span data-user-content>@member.Name</span><span> · @(member.Active ? "Active" : "Inactive")</span> }</summary>
+                <form method="post" action="/supplierDashboard/catalog/team" class="account-workspace__review hosting-form">
+                    @Html.AntiForgeryToken()
+                    @if (member is not null) { <input type="hidden" name="employeeId" value="@member.Id"> }
+                    <label>Full name <input name="name" value="@member?.Name" class="input" required maxlength="120"></label>
+                    <label>Email address <input name="email" value="@member?.Email" class="input" type="email" maxlength="254"></label>
+                    <label>Contact number <input name="phone" value="@member?.Phone" class="input" type="tel" maxlength="32"></label>
+                    <fieldset class="hosting-form__wide supplier-catalog__branches">
+                        <legend>Service branches</legend>
+                        @foreach (var branch in Model.Branches)
+                        {
+                            <label><input name="branches" type="checkbox" value="@branch.BranchId" checked="@(member?.Branches.Contains(branch.BranchId) == true)"> @branch.Category.EnglishName · @branch.EnglishName</label>
+                        }
+                    </fieldset>
+                    <label class="hosting-form__wide hosting-profile-toggle"><input type="checkbox" name="active" value="true" checked="@(member?.Active != false)"> Active team member</label>
+                    <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save team member</button></div>
+                </form>
+            </details>
+        }
+    </section>
+}
+<section class="hosting-requests" aria-labelledby="supplier-bookings-title">
+    <h2 id="supplier-bookings-title">Confirmed bookings</h2>
+    <p><a href="/booking-alternatives">Booking alternatives</a></p>
+    @if (Model.Bookings.Count == 0)
+    {
+        <p class="account-workspace__card">No confirmed bookings yet.</p>
+    }
+    @foreach (var booking in Model.Bookings)
+    {
+        <article class="account-workspace__card">
+            <div class="account-workspace__request-title">
+                <h3 data-user-content>@booking.Title</h3><span class="account-workspace__status">@booking.Status</span>
+            </div>
+            <p><span data-user-content>@booking.Traveler</span> · @booking.Date.ToString("yyyy-MM-dd") · @booking.PartySize <span>Guests</span></p>
+        </article>
+    }
+</section>

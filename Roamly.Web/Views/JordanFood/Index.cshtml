@@ -1,0 +1,72 @@
+@model IReadOnlyList<Roamly.Web.Controllers.JordanFoodController.Dish>
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Our Food"; }
+@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/jordan-food.css"> }
+<div class="food-page" lang="ar" dir="rtl" data-localized-content data-page-title="Our Food · Roamly" data-page-title-ar="أكلاتنا · روملي">
+    <section class="food-hero" aria-labelledby="food-title" data-food-carousel tabindex="0">
+        <div class="food-hero__copy">
+            <p class="food-kicker">من مطابخ الأردن</p>
+            <h1 id="food-title">أكلاتنا</h1>
+            <p>من أول غمسة خبز لآخر لقمة حلو، لكل أكلة عنا حكاية.</p>
+        </div>
+        <div class="food-wheel" aria-hidden="true">
+            @foreach(var dish in Model)
+            {
+                <span class="food-plate food-wheel__plate @(dish.Slot < 0 ? "food-plate--coffee" : "")" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)" data-food-plate="@dish.Id" data-position="@(dish.Slot == 0 ? "active" : dish.Id == Model[1].Id ? "next" : dish.Id == Model[^1].Id ? "previous" : "off")"></span>
+            }
+        </div>
+        <div class="food-hero__current">
+            <a href="#mansaf" data-food-current>@Model[0].Name</a>
+            <span data-food-subtitle>@Model[0].Subtitle</span>
+        </div>
+        <div class="food-controls" aria-label="تصفّح الأطباق">
+            <button class="btn btn--soft" type="button" data-food-step="-1" aria-label="الطبق السابق">‹</button>
+            <button class="btn btn--soft" type="button" data-food-toggle aria-pressed="false">وقّف الحركة</button>
+            <button class="btn btn--soft" type="button" data-food-step="1" aria-label="الطبق التالي">›</button>
+        </div>
+    </section>
+
+    <section class="food-intro" aria-labelledby="food-stories">
+        <h2 id="food-stories">كل أكلة إلها حكاية.</h2>
+        <nav class="food-index" aria-label="فهرس الأطباق">
+            @foreach(var dish in Model) { <a href="#@dish.Id">@dish.Name</a> }
+        </nav>
+    </section>
+    @foreach(var dish in Model)
+    {
+        <article id="@dish.Id" class="food-story" data-food-story data-food-name="@dish.Name" data-food-english="@dish.English" data-food-subtitle="@dish.Subtitle">
+            <div class="food-story__art">
+                <span class="food-story__watermark" aria-hidden="true">@dish.Name</span>
+                <span class="food-plate food-story__plate @(dish.Slot < 0 ? "food-plate--coffee" : "")" role="img" aria-label="@dish.Name" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)"></span>
+            </div>
+            <div class="food-story__text">
+                <h2>@dish.Name</h2>
+                <p class="food-story__subtitle">@dish.Subtitle</p>
+                <p>@dish.Story</p>
+                <p class="food-story__ingredients">@dish.Ingredients</p>
+                @if(dish.Source is string source)
+                {
+                    <p><a href="@source" target="_blank" rel="noopener noreferrer">@(dish.Id == "galayet" ? "اقرأ مقابلة جلالة الملك" : "اقرأ حكاية المنسف لدى اليونسكو")</a></p>
+                }
+                <button class="btn btn--soft food-pick" type="button" data-food-pick="@dish.Id" aria-pressed="false">أضف للسفرة</button>
+            </div>
+        </article>
+    }
+    <section class="food-table" aria-labelledby="food-table-title">
+        <div>
+            <h2 id="food-table-title">شو نحط عالسفرة؟</h2>
+            <p>اختاري الأكلات اللي نفسك بتجربيها برحلتك. خياراتك بتضل محفوظة على هالجهاز.</p>
+            <div class="food-table-search" role="search" aria-label="اختاري أكلة للسفرة">
+                <label for="food-table-query">اكتبي اسم أكلة</label>
+                <input class="input" id="food-table-query" type="search" autocomplete="off" dir="auto"
+                       placeholder="مثلاً المنسف" aria-describedby="food-search-status" data-food-query>
+                <div class="food-table-search__options" data-food-options></div>
+                <span id="food-search-status" class="sr-only" aria-live="polite" data-food-search-status></span>
+            </div>
+            <p data-food-count role="status">سفرتك لسه فاضية.</p>
+            <a class="btn btn--primary" href="/jordan/offers?kind=services&amp;category=2">شوفي تجارب الطعام بالأردن</a>
+            <button class="btn btn--soft" type="button" data-food-clear>افرغي السفرة</button>
+        </div>
+        <ul class="food-tray" aria-label="الأكلات المختارة" data-food-tray></ul>
+    </section>
+</div>
+@section Scripts { <script src="/travelerDashboard/js/jordan-food.js" defer></script> }

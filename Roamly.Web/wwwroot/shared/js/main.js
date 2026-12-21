@@ -189,6 +189,19 @@ function initMenu() {
     if (isOpen === true) { toggleButton.setAttribute("aria-expanded", "true"); }
     else { toggleButton.setAttribute("aria-expanded", "false"); }
   });
+  header.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    const disclosure = event.target.closest("details[open]");
+    if (disclosure) {
+      disclosure.open = false;
+      disclosure.querySelector("summary")?.focus();
+    } else if (header.hasAttribute("data-open")) {
+      header.removeAttribute("data-open");
+      toggleButton.setAttribute("aria-expanded", "false");
+      toggleButton.focus();
+    } else return;
+    event.preventDefault();
+  });
 }
 
 function initDialogs() {
@@ -223,6 +236,11 @@ function initWelcomeFilm() {
   var trigger = document.querySelector('[data-dialog-open="welcome-film"]');
   if (trigger && video) {
     trigger.addEventListener("click", function () {
+      if (!dialog.dataset.captionsInitialized) {
+        const preferredTrack = Array.from(video.textTracks).find((track) => track.language === document.documentElement.lang);
+        if (preferredTrack) preferredTrack.mode = "showing";
+        dialog.dataset.captionsInitialized = "true";
+      }
       video.currentTime = 0;
       var playback = video.play();
       if (playback && typeof playback.catch === "function") playback.catch(function () {});
@@ -1945,10 +1963,12 @@ function initSignInJourney() {
   var mode = "login";
   var accountType = form.elements.accountType;
   var companyField = form.querySelector("[data-company-field]");
-  var passwordField = password.closest("label");
+  var newPasswordField = form.querySelector("[data-new-password]");
+  var newPassword = form.elements.newPassword;
   var confirmField = confirmPassword.closest("label");
   function updateCompanyField() {
-    companyField.hidden = mode !== "register" || accountType.value === "traveler";
+    companyField.hidden = mode !== "register" || !["supplier", "agency"].includes(accountType.value);
+    form.querySelector("[data-host-field]").hidden = mode !== "register" || accountType.value !== "host";
     form.querySelector("[data-company-terms]").hidden = companyField.hidden;
     const agencyField = form.querySelector("[data-agency-field]");
     agencyField.hidden = mode !== "register" || accountType.value !== "agency";
@@ -1956,21 +1976,22 @@ function initSignInJourney() {
     const supplierField = form.querySelector("[data-supplier-field]");
     supplierField.hidden = mode !== "register" || accountType.value !== "supplier";
     form.elements.supplierRegistration.required = !supplierField.hidden;
-    passwordField.hidden = !companyField.hidden;
-    password.required = !passwordField.hidden;
-    confirmField.hidden = mode !== "register" || !companyField.hidden;
+    confirmField.hidden = mode !== "register";
     confirmPassword.required = !confirmField.hidden;
   }
   accountType.addEventListener("change", updateCompanyField);
 
   function showMessage(text, isError) {
-    feedback.textContent = text;
+    feedback.textContent = window.RoamlyI18n?.translate(text) || text;
     feedback.className = "auth-message" + (isError ? " is-error" : "");
     feedback.hidden = false;
   }
 
   function setMode(nextMode) {
     mode = nextMode;
+    document.body.dataset.authMode = mode;
+    newPasswordField.hidden = true;
+    newPassword.value = "";
     updateCompanyField();
     var registering = mode === "register";
     title.innerHTML = registering ? 'Create your <span>account.</span>' : 'Welcome <span>back.</span>';
@@ -1991,14 +2012,7 @@ function initSignInJourney() {
     feedback.textContent = "";
   }
 
-  function encodePassword(value) {
-    if (!window.crypto || !window.crypto.subtle || !window.TextEncoder) {
-      return Promise.reject(new Error("Account creation needs a secure local server (localhost) or HTTPS."));
-    }
-    return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)).then(function (digest) {
-      return Array.from(new Uint8Array(digest)).map(function (byte) { return byte.toString(16).padStart(2, "0"); }).join("");
-    });
-  }
+
 
   function readAccounts() {
     try { return JSON.parse(localStorage.getItem("roamlyLocalAccounts") || "[]"); }
@@ -2089,10 +2103,21 @@ function initSignInJourney() {
     form.querySelector(".auth-submit").disabled = true;
     var nextPage = new URLSearchParams(window.location.search).get("next");
     var signedAccount = readAccounts().find(function (account) { return account.email === emailValue; });
-      var destination = signedAccount?.role === "admin" ? "../adminDashboard/admin.html"
+      var destination = nextPage === "workflow-notifications" ? "/inbox/notifications"
+      : signedAccount?.role === "admin" ? "../adminDashboard/account-reviews"
       : signedAccount?.role === "supplier" ? "../supplierDashboard/index.html"
       : signedAccount?.role === "agency" ? "../agencyDashboard/index.html"
+      : signedAccount?.role === "host" ? "../hosting"
+      : /^service-chat-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nextPage || "")
+      ? "/inbox/service/" + nextPage.slice("service-chat-".length)
+      : nextPage === "roamly-assistant" ? "/assistant"
+      : nextPage === "community" ? "/travelerDashboard/community.html"
+      : nextPage === "jordan-plan" ? "/jordan/plan"
+      : /^plan-traveler-(trip|monthly|annual)$/.test(nextPage || "") ? "/traveler-plans/" + nextPage.slice(5)
+      : nextPage === "resume-reservation" ? "/jordan/reserve/resume"
       : (nextPage === "../agencyDashboard/packages.html" || nextPage?.startsWith("../agencyDashboard/packages.html?")) ? nextPage
+      : /^package-change-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nextPage || "")
+      ? "/package-changes/start/" + nextPage.slice("package-change-".length)
       : nextPage && nextPage.indexOf("adventure-marketplace.html") === 0
       ? nextPage
       : nextPage === "ai-planner.html" && sessionStorage.getItem("roamlyPendingPlanner")
@@ -2112,16 +2137,10 @@ function initSignInJourney() {
     setMode(mode === "login" ? "register" : "login");
   });
   const registrationRole = new URLSearchParams(location.search).get("register");
-  if (["agency", "supplier"].includes(registrationRole)) {
+  if (["agency", "supplier", "host"].includes(registrationRole)) {
     accountType.value = registrationRole;
     setMode("register");
   }
-  document.querySelectorAll("[data-social-provider]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      showMessage(button.getAttribute("data-social-provider") + " sign-in is unavailable. Please use your email and password.", true);
-    });
-  });
-
   document.querySelectorAll(".auth-password-toggle").forEach(function (toggle) {
     toggle.addEventListener("click", function () {
       var showing = password.type === "password";
@@ -2136,90 +2155,82 @@ function initSignInJourney() {
     event.preventDefault();
     var emailValue = email.value.trim().toLowerCase();
     var passwordValue = password.value;
-    var partnerRegistration = mode === "register" && ["supplier", "agency"].includes(accountType.value);
-    if (!email.validity.valid || !emailValue || (!partnerRegistration && passwordValue.length < 6)) {
-      showMessage("Enter a valid email address and a password with at least 6 characters.", true);
+    if (!email.validity.valid || !emailValue || passwordValue.length < 6) {
+      showMessage("Enter a valid email address and your password.", true);
       return;
     }
-
-    if (mode === "register") {
-      var nameValue = fullName.value.trim();
-      if (nameValue.length < 2) { showMessage("Please enter your name.", true); fullName.focus(); return; }
-      if (!partnerRegistration && passwordValue !== confirmPassword.value) { showMessage("The passwords do not match. Please check them and try again.", true); confirmPassword.focus(); return; }
-      if (!terms.checked) { showMessage("Please agree to the terms to create your account.", true); terms.focus(); return; }
-      if (readAccounts().some(function (account) { return account.email === emailValue; })) {
-        showMessage("An account with this email already exists. Sign in instead.", true);
-        return;
-      }
-      var submit = form.querySelector(".auth-submit");
-      submit.disabled = true;
-      const temporaryPassword = partnerRegistration ? crypto.randomUUID().slice(0, 12) : null;
-      encodePassword(temporaryPassword || passwordValue).then(function (passwordHash) {
-        var accounts = readAccounts();
-        var createdAt = new Date().toISOString();
-        if (accounts.some((account) => account.email === emailValue)) throw new Error("That email already has an account.");
-        var role = ["supplier", "agency"].includes(accountType.value) ? accountType.value : "traveler";
-        var businessName = form.elements.company.value.trim();
-        if (role !== "traveler" && !businessName) throw new Error("Enter your company name.");
-        var newAccount = { id: crypto.randomUUID(), name: nameValue, email: emailValue, passwordHash, role, createdAt };
-        if (role === "supplier") {
-          const supplierRegistration = form.elements.supplierRegistration.value.trim();
-          if (!supplierRegistration) throw new Error("Enter your company registration number.");
-          Object.assign(newAccount, { businessName, supplierRegistration, supplierStatus: "pending", requiresSupplierSubscription: true });
-        }
-        if (role === "agency") {
-          const agencyLicense = form.elements.agencyLicense.value.trim();
-          if (!agencyLicense) throw new Error("Enter the tourism license number.");
-          Object.assign(newAccount, { businessName, agencyLicense, agencyStatus: "pending" });
-        }
-        if (partnerRegistration) newAccount.mustChangePassword = true;
-        accounts.push(newAccount);
-        localStorage.setItem("roamlyLocalAccounts", JSON.stringify(accounts));
-        if (temporaryPassword) {
-          submit.disabled = false;
-          setMode("login");
-          showMessage("Application submitted. Keep this temporary password: " + temporaryPassword +
-            ". After approval, sign in with it to complete registration and payment.", false);
-          return;
-        }
-        saveAndEnter(emailValue, true);
-      }).catch(function (error) {
-        submit.disabled = false;
-        showMessage(error.message || "We couldn't create your account right now. Please try again.", true);
-      });
+    const registering = mode === "register";
+    if (registering && (!terms.checked || passwordValue !== confirmPassword.value)) {
+      showMessage("Confirm your password and agree to the terms.", true);
       return;
     }
-
-    var remember = form.querySelector('[name="remember"]').checked;
-    var account = readAccounts().find(function (item) { return item.email === emailValue; });
-    if (!account || !(["admin", "traveler"].includes(account.role) || (account.role === "agency" && account.agencyStatus) || (account.role === "supplier" && !account.isDemo && account.passwordHash))) { showMessage("Those sign-in details don't match an account. Check them or create an account.", true); return; }
-    if (account.suspended) { showMessage("This account is suspended. Contact Roamly support.", true); return; }
-    encodePassword(passwordValue).then(function (passwordHash) {
-      if (passwordHash !== account.passwordHash) { showMessage("Those sign-in details don't match. Please try again.", true); return; }
-      if (account.mustChangePassword && account.agencyStatus !== "needs-information") {
-        const status = account.agencyStatus || account.supplierStatus;
-        if (status !== "approved") {
-          showMessage(status === "rejected" ? "Your application was declined." : "Your application is waiting for approval.", true);
-          return;
-        }
-        sessionStorage.removeItem("roamlySignedInEmail");
-        localStorage.removeItem("roamlySignedInEmail");
-        sessionStorage.setItem("roamlyPasswordSetupEmail", emailValue);
-        location.href = window.RoamlyPlatform.partnerOnboardingPaid(account) ? "set-password.html" : "partner-onboarding.html";
-        return;
-      }
-      saveAndEnter(emailValue, remember);
-    }).catch(function (error) { showMessage(error.message, true); });
+    const remember = form.elements.remember.checked;
+    const payload = registering ? {
+      name: fullName.value.trim(), email: emailValue, password: passwordValue, role: accountType.value,
+      terms: terms.checked, language: document.documentElement.lang, company: form.elements.company.value, dishes: form.elements.dishes.value,
+      registration: accountType.value === "agency" ? form.elements.agencyLicense.value : form.elements.supplierRegistration.value
+    } : { email: emailValue, password: passwordValue, remember, newPassword: newPassword.value || null };
+    submitAccount(payload, registering, remember);
   });
+
+  const quickCards = [...document.querySelectorAll("[data-quick-role]")];
+  quickCards.forEach((card) => card.addEventListener("click", () => {
+    if (mode === "login") submitAccount({ quickRole: card.dataset.quickRole }, false, false);
+  }));
+
+  function submitAccount(payload, registering, remember) {
+    const submitButton = form.querySelector(".auth-submit");
+    if (submitButton.disabled) return;
+    feedback.hidden = true;
+    submitButton.disabled = true;
+    quickCards.forEach(card => { card.disabled = true; });
+    fetch(registering ? "/account/registration" : "/account/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", RequestVerificationToken: form.elements.__RequestVerificationToken.value },
+      body: JSON.stringify(payload)
+    }).then(async function (response) {
+      const profile = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(profile.message || Object.values(profile.errors || {}).flat().join(" ") || "Check your account details and try again.");
+      const applicationLink = document.getElementById("application-inbox-link");
+      if (applicationLink) applicationLink.hidden = !profile.canMessage;
+      if (profile.pending || profile.state === "pending" || profile.state === "rejected") {
+        if (profile.pending) { setMode("login"); password.value = ""; confirmPassword.value = ""; }
+        showMessage((profile.state === "rejected" ? "Your application was declined." : "Your application is under review.") + (profile.note ? " " + profile.note : ""), profile.state === "rejected");
+        return;
+      }
+      if (profile.state === "subscriptionRequired") {
+        window.location.href = "/subscriptions";
+        return;
+      }
+      if (profile.state === "changePassword") {
+        newPasswordField.hidden = false;
+        newPassword.focus();
+        submitLabel.textContent = "Change password and sign in";
+        showMessage("Your account is approved. Choose a new password to continue.", false);
+        return;
+      }
+      const accounts = readAccounts().filter(account => account.email !== profile.email);
+      localStorage.setItem("roamlyLocalAccounts", JSON.stringify([...accounts, profile]));
+      saveAndEnter(profile.email, remember);
+    }).catch(function (error) {
+      showMessage(error.message, true);
+    }).finally(function () {
+      if (!document.body.classList.contains("is-taking-off")) {
+        submitButton.disabled = false;
+        quickCards.forEach(card => { card.disabled = false; });
+      }
+    });
+  }
 }
 function initAuthSession() {
-  var email = sessionStorage.getItem("roamlySignedInEmail") || localStorage.getItem("roamlySignedInEmail");
+  var serverHeader = document.querySelector(".site-header[data-session-identity]");
+  var email = serverHeader ? serverHeader.dataset.sessionIdentity : sessionStorage.getItem("roamlySignedInEmail") || localStorage.getItem("roamlySignedInEmail");
   var guestActions = document.getElementById("guestActions");
   var loggedActions = document.getElementById("loggedActions");
   var localAccounts = [];
   try { localAccounts = JSON.parse(localStorage.getItem("roamlyLocalAccounts") || "[]"); } catch (error) {}
   var savedAccount = localAccounts.find(function (account) { return account.email === email; });
-  if (savedAccount && (savedAccount.suspended || !(["admin", "traveler"].includes(savedAccount.role) || ((savedAccount.role === "supplier" && savedAccount.supplierStatus) || (savedAccount.role === "agency" && savedAccount.agencyStatus))))) email = "";
+  if (!serverHeader && savedAccount && (savedAccount.suspended || !(["admin", "traveler", "host"].includes(savedAccount.role) || ((savedAccount.role === "supplier" && savedAccount.supplierStatus) || (savedAccount.role === "agency" && savedAccount.agencyStatus))))) email = "";
   var savedProfile = {};
   try { savedProfile = JSON.parse(localStorage.getItem("roamlyUserProfile:" + email) || "{}"); } catch (error) {}
   var name = savedProfile.fullName || (savedAccount ? savedAccount.name : (email && email.toLowerCase().endsWith("@roamly.com") ? "Nada Alawneh" : (email ? email.split("@")[0] : "")));
@@ -2247,8 +2258,8 @@ function initAuthSession() {
   var toggle = document.getElementById("userMenuToggle");
   var wrap = toggle ? toggle.closest(".user-menu-wrap") : null;
   var accountLinks = wrap && wrap.querySelector(".user-dropdown__list");
-  if (email && accountLinks && ["supplier","agency","admin"].includes(savedAccount?.role)) {
-    const paths = { supplier:"../supplierDashboard/index.html", agency:"../agencyDashboard/index.html", admin:"../adminDashboard/admin.html" };
+  if (!serverHeader && email && accountLinks && ["supplier","agency","admin","host"].includes(savedAccount?.role)) {
+    const paths = { supplier:"../supplierDashboard/index.html", agency:"../agencyDashboard/index.html", admin:"../adminDashboard/account-reviews", host:"../hosting" };
     for (const link of accountLinks.querySelectorAll('a[href="profile.html"], a[href="itineraries.html"], a[href="settings.html"]')) link.closest("li")?.remove();
     const item = document.createElement("li");
     const link = document.createElement("a");
@@ -2257,7 +2268,7 @@ function initAuthSession() {
     item.append(link);
     accountLinks.prepend(item);
   }
-  if (email && (!savedAccount || savedAccount.role === "traveler") && accountLinks) {
+  if (!serverHeader && email && (!savedAccount || savedAccount.role === "traveler") && accountLinks) {
     var friends = document.createElement("li");
     var friendsLink = document.createElement("a");
     friendsLink.href = "../travelerDashboard/profile.html?view=friends";
@@ -2720,230 +2731,11 @@ initUserSettings();
 /* ==========================================================================
    8. Global Draggable AI Captain Chatbot Widget (All Pages)
    ========================================================================== */
-function initFloatingAIChat() {
-  // Keep the global concierge off the sign-in/register screen.
-  if (document.body.classList.contains("auth-page")) {
-    return;
-  }
-
-  if (document.getElementById("roamlyAiWidget") !== null) {
-    return;
-  }
-
-  var widget = document.createElement("div");
-  widget.className = "roamly-ai-widget";
-  widget.id = "roamlyAiWidget";
-
-  widget.innerHTML =
-    '<div class="roamly-ai-popup" id="roamlyAiPopup" role="dialog" aria-label="Roamly AI Concierge Chat">' +
-      '<div class="roamly-ai-header" id="roamlyAiDragHeader">' +
-        '<div class="roamly-ai-header__info">' +
-          '<div class="roamly-ai-header__avatar" aria-hidden="true">AI</div>' +
-          '<div>' +
-            '<p class="roamly-ai-header__eyebrow">Roamly travel assistant</p>' +
-            '<h3 class="roamly-ai-header__title">Roamly AI Concierge</h3>' +
-          '</div>' +
-        '</div>' +
-        '<button type="button" class="roamly-ai-close" id="roamlyAiClose" aria-label="Close chat">' +
-          '<i class="fa-solid fa-xmark" aria-hidden="true"></i>' +
-        '</button>' +
-      '</div>' +
-      '<div class="roamly-ai-messages" id="roamlyAiMessages" aria-live="polite">' +
-        '<p class="roamly-ai-bubble">Welcome to Roamly. Ask me about planning a trip, exploring destinations, or using the site.</p>' +
-      '</div>' +
-      '<div class="roamly-ai-chips">' +
-        '<button type="button" class="roamly-ai-chip" data-prompt="Where can I find current offers?">Current offers</button>' +
-        '<button type="button" class="roamly-ai-chip" data-prompt="How can I change my itinerary?">Edit an itinerary</button>' +
-        '<button type="button" class="roamly-ai-chip" data-prompt="Where can I ask about cancellations?">Cancellation help</button>' +
-      '</div>' +
-      '<form class="roamly-ai-form" id="roamlyAiForm">' +
-        '<input type="text" class="roamly-ai-input" id="roamlyAiInput" placeholder="Ask Roamly..." autocomplete="off" required>' +
-        '<button type="submit" class="roamly-ai-send">Send</button>' +
-      '</form>' +
-    '</div>' +
-    '<button type="button" class="roamly-ai-Launcher" id="roamlyAiLauncher" aria-label="Open Roamly AI Concierge">' +
-      '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-        '<line x1="32" y1="5" x2="32" y2="13" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>' +
-        '<circle cx="32" cy="4.5" r="3" fill="#38bdf8"/>' +
-        '<path d="M16 21C16 14.5 23 11 32 11C41 11 48 14.5 48 21H16Z" fill="#f8fafc" stroke="#fbbf24" stroke-width="2"/>' +
-        '<path d="M13 21H51" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>' +
-        '<circle cx="32" cy="16.5" r="2.3" fill="#f59e0b"/>' +
-        '<rect x="14" y="21" width="36" height="27" rx="12" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>' +
-        '<rect x="19" y="26" width="26" height="14" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>' +
-        '<circle class="roamly-bot-eye" cx="26.5" cy="33" r="3" fill="#38bdf8"/>' +
-        '<circle class="roamly-bot-eye" cx="37.5" cy="33" r="3" fill="#38bdf8"/>' +
-        '<path d="M28 43.5C29.5 45 34.5 45 36 43.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>' +
-        '<path d="M49 46L58 41L54 52L51.5 48.5L49 46Z" fill="#fbbf24"/>' +
-      '</svg>' +
-    '</button>' +
-    '<div class="roamly-ai-tooltip"><span>Roamly AI</span></div>';
-  document.body.appendChild(widget);
-
-  var launcher = document.getElementById("roamlyAiLauncher");
-  var dragHeader = document.getElementById("roamlyAiDragHeader");
-  var closeBtn = document.getElementById("roamlyAiClose");
-  var form = document.getElementById("roamlyAiForm");
-  var input = document.getElementById("roamlyAiInput");
-  var messages = document.getElementById("roamlyAiMessages");
-  var chips = widget.querySelectorAll(".roamly-ai-chip");
-
-  var isDragging = false;
-  var movedDuringDrag = false;
-  var startX = 0;
-  var startY = 0;
-
-  var savedPos = sessionStorage.getItem("roamlyBotPos");
-  if (savedPos !== null) {
-    try {
-      var parsed = JSON.parse(savedPos);
-      applyPosition(parsed.left, parsed.top);
-    } catch (err) {
-      applyPosition(28, window.innerHeight - 90);
-    }
-  } else {
-    applyPosition(28, window.innerHeight - 90);
-  }
-
-  function applyPosition(leftPos, topPos) {
-    var maxLeft = window.innerWidth - 76;
-    var maxTop = window.innerHeight - 76;
-    var clampedLeft = Math.max(14, Math.min(maxLeft, leftPos));
-    var clampedTop = Math.max(14, Math.min(maxTop, topPos));
-
-    widget.style.left = clampedLeft + "px";
-    widget.style.top = clampedTop + "px";
-    widget.style.bottom = "auto";
-    widget.style.right = "auto";
-
-    if (clampedLeft > window.innerWidth * 0.52) {
-      widget.classList.add("align-right");
-    } else {
-      widget.classList.remove("align-right");
-    }
-
-    if (clampedTop < window.innerHeight * 0.55) {
-      widget.classList.add("open-down");
-    } else {
-      widget.classList.remove("open-down");
-    }
-  }
-
-  function startDrag(e) {
-    if (e.target.closest("#roamlyAiClose") !== null) { return; }
-    isDragging = true;
-    movedDuringDrag = false;
-
-    var clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    var clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    var rect = widget.getBoundingClientRect();
-
-    startX = clientX;
-    startY = clientY;
-  }
-
-  function onDrag(e) {
-    if (!isDragging) { return; }
-    var clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    var clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    var dx = clientX - startX;
-    var dy = clientY - startY;
-
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-      movedDuringDrag = true;
-      widget.classList.add("is-dragging");
-      var rect = widget.getBoundingClientRect();
-      applyPosition(rect.left + dx, rect.top + dy);
-      startX = clientX;
-      startY = clientY;
-    }
-  }
-
-  function stopDrag() {
-    if (!isDragging) { return; }
-    isDragging = false;
-    widget.classList.remove("is-dragging");
-
-    if (movedDuringDrag) {
-      var rect = widget.getBoundingClientRect();
-      sessionStorage.setItem("roamlyBotPos", JSON.stringify({ left: rect.left, top: rect.top }));
-    }
-  }
-
-  launcher.addEventListener("mousedown", startDrag);
-  launcher.addEventListener("touchstart", startDrag, { passive: true });
-  dragHeader.addEventListener("mousedown", startDrag);
-  dragHeader.addEventListener("touchstart", startDrag, { passive: true });
-
-  window.addEventListener("mousemove", onDrag);
-  window.addEventListener("touchmove", onDrag, { passive: true });
-  window.addEventListener("mouseup", stopDrag);
-  window.addEventListener("touchend", stopDrag);
-
-  launcher.addEventListener("click", function () {
-    if (movedDuringDrag) {
-      movedDuringDrag = false;
-      return;
-    }
-    widget.classList.toggle("is-open");
-    if (widget.classList.contains("is-open")) {
-      setTimeout(function () { input.focus(); }, 180);
-    }
-  });
-
-  closeBtn.addEventListener("click", function () {
-    widget.classList.remove("is-open");
-  });
-
-  function getSmartReply(question) {
-    var q = question.toLowerCase();
-    if (q.indexOf("deal") !== -1 || q.indexOf("discount") !== -1 || q.indexOf("offer") !== -1) {
-      return "You can browse the offers currently listed on our Deals page. Open Deals to review the available destinations and offer details.";
-    }
-    if (q.indexOf("refund") !== -1 || q.indexOf("cancel") !== -1 || q.indexOf("price") !== -1) {
-      return "For cancellation, refund, or pricing questions, please contact our support team. Any applicable terms depend on the offer and booking details.";
-    }
-    if (q.indexOf("modify") !== -1 || q.indexOf("itinerary") !== -1 || q.indexOf("plan") !== -1) {
-      return "Open My Itineraries to review saved plans, or use the AI Planner to create and adjust a trip outline.";
-    }
-    return "I can help with destination ideas and Roamly's planning tools, but I do not have live travel or booking data. Try the AI Planner or Contact Us for help with a specific booking.";
-  }
-
-  function sendUserMessage(text) {
-    if (!text) { return; }
-
-    var userBubble = document.createElement("p");
-    userBubble.className = "roamly-ai-bubble roamly-ai-bubble--me";
-    userBubble.textContent = text;
-    messages.appendChild(userBubble);
-    messages.scrollTop = messages.scrollHeight;
-
-    setTimeout(function () {
-      var botBubble = document.createElement("p");
-      botBubble.className = "roamly-ai-bubble";
-      botBubble.textContent = getSmartReply(text);
-      messages.appendChild(botBubble);
-      messages.scrollTop = messages.scrollHeight;
-    }, 450);
-  }
-
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var text = input.value.trim();
-    if (text === "") { return; }
-    input.value = "";
-    sendUserMessage(text);
-  });
-
-  for (var c = 0; c < chips.length; c++) {
-    chips[c].addEventListener("click", function () {
-      var promptText = this.getAttribute("data-prompt");
-      sendUserMessage(promptText);
-    });
-  }
+if (!document.querySelector('script[src$="/concierge.js"]')) {
+  const conciergeScript = document.createElement("script");
+  conciergeScript.src = "/shared/js/concierge.js";
+  document.head.appendChild(conciergeScript);
 }
-
-initFloatingAIChat();
-
 
 /* User profile page behavior */
 (function () {

@@ -12,6 +12,7 @@ public sealed class CustomPackageOfferConfiguration : IEntityTypeConfiguration<C
 
         entity.ToTable("CustomPackageOffers", "roamly", table =>
         {
+            table.HasTrigger("TR_CustomPackageOffers_Inbox");
             table.HasCheckConstraint("CK_CustomPackageOffers_1", "PartySize > 0");
             table.HasCheckConstraint("CK_CustomPackageOffers_2", "Origin IN ('Local','Inbound')");
             table.HasCheckConstraint("CK_CustomPackageOffers_3", "TotalMinor > 0");
@@ -25,6 +26,7 @@ public sealed class CustomPackageOfferConfiguration : IEntityTypeConfiguration<C
         entity.Property(e => e.CreatedUtc)
             .HasPrecision(3)
             .HasDefaultValueSql("(sysutcdatetime())");
+        entity.Property(e => e.ExpiresUtc).HasPrecision(3);
         entity.Property(e => e.CurrencyCode)
             .HasMaxLength(3)
             .IsUnicode(false)

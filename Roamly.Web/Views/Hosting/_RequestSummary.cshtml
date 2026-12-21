@@ -1,0 +1,23 @@
+@model Roamly.Web.Services.Hosting.HostingService.RequestCard
+@{
+    var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(Model.StartsUtc, DateTimeKind.Utc),
+        Roamly.Web.Services.Hosting.HostingService.JordanTime);
+    var fee = Model.FeeMinor / (decimal)Math.Pow(10, Model.MinorUnitDigits);
+}
+<div class="account-workspace__request-title">
+    <h2 data-user-content>@Model.Dish</h2>
+    <span class="account-workspace__status" data-request-status="@Model.Status">@Model.Status</span>
+</div>
+<dl class="account-workspace__request-details">
+    <div><dt>Date and time in Jordan</dt><dd>@date.ToString("yyyy-MM-dd · HH:mm")</dd></div>
+    <div><dt>Guests</dt><dd>@Model.PartySize</dd></div>
+    <div><dt>Hosting fee</dt><dd>@fee.ToString($"F{Model.MinorUnitDigits}") @Model.Currency</dd></div>
+</dl>
+@if (!string.IsNullOrWhiteSpace(Model.Notes))
+{
+    <p><strong>Dietary notes</strong> <span data-user-content>@Model.Notes</span></p>
+}
+@if (!string.IsNullOrWhiteSpace(Model.DecisionReason))
+{
+    <p><strong>Reason for declining</strong> <span data-user-content>@Model.DecisionReason</span></p>
+}

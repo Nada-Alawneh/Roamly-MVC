@@ -160,9 +160,9 @@
 
   function updateCopy() {
     const readingLine = window.innerHeight * 0.36;
-    const finished = arrivals.every((element) => !element.parentElement.hidden) && chapters.getBoundingClientRect().bottom <= readingLine;
+    const finished = arrivals.every((element) => !element.closest(".jordan-chapter").hidden) && chapters.getBoundingClientRect().bottom <= readingLine;
     const arrival = arrivals.findLast((element) =>
-      !element.parentElement.hidden && element.getBoundingClientRect().top <= readingLine);
+      !element.closest(".jordan-chapter").hidden && element.getBoundingClientRect().top <= readingLine);
     const arabic = document.documentElement.lang === "ar";
     const label = finished
       ? (arabic ? "إلى أن نلتقي، يا أردن" : "Until we meet again, Jordan")
@@ -178,7 +178,7 @@
       : (arabic ? "في كل طريق بالأردن، حكاية بتستناك." : "Every road in Jordan has a story waiting for you.");
     if (title.textContent !== label) title.textContent = label;
     if (line.textContent !== sentence) line.textContent = sentence;
-    const next = finished ? null : regions.get(chapterRegions[arrival?.parentElement.id]);
+    const next = finished ? null : regions.get(chapterRegions[arrival?.closest(".jordan-chapter")?.id]);
     if (highlighted !== next) {
       highlighted?.classList.remove("is-current");
       next?.classList.add("is-current");
@@ -280,4 +280,55 @@
 
   motion.addEventListener("change", restart);
   restart();
+})();
+
+(() => {
+  const video = document.querySelector("[data-hero-video]");
+  if (!video) return;
+  const backdrop = document.querySelector(".jordan-feature-film__backdrop video");
+  const anthem = document.getElementById("jordan-anthem");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const frame = document.createElement("div");
+  frame.className = "jordan-feature-film__video-frame";
+  video.before(frame);
+  frame.append(video);
+  const play = document.createElement("button");
+  play.type = "button";
+  play.className = "jordan-feature-film__start";
+  play.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i>';
+  frame.append(play);
+
+  function updateLabel() {
+    const arabic = document.documentElement.lang === "ar";
+    play.setAttribute("aria-label", arabic ? "شغّل الفيديو" : "Play the video");
+    play.hidden = !video.paused;
+    video.setAttribute("aria-label", arabic ? "السردية الأردنية" : "The Jordanian Narrative");
+  }
+
+  function syncBackdrop() {
+    if (video.paused || motion.matches) {
+      backdrop.pause();
+      return;
+    }
+    if (Math.abs(video.currentTime - backdrop.currentTime) > 0.3) backdrop.currentTime = video.currentTime;
+    if (backdrop.paused) backdrop.play().catch(() => {});
+  }
+
+  play.addEventListener("click", () => video.play().catch(() => video.focus()));
+  video.addEventListener("play", () => {
+    anthem.pause();
+    updateLabel();
+  });
+  video.addEventListener("pause", () => {
+    updateLabel();
+    syncBackdrop();
+  });
+  video.addEventListener("waiting", () => backdrop.pause());
+  video.addEventListener("playing", syncBackdrop);
+  video.addEventListener("seeked", syncBackdrop);
+  backdrop.addEventListener("loadedmetadata", syncBackdrop);
+  anthem.addEventListener("play", () => video.pause());
+  motion.addEventListener("change", syncBackdrop);
+  document.addEventListener("roamly:languagechange", updateLabel);
+  updateLabel();
 })();

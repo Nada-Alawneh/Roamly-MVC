@@ -1,0 +1,13 @@
+@model IReadOnlyList<Roamly.Web.Controllers.BookingAlternativesController.Entry>
+@{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; var admin = User.IsInRole("Admin"); ViewData["Title"] = admin ? "Booking cases" : "Booking alternatives"; }
+<h1>@ViewData["Title"]</h1>
+@if (admin) { <p><a href="/adminDashboard/account-reviews">Accounts and approvals</a></p> }
+@if (Model.Count == 0) { <p class="account-workspace__card">No booking cases to show.</p> }
+@foreach (var entry in Model)
+{
+    <article class="account-workspace__card">
+        <h2 data-user-content>@entry.Title</h2>
+        <p>@entry.Date.ToString("yyyy-MM-dd") · @(entry.Status switch { "Declined" => "Declined · Needs follow-up", "Pending" when entry.ProposedUtc < DateTime.UtcNow.AddHours(-24) => "Awaiting traveler · Needs follow-up", "Pending" => "Awaiting traveler", "Accepted" => "Accepted", _ => "No alternative proposed" })</p>
+        <a class="btn" href="/booking-alternatives/@entry.BookingId">View booking</a>
+    </article>
+}

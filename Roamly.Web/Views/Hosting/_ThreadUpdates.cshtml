@@ -1,0 +1,28 @@
+@model Roamly.Web.Controllers.HostingController.Thread
+<section class="account-workspace__card">
+    @await Html.PartialAsync("_RequestSummary", Model.Request)
+    @if (!string.IsNullOrWhiteSpace(Model.Request.PrivateMeetingDetails))
+    {
+        <p><strong>Private meeting details</strong> <span data-user-content>@Model.Request.PrivateMeetingDetails</span></p>
+    }
+    @if (Model.IsSupplier && Model.Request.Status == "Accepted")
+    {
+        <p><a href="/supplierDashboard/catalog#services">Manage the cooking experience</a></p>
+    }
+</section>
+<section class="account-workspace__card" aria-labelledby="hosting-messages-title">
+    <h2 id="hosting-messages-title">Messages</h2>
+    @if (Model.Messages.Count == 0)
+    {
+        <p>Ask about the dish, ingredients or timing here.</p>
+    }
+    <ol class="hosting-messages">
+        @foreach (var message in Model.Messages)
+        {
+            <li class="@(message.IsMine ? "hosting-message hosting-message--mine" : "hosting-message")">
+                <strong data-user-content>@message.Sender</strong>
+                <p data-user-content>@message.Body</p>
+            </li>
+        }
+    </ol>
+</section>

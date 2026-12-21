@@ -1,0 +1,41 @@
+@model Roamly.Web.Controllers.SubscriptionsController.Page
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Manage subscription"; }
+@if (!Model.FirstLogin) { <p><a href="/billing?type=subscription">Subscription receipts</a></p> }
+<section class="account-workspace__card">
+    <h1>Manage subscription</h1>
+    <dl class="account-workspace__request-details">
+        <div><dt>Registration</dt><dd>@(Model.Registered ? "Paid" : "Awaiting first payment")</dd></div>
+        <div><dt>Subscription</dt><dd>@(Model.ActiveUntil is null ? "Inactive" : "Active")</dd></div>
+        @if (Model.ActiveUntil is DateTime active) { <div><dt>Active period ends</dt><dd>@active.ToString("yyyy-MM-dd HH:mm") UTC</dd></div> }
+        @if (Model.ScheduledUntil is DateTime scheduled) { <div><dt>Paid through</dt><dd>@scheduled.ToString("yyyy-MM-dd HH:mm") UTC</dd></div> }
+    </dl>
+    @if (!Model.Registered && Model.RegistrationCurrency is not null)
+    {
+        <p>One-time registration fee <strong>@((Model.RegistrationFee / (decimal)Math.Pow(10, Model.RegistrationDigits)).ToString($"F{Model.RegistrationDigits}")) @Model.RegistrationCurrency</strong></p>
+    }
+    @if (Model.FirstLogin && Model.ActiveUntil != null)
+    {
+        <p><a class="btn btn--primary" href="/travelerDashboard/sign-in.html">Continue to set your password</a></p>
+    }
+    @if (!Model.Simulation) { <p>Real subscription collection is awaiting payment provider confirmation.</p> }
+</section>
+@foreach (var plan in Model.Plans)
+{
+    var total = plan.Price + (Model.Registered ? 0 : Model.RegistrationFee);
+    <section class="account-workspace__card">
+        <h2>@plan.Name</h2>
+        <p>@plan.Months <span>Months</span> · @((plan.Price / (decimal)Math.Pow(10, plan.Digits)).ToString($"F{plan.Digits}")) @plan.Currency</p>
+        <p><strong>Total today</strong> @((total / (decimal)Math.Pow(10, plan.Digits)).ToString($"F{plan.Digits}")) @plan.Currency</p>
+        @if (Model.Simulation && (!Model.FirstLogin || Model.ActiveUntil is null))
+        {
+            <form method="post" action="/subscriptions" class="account-workspace__review hosting-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="planCode" value="@plan.Code">
+                <input type="hidden" name="intent" value="@Model.Intent">
+                <input type="hidden" name="reviewedTotal" value="@total">
+                <input type="hidden" name="scenario" value="Success">
+                <div><button class="btn btn--primary" type="submit">Pay with JoPACC</button></div>
+            </form>
+        }
+    </section>
+}

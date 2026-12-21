@@ -1,0 +1,9 @@
+@model (string Id, string VideoId, string Title, bool Portrait)
+<dialog id="@Model.Id" class="roamly-film-dialog @(Model.Portrait ? "roamly-film-dialog--portrait" : "")" aria-labelledby="@($"{Model.Id}-title")" data-roamly-film="@Model.VideoId">
+    <div class="roamly-film-dialog__header">
+        <h2 id="@($"{Model.Id}-title")">@Model.Title</h2>
+        <form method="dialog"><button type="submit" class="btn btn--soft">Close</button></form>
+    </div>
+    <div class="roamly-film-dialog__screen" data-film-player></div>
+    <a class="roamly-film-dialog__source" href="@($"https://www.youtube.com/watch?v={Model.VideoId}")" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+</dialog>

@@ -1,3 +1,4 @@
+@import url("../../shared/css/keyboard-focus.css");
 .account-setup { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; font: 1rem/1.55 system-ui, sans-serif; color: #111b30; background: #f4f0e8; }
 .account-setup main { width: min(100%, 480px); padding: clamp(22px, 5vw, 38px); box-sizing: border-box; border-radius: 20px; background: #fff; border-top: 4px solid #e6ad4d; box-shadow: 0 24px 70px #111b301a; }
 .account-setup h1 { margin: 12px 0 0; }

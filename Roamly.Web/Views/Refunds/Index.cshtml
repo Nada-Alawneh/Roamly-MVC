@@ -1,0 +1,13 @@
+@model IReadOnlyList<Roamly.Web.Controllers.RefundsController.Entry>
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Refund requests"; }
+<h1>Refund requests</h1>
+<p><a href="/adminDashboard/cases">Case overview</a> · <a href="/billing?type=refund">Refund receipts</a></p>
+@if (Model.Count == 0) { <p class="account-workspace__card">No refund requests yet.</p> }
+@foreach (var entry in Model)
+{
+    <article class="account-workspace__card">
+        <h2 data-user-content>@entry.Title</h2>
+        <p>@entry.Status · @entry.RequestedUtc.ToString("yyyy-MM-dd HH:mm") UTC</p>
+        <a class="btn" href="/refunds/@entry.BookingId">Review refund</a>
+    </article>
+}

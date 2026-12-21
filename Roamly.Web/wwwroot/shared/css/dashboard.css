@@ -1,4 +1,6 @@
-﻿@import url("typography.css");
+@import url("brand.css");
+@import url("typography.css");
+@import url("keyboard-focus.css");
 
 /* ==========================================================================
    Roamly Admin Dashboard â€” Stylesheet (Shared Typography & Luxury Slate)
@@ -85,7 +87,7 @@ aside {
 }
 
 .sidebar-top { position: relative; min-height: 0; flex: 1; overflow: hidden; }
-nav.sidebar-nav { max-height: 42vh; overflow-y: auto; }.sidebar-collapse-toggle { position:absolute; z-index:5; top:18px; right:12px; display:grid; width:30px; height:30px; place-items:center; border:1px solid rgba(232,174,77,.35); border-radius:9px; color:var(--gold-300); background:rgba(255,255,255,.07); cursor:pointer; }
+nav.sidebar-nav { max-height: 42vh; overflow-y: auto; }.sidebar-collapse-toggle { position:absolute; z-index:5; top:18px; right:12px; display:grid; width:30px; height:30px; place-items:center; border:1px solid rgba(232,174,77,.35); border-radius:9px; color:var(--gold-300); background:rgba(255,255,255,.07); cursor:pointer; }
 .sidebar-collapse-toggle:hover { color:#fff; background:rgba(232,174,77,.18); }
 body.sidebar-collapsed aside { width:78px; }
 body.sidebar-collapsed .sidebar-top .logo-row { justify-content:center; padding-inline:10px; }
@@ -183,7 +185,7 @@ nav.sidebar-nav {
   gap: 8px;
 }
 
-dialog { max-height:88vh; overflow-y:auto; }
+dialog { max-height:88vh; overflow-y:auto; }
 .logout-link,
 .back-link {
   display: flex;
@@ -790,10 +792,6 @@ tbody tr:hover {
   max-width: 180px;
   height: auto;
   object-fit: contain;
-  filter: brightness(1.32)
-    drop-shadow(0 0 2px rgba(226, 232, 240, 0.5))
-    drop-shadow(0 0 6px rgba(203, 213, 225, 0.32))
-    drop-shadow(0 0 14px rgba(148, 163, 184, 0.2));
 }
 
 .sidebar-brand-caption {
@@ -1039,4 +1037,14 @@ tbody tr { transition: background .18s ease; }
   .topbar-left, .topbar-right { min-width: 0; }
   .topbar-left h2 { overflow-wrap: anywhere; }
   .topbar-right { flex-wrap: wrap; }
+}
+
+.sidebar-top .logo-row { align-items:center; gap:.7rem; }
+.sidebar-nav .admin-nav-link, .sidebar-bottom :is(.back-link,.logout-link) {
+    min-block-size:44px; align-items:center; line-height:1.35; overflow-wrap:normal;
+}
+.sidebar-bottom { gap:.35rem; }
+@media(min-width:821px) {
+    nav.sidebar-nav { padding-block-start:1rem; }
+    .sidebar-top .logo-row .sidebar-logo { object-fit:contain; max-inline-size:145px; }
 }

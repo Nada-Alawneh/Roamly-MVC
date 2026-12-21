@@ -1,0 +1,14 @@
+@model Roamly.Web.Controllers.TravelerPlansController.Checkout
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Pay with JoPACC"; }
+<section class="account-workspace__card">
+    <h1>Pay with JoPACC</h1>
+    <p><strong>@Model.Name</strong> · @Model.Price.ToString("0.00#") @Model.Currency</p>
+    <form method="post" action="/traveler-plans/@Model.Code" class="account-workspace__review">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="intent" value="@Model.Intent">
+        <div class="account-workspace__actions">
+            <button type="submit" class="btn btn--primary">Confirm payment</button>
+            <a class="btn btn--soft" href="/travelerDashboard/pricing.html">Back to pricing</a>
+        </div>
+    </form>
+</section>

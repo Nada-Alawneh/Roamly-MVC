@@ -30,6 +30,7 @@ public partial class SupplierService
     public string? HostName { get; set; }
 
     public string? HeritageDish { get; set; }
+    public string? AvailabilityNotes { get; set; }
 
     public DateTime UpdatedUtc { get; set; }
 

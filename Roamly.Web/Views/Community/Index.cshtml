@@ -1,0 +1,131 @@
+@model Roamly.Web.Controllers.CommunityController.Page
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Community"; }
+@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/community-feed.css?v=reels-2"> }
+@section Scripts { <script src="/travelerDashboard/js/community-reels.js?v=2" defer></script> }
+<section class="community-board @(Model.Reels ? "community-board--reels" : null)">
+    <header class="community-board__hero">
+        <div><h1>Roamly Community</h1><p>Share the places, tables and people that made your trip through Jordan.</p></div>
+        <nav class="account-workspace__actions" aria-label="Community feed">
+            <a class="btn @(Model.Reels ? "btn--soft" : "btn--primary")" href="/travelerDashboard/community.html" aria-current="@(Model.Reels ? null : "page")">All posts</a>
+            <a class="btn @(Model.Reels ? "btn--primary" : "btn--soft")" href="/travelerDashboard/community.html?reels=true" aria-current="@(Model.Reels ? "page" : null)">Reels</a>
+        </nav>
+    </header>
+    @if (Model.CanPost)
+    {
+        <details class="account-workspace__card community-compose">
+            <summary>Share a post or reel</summary>
+            <form class="account-workspace__review" method="post" action="/community/posts" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <label>Your story <textarea class="input" name="body" rows="3" maxlength="1200" required></textarea></label>
+                <label>Mention a supplier or travel agency
+                    <select class="input" name="partner">
+                        <option value="">Choose a mention (optional)</option>
+                        @foreach (var partner in Model.Partners)
+                        {
+                            <option value="@partner.Id">@partner.Name · @partner.Role</option>
+                        }
+                    </select>
+                </label>
+                <label>Photo or video <input class="input" type="file" name="attachment" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-describedby="community-upload-limit"></label>
+                <small id="community-upload-limit">Up to 20 MB.</small>
+                <label>YouTube link (optional) <input class="input" type="url" name="videoUrl" maxlength="300" placeholder="https://"></label>
+                <div><button type="submit" class="btn btn--primary">Share with community</button></div>
+            </form>
+        </details>
+    }
+    else if (User.Identity?.IsAuthenticated != true)
+    {
+        <p><a class="btn btn--soft" href="/travelerDashboard/sign-in.html?next=community">Sign in to join the conversation</a></p>
+    }
+
+    @if (Model.Partner is not null) { <p><a href="/travelerDashboard/community.html">Show all posts</a></p> }
+    @foreach (var post in Model.Posts)
+    {
+        var video = post.Media.Any(item => item.Kind == "Video");
+        var poster = post.Media.FirstOrDefault(item => item.Kind == "Image")?.Url;
+        var sharedReel = post.Role == "Admin" && post.Media.Any(item =>
+            item.Kind == "Video" && item.Url is "/shared/assets/video/community/jordan-community-reel-1.mp4" or "/community/media/5ec99cae082b4e86bf09fdd51fc93e66.mp4");
+        var authorName = post.Id.ToString() switch
+        {
+            "17bb37d8-71fd-f111-a04c-f89e94f910a9" => "سجى ذيابات",
+            "6ef1019a-750b-47e9-82dd-e3377cf00253" => "رغد ذيابات",
+            _ => sharedReel ? "رحّال الأردن" : post.Role == "Admin" ? "Roamly" : post.Author
+        };
+        <article class="account-workspace__card community-post" id="post-@post.Id">
+            <header class="community-post__head">
+                <strong data-user-content>@authorName</strong>
+                <span>@(video ? "Reel" : "Post")</span>
+                <time datetime="@post.Posted.ToString("O")">@post.Posted.ToString("yyyy-MM-dd")</time>
+            </header>
+            <p data-user-content dir="auto" class="community-post__text">@post.Body</p>
+            @if (post.PartnerId is Guid partner)
+            {
+                <p><a class="community-mention" href="/travelerDashboard/community.html?partner=@partner" data-user-content>@@@post.Partner</a></p>
+            }
+            @foreach (var media in post.Media)
+            {
+                if (media.Kind == "Video" && media.Url.StartsWith("https://www.youtube-nocookie.com/embed/", StringComparison.Ordinal))
+                {
+                    <div data-reel-slide>
+                    <iframe class="community-post__video community-post__video--short" src="@media.Url" title="YouTube reel" loading="lazy"
+                            referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                    <p><a href="@media.Url.Replace("youtube-nocookie.com/embed/", "youtube.com/watch?v=")" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></p>
+                    </div>
+                }
+                else if (media.Kind == "Video")
+                {
+                    var cover = media.Url switch
+                    {
+                        "/shared/assets/video/community/jordan-community-reel-1.mp4" => "/shared/assets/video/community/jordan-community-reel-1.jpg",
+                        "/shared/assets/video/community/jordan-community-reel-2.mp4" => "/shared/assets/video/community/jordan-community-reel-2.jpg",
+                        _ => poster
+                    };
+                    <div class="community-reel" data-community-reel data-reel-slide>
+                        <video class="community-post__video" src="@media.Url" poster="@cover" preload="none" controls playsinline aria-label="Trip video"></video>
+                        @if (cover is not null)
+                        {
+                            <img class="community-reel__cover" src="@cover" alt="" loading="lazy" hidden>
+                            <button class="community-reel__play" type="button" aria-label="Play reel" hidden>▶</button>
+                        }
+                    </div>
+                }
+                else if (!video)
+                {
+                    <img class="community-post__image" src="@media.Url" loading="lazy" alt="Trip photo">
+                }
+            }
+            <div class="account-workspace__actions community-post__actions">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form method="post" action="/community/posts/@post.Id/like" data-community-like>
+                        @Html.AntiForgeryToken()
+                        <button class="community-heart" type="submit" name="liked" value="@(post.Liked ? "false" : "true")"
+                                aria-pressed="@(post.Liked ? "true" : "false")" aria-label="@(post.Liked ? "Unlike" : "Like")">
+                          <span aria-hidden="true" data-heart-icon>@(post.Liked ? "♥" : "♡")</span>
+                          <span data-heart-count>@post.Likes</span>
+                        </button>
+                        <span class="sr-only" data-heart-status role="status"></span>
+                    </form>
+                }
+                else { <span class="community-heart" aria-label="@post.Likes"><span aria-hidden="true">♡</span> @post.Likes</span> }
+            </div>
+            <details class="community-post__comments">
+                <summary>Comments · @post.Comments.Count</summary>
+                @foreach (var comment in post.Comments)
+                {
+                    <p><strong data-user-content>@comment.Author</strong> <span data-user-content dir="auto">@comment.Body</span></p>
+                }
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form class="account-workspace__review" method="post" action="/community/posts/@post.Id/comment">
+                        @Html.AntiForgeryToken()
+                        <label>Your comment <textarea class="input" name="body" rows="2" maxlength="750" required></textarea></label>
+                        <div><button class="btn btn--primary" type="submit">Post comment</button></div>
+                    </form>
+                }
+            </details>
+        </article>
+    }
+    @if (Model.Posts.Count == 0) { <p class="account-workspace__card">No posts to show yet.</p> }
+    <p><a href="/jordan/offers">Explore real activities in Jordan</a></p>
+</section>

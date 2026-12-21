@@ -219,12 +219,13 @@
     ],
     importDemos: ["Add editable demo experiences", "أضف تجارب تجريبية قابلة للتعديل"],
   });
-  let lang;
+  const initialLanguage = document.documentElement.dataset.pageLanguage || document.documentElement.lang;
+  let lang = initialLanguage === "ar" ? "ar" : "en";
   try {
-    lang = localStorage.getItem("roamlyLanguage") === "ar" ? "ar" : "en";
-  } catch {
-    lang = "en";
-  }
+    const saved = localStorage.getItem("roamlyLanguage");
+    if (saved === "ar" || saved === "en") lang = saved;
+  } catch {}
+  const localizedContent = "[data-user-content],[data-localized-content],.user-name,.profile-name,.user-dropdown__email";
   function t(key) {
     return pairs[key]?.[lang === "ar" ? 1 : 0] || key;
   }
@@ -257,8 +258,9 @@
     const source = normalize(value);
     if (lang !== "ar") return value;
     const exact = messages.get(source) || insensitive.get(source.toLowerCase());
+    const range = source.match(/^Showing (\d+) of (\d+)$/i);
     let output =
-      exact || source.replace(phrasePattern, (match) => insensitive.get(match.toLowerCase()) || match);
+      exact || (range ? "عرض " + range[1] + " من " + range[2] : source.replace(phrasePattern, (match) => insensitive.get(match.toLowerCase()) || match));
     if (
       !exact &&
       /^(?:[A-Za-z]+, )?[A-Za-z]{3,9} \d{1,2}(?:, \d{4})?(?:, \d{1,2}:\d{2} [AP]M)?$/.test(source)
@@ -286,14 +288,15 @@
     if (observer) observer.disconnect();
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    const pageTitle = document.querySelector("[data-page-title]")?.dataset.pageTitle || titleSource;
-    document.title = lang === "ar" ? translate(pageTitle) : pageTitle;
+    const page = document.querySelector("[data-page-title]");
+    const pageTitle = page?.dataset.pageTitle || titleSource;
+    document.title = lang === "ar" ? (page?.dataset.pageTitleAr || translate(pageTitle)) : pageTitle;
     for (const values of Object.values(pairs)) {
       messages.set(normalize(values[0]), values[1]);
       reverse.set(normalize(values[1]), values[0]);
     }
     document.querySelectorAll("[data-i18n]").forEach((el) => {
-      if (pairs[el.dataset.i18n] && el.textContent !== t(el.dataset.i18n))
+      if (!el.closest(localizedContent) && pairs[el.dataset.i18n] && el.textContent !== t(el.dataset.i18n))
         el.textContent = t(el.dataset.i18n);
     });
     document
@@ -309,7 +312,7 @@
       if (
         !parent ||
         parent.closest(
-          "script,style,textarea,[data-language],[data-user-content],.user-name,.profile-name,.user-dropdown__email",
+          "script,style,textarea,[data-language]," + localizedContent,
         )
       )
         continue;
@@ -329,6 +332,7 @@
         "[placeholder],[title],[aria-label],[alt],[data-i18n-placeholder],[data-i18n-aria-label]",
       )
       .forEach((el) => {
+        if (el.closest(localizedContent)) return;
         let records = attributeRecords.get(el);
         if (!records) {
           records = {};
@@ -351,7 +355,14 @@
       });
     document
       .querySelectorAll("[data-language]")
-      .forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.language === lang)));
+      .forEach((el) => {
+        el.setAttribute("aria-pressed", String(el.dataset.language === lang));
+        const label = el.dataset.language === "ar"
+          ? (lang === "ar" ? "العربية" : "Arabic")
+          : (lang === "ar" ? "الإنجليزية" : "English");
+        if (el.textContent !== label) el.textContent = label;
+        el.lang = lang;
+      });
     if (observer)
       observer.observe(document.body, {
         childList: true,
@@ -371,6 +382,30 @@
     },
     dictionary: pairs,
   };
+  const nativeErrors = new WeakSet();
+  document.addEventListener("invalid", (event) => {
+    const field = event.target;
+    if (!field.validity || field.validity.customError) return;
+    const issue = field.validity;
+    const source = issue.valueMissing ? "This field is required."
+      : issue.typeMismatch && field.type === "email" ? "Enter a valid email address."
+      : issue.typeMismatch && field.type === "url" ? "Enter a valid link."
+      : issue.rangeUnderflow || issue.rangeOverflow ? "Enter a value within the allowed range."
+      : "Check the value in this field.";
+    field.setCustomValidity(translate(source));
+    nativeErrors.add(field);
+  }, true);
+  function clearNativeError(field) {
+    if (!nativeErrors.has(field)) return;
+    field.setCustomValidity("");
+    nativeErrors.delete(field);
+  }
+  document.addEventListener("input", event => clearNativeError(event.target));
+  document.addEventListener("change", event => clearNativeError(event.target));
+  document.addEventListener("roamly:languagechange", () => {
+    document.querySelectorAll("input,select,textarea").forEach(clearNativeError);
+  });
+
   let scheduled = false;
   observer = new MutationObserver(() => {
     if (!scheduled) {
@@ -401,7 +436,7 @@
   if (host) {
     const toggle = document.createElement("div");
     toggle.className = "rx-languages" + (host === document.body ? " rx-languages--floating" : "");
-    toggle.setAttribute("aria-label", "Language / اللغة");
+    toggle.setAttribute("aria-label", "Language");
     toggle.innerHTML =
       '<button type="button" data-language="en" lang="en">English</button><button type="button" data-language="ar" lang="ar">عربي</button>';
     host.append(toggle);
@@ -416,5 +451,24 @@
       document.dispatchEvent(new Event("roamly:languagechange"));
     });
   }
+  window.addEventListener("storage", (event) => {
+    if (event.key !== "roamlyLanguage" || !["ar", "en"].includes(event.newValue) || event.newValue === lang) return;
+    lang = event.newValue;
+    apply();
+    document.dispatchEvent(new Event("roamly:languagechange"));
+  });
   apply();
+})();
+
+(function loadConcierge() {
+    if (document.body?.classList.contains("auth-page") || document.querySelector('script[src*="/concierge.js"]')) return;
+    if (!document.querySelector('link[href$="/shared/css/components.css"]')) {
+        const styles = document.createElement("link");
+        styles.rel = "stylesheet";
+        styles.href = "/shared/css/components.css";
+        document.head.appendChild(styles);
+    }
+    const script = document.createElement("script");
+    script.src = "/shared/js/concierge.js?v=workspace-2";
+    document.head.appendChild(script);
 })();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Roamly.Web.Data.Entities;
@@ -49,7 +49,7 @@ public partial class Account
 
     public virtual ICollection<PaymentShare> PaymentShares { get; set; } = new List<PaymentShare>();
 
-    public virtual PlanPurchase? PlanPurchase { get; set; }
+    public virtual ICollection<PlanPurchase> PlanPurchases { get; set; } = new List<PlanPurchase>();
 
     public virtual Currency? PreferredCurrencyNavigation { get; set; }
 

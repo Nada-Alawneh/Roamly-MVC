@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Roamly.Web.Areas.Supplier.Controllers;
 
+[Authorize(Roles = "Supplier")]
 [Area("Supplier")]
 [Route("supplierDashboard")]
 public sealed class PagesController : Controller

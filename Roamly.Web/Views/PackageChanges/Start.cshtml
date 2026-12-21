@@ -1,0 +1,16 @@
+@model Roamly.Web.Controllers.PackageChangesController.PackagePreview
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Request a package change"; }
+<p><a href="/jordan/packages">Browse Jordan packages</a> · <a href="/package-changes">Package conversations</a></p>
+<section class="account-workspace__card">
+    <h1>Request a package change</h1>
+    <h2 data-user-content>@Model.Title</h2>
+    <p data-user-content>@Model.Agency</p>
+    <form method="post" action="/package-changes/start/@Model.Id" class="account-workspace__review hosting-form">
+        @Html.AntiForgeryToken()
+        <label>What would you like to change?
+            <textarea class="input" name="body" rows="4" maxlength="2000" required></textarea>
+        </label>
+        <p>Include the dates or arrangements you want changed and the number of travelers.</p>
+        <div><button class="btn btn--primary" type="submit">Send to agency</button></div>
+    </form>
+</section>

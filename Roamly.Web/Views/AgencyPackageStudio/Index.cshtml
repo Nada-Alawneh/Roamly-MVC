@@ -1,0 +1,58 @@
+@model Roamly.Web.Controllers.AgencyPackageStudioController.Studio
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Jordan package studio";
+}
+<section class="hosting-intro account-workspace__card">
+    <div><h1>Jordan package studio</h1><p>Outline the trip, build each day, and agree supplier prices before publishing.</p>
+        <a href="/jordan/packages">View published packages</a> · <a href="/package-changes">Package conversations</a> · <a href="/booking-alternatives">Booking alternatives</a>
+    </div>
+    <img src="/shared/assets/img/jordan/petra.jpg" alt="The Treasury at Petra">
+</section>
+@if (Model.Profile is null)
+{
+    <section class="account-workspace__card">
+        <h2>Agency profile</h2>
+        <form method="post" action="/agencyDashboard/package-studio/profile" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>Agency name <input class="input" name="name" maxlength="160" required></label>
+            <label>Tourism license number <input class="input" name="registrationNumber" maxlength="100" required></label>
+            <div><button class="btn btn--primary" type="submit">Save agency profile</button></div>
+        </form>
+    </section>
+}
+else
+{
+    <details class="account-workspace__card">
+        <summary>Create a package</summary>
+        <form method="post" action="/agencyDashboard/package-studio/new" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>Package name <input class="input" name="title" maxlength="160" required></label>
+            <label>Main destination
+                <select class="input" name="placeId" required>
+                    @foreach (var place in Model.Places) { <option value="@place.PlaceId">@place.EnglishName · @place.ArabicName</option> }
+                </select>
+            </label>
+            <label>Start date <input class="input" type="date" name="start" required></label>
+            <label>End date <input class="input" type="date" name="end" required></label>
+            <label>Maximum travelers <input class="input" name="capacity" type="number" min="1" max="100" required></label>
+            <label>Price per person (JOD) <input class="input" name="price" type="number" step=".001" min=".001" max="100000" required></label>
+            <label>Traveler origin <select class="input" name="audience"><option value="Local">From within Jordan</option><option value="Inbound">Arriving from abroad</option><option value="Both">Local and inbound</option></select></label>
+            <label>Pickup point <input class="input" name="pickup" maxlength="200" placeholder="Meeting point or arrival airport" required></label>
+            <label>Drop-off point <input class="input" name="dropoff" maxlength="200" required></label>
+            <label class="hosting-form__wide">Public description <textarea class="input" name="description" rows="3" maxlength="2000" required></textarea></label>
+            <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Create draft and build days</button></div>
+        </form>
+    </details>
+}
+<section class="hosting-requests">
+    <h2>Jordan packages</h2>
+    @if (Model.Packages.Count == 0) { <p class="account-workspace__card">No packages yet.</p> }
+    @foreach (var package in Model.Packages)
+    {
+        <article class="account-workspace__card">
+            <div class="account-workspace__request-title"><h3 data-user-content>@package.Title</h3><span class="account-workspace__status">@package.Status</span></div>
+            <a class="btn btn--soft" href="/agencyDashboard/package-studio/@package.PackageId">Open itinerary</a>
+        </article>
+    }
+</section>

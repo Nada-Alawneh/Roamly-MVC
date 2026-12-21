@@ -49,7 +49,11 @@ SQL Server المحلي يستخدم Windows Authentication. القاعدة ال
 
 This roadmap follows the approved five-account Roamly flow. Complete a task when its UI, server behavior, database changes, permissions, and applicable acceptance checks pass. The existing MVC solution, migrated views, and SQL Server schema are the starting point. Browser-based prototype behavior must be replaced and verified in the corresponding phase.
 
+[Phases 01–06 integration verification](docs/phase-01-to-06-verification.md)
+
 ### Phase 01 — Product Rules and Database Foundation
+
+[Phase 01 workflow inventory, permissions, and setup](docs/phase-01-foundation.md)
 
 | ID | Deliverable | Acceptance criteria |
 | --- | --- | --- |
@@ -106,6 +110,8 @@ This roadmap follows the approved five-account Roamly flow. Complete a task when
 
 ### Phase 07 — Chat, Notifications, and Administration
 
+[Inbox, permissions, and browser verification](docs/phase-07-inbox.md)
+
 | ID | Deliverable | Acceptance criteria |
 | --- | --- | --- |
 | COM-01 | Persistent Traveler–Supplier, Traveler–Agency, Agency–Supplier, Supplier–Host, and Admin–Applicant chat linked to the relevant record. | Authorized participants can send and read messages. History and unread state persist. |
@@ -113,6 +119,8 @@ This roadmap follows the approved five-account Roamly flow. Complete a task when
 | ADM-01 | Admin views for accounts, applications, catalog, requests, bookings, replacements, payments, and payouts. Include filters and history. | Admin can trace each case to the original request, decisions, and financial references. |
 
 ### Phase 08 — AI for All Five Accounts
+
+[Ollama integration and verification](docs/phase-08-ollama.md)
 
 | ID | Deliverable | Acceptance criteria |
 | --- | --- | --- |
@@ -122,6 +130,8 @@ This roadmap follows the approved five-account Roamly flow. Complete a task when
 | AI-04 | Host request summaries and draft replies, plus Admin application summaries and missing information. | AI sees only authorized data. Users review and send replies or make decisions themselves. |
 
 ### Phase 09 — Checkout, Subscriptions, Payouts, and Refunds
+
+[JoPACC sandbox and settlement verification](docs/phase-09-jopacc.md)
 
 | ID | Deliverable | Acceptance criteria |
 | --- | --- | --- |
@@ -133,6 +143,8 @@ This roadmap follows the approved five-account Roamly flow. Complete a task when
 
 ### Phase 10 — End-to-End Testing, Deployment, and Handover
 
+[Phase 10 verification and browser test setup](docs/phase-10-verification.md).
+
 | ID | Deliverable | Acceptance criteria |
 | --- | --- | --- |
 | QA-01 | End-to-end tests across all five roles using accounts created through the real UI or authorized Admin setup. | Guest resume, host approval, supplier and agency bookings, locked approvals, replacements, checkout, payouts, and refunds pass. |
@@ -140,4 +152,4 @@ This roadmap follows the approved five-account Roamly flow. Complete a task when
 | REL-01 | Deploy MVC, SQL Server, media storage, SMTP, AI, and payments. Verify HTTPS, secrets, backups, and logs. | Deployment is reproducible, recovery is verified, and the deployed system passes smoke tests. |
 | REL-02 | Provide setup and operations documentation and a walkthrough for the five roles. | The project owner can run each approved flow and locate the responsible area, service, and data records. |
 
-**Project completion:** All ten phases and their acceptance checks pass. If the agreed delivery uses a payment sandbox, verify one test charge and successful test distributions to the intended recipients. Live-money operation requires activated gateway accounts and provider approval for that environment.
+**Project completion:** All ten phases and their acceptance checks pass. For the local project delivery, verify one charge and the matching recipient distributions using the internal JoPACC simulation. Public deployment and live-money operation have separate environment acceptance checks.

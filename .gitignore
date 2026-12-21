@@ -10,3 +10,4 @@ appsettings.Local.json
 appsettings.*.Local.json
 .env
 .env.*
+Roamly.Web/App_Data/community/

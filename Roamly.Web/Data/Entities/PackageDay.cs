@@ -12,6 +12,12 @@ public partial class PackageDay
     public string Title { get; set; } = null!;
 
     public string Details { get; set; } = null!;
+    public int? DestinationId { get; set; }
+    public string? TransportDetails { get; set; }
+    public string? Meals { get; set; }
+    public string? HotelName { get; set; }
+    public string? HotelReference { get; set; }
+    public short? Rooms { get; set; }
 
     public virtual ICollection<CoordinationRequest> CoordinationRequests { get; set; } = new List<CoordinationRequest>();
 

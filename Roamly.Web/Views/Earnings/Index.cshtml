@@ -1,0 +1,11 @@
+@model IReadOnlyList<Roamly.Web.Controllers.EarningsController.Transfer>
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "My transfers"; }
+<h1>My transfers</h1>
+@if (Model.Count == 0) { <p class="account-workspace__card">No transfers yet.</p> }
+@foreach (var transfer in Model)
+{
+    <article class="account-workspace__card">
+        <h2 data-user-content>@transfer.Title</h2>
+        <p>@((transfer.Amount / (decimal)Math.Pow(10, transfer.Digits)).ToString($"F{transfer.Digits}")) @transfer.Currency · @transfer.Status</p>
+    </article>
+}

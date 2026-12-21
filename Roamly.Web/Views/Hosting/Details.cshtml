@@ -1,0 +1,51 @@
+@model Roamly.Web.Controllers.HostingController.Thread
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Hosting request";
+    var request = Model.Request;
+}
+<div class="account-workspace__actions"><a href="/hosting">Back to hosting requests</a></div>
+<h1>Hosting request</h1>
+@if (request.Status == "Accepted") { <p><a href="/agreements/hosting/@request.Id">Review and sign agreement</a></p> }
+@if (!Model.IsSupplier) { <p><a href="/assistant?recordId=@request.Id">Summarize request with AI</a></p> }
+<p><span>@(Model.IsSupplier ? "Local host" : "Supplier")</span> · <strong data-user-content>@(Model.IsSupplier ? request.Host : request.Supplier)</strong></p>
+<div id="hosting-updates" data-updates-url="/hosting/@request.Id/updates">
+    @await Html.PartialAsync("_ThreadUpdates", Model)
+</div>
+@if (!Model.IsSupplier && request.Status == "Pending")
+{
+    <section class="account-workspace__card" id="hosting-decision" aria-labelledby="hosting-decision-title">
+        <h2 id="hosting-decision-title">Your decision</h2>
+        <form class="account-workspace__review" method="post" action="/hosting/@request.Id/decision">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="termsVersion" value="@Convert.ToBase64String(request.Version)">
+            <p>Accepting confirms the agreed date, guests and fee.</p>
+            <label>Reason if declining <input class="input" name="reason" maxlength="500" /></label>
+            <div class="account-workspace__actions">
+                <button type="submit" class="btn btn--primary" name="decision" value="Accepted">Accept request</button>
+                <button type="submit" class="btn btn--soft" name="decision" value="Rejected">Decline request</button>
+            </div>
+        </form>
+    </section>
+}
+@if (Model.IsSupplier && request.Status == "Pending")
+{
+    <details class="account-workspace__card">
+        <summary>Update hosting terms</summary>
+        <form method="post" action="/hosting/@request.Id/terms" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required value="@TimeZoneInfo.ConvertTimeFromUtc(request.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-ddTHH:mm")"></label>
+            <label>Guests <input class="input" name="partySize" type="number" min="1" max="100" required value="@request.PartySize"></label>
+            <label>Hosting fee <input class="input" name="fee" type="number" min=".001" max="100000" step=".001" required value="@(request.FeeMinor / 1000m)"></label>
+            <div><button class="btn btn--primary" type="submit">Save hosting terms</button></div>
+        </form>
+    </details>
+}
+<form class="account-workspace__card account-workspace__review" method="post" action="/hosting/@request.Id/messages">
+    @Html.AntiForgeryToken()
+    <label>Your message <textarea class="input" name="body" rows="3" maxlength="2000" required></textarea></label>
+    <div><button class="btn btn--primary" type="submit">Send message</button></div>
+</form>
+@section Scripts {
+    <script src="/shared/js/hosting-thread.js" defer></script>
+}

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Roamly.Web.Areas.Traveler.Controllers;
@@ -18,17 +19,50 @@ public sealed class PagesController : Controller
     [HttpGet("booking-guide.html")]
     public IActionResult BookingGuide() => View();
 
-    [HttpGet("community.html")]
-    public IActionResult Community() => View();
-
     [HttpGet("Contact-Us.html")]
     public IActionResult ContactUs() => View();
 
+    [HttpPost("Contact-Us.html")]
+    [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("contact")]
+    public async Task<IActionResult> SendContact(string? email, string? message, bool urgent,
+        [FromServices] Roamly.Web.Services.Email.SmtpIdentityEmailSender sender,
+        [FromServices] IConfiguration settings, CancellationToken ct)
+    {
+        email = email?.Trim();
+        message = message?.Trim();
+        if (email is not { Length: > 0 and <= 254 } ||
+            !System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email ||
+            message is not { Length: >= 10 and <= 3000 })
+        {
+            TempData["ContactError"] = "Enter a valid email and a message between 10 and 3000 characters.";
+            return RedirectToAction(nameof(ContactUs));
+        }
+        var recipient = settings["Support:Email"] ?? settings["Smtp:FromAddress"];
+        if (!System.Net.Mail.MailAddress.TryCreate(recipient, out var support))
+        {
+            TempData["ContactError"] = "We couldn't send your message right now. Please try again or email us directly.";
+            return RedirectToAction(nameof(ContactUs));
+        }
+        try
+        {
+            await sender.SendAsync(support.Address, urgent ? "Urgent request · Roamly" : "New message · Roamly",
+                $"Reply to {address.Address}\n\n{message}", ct);
+            TempData["ContactSuccess"] = "Your message reached the Roamly team.";
+        }
+        catch (Exception error) when (error is System.Net.Mail.SmtpException or InvalidOperationException)
+        {
+            TempData["ContactError"] = "We couldn't send your message right now. Please try again or email us directly.";
+        }
+        return RedirectToAction(nameof(ContactUs));
+    }
+
+
     [HttpGet("deals.html")]
-    public IActionResult Deals() => View();
+    public IActionResult Deals() => LocalRedirect("/jordan/journey");
 
     [HttpGet("destinations.html")]
-    public IActionResult Destinations() => View();
+    public IActionResult Destinations() => LocalRedirect("/travelerDashboard/jordan-narrative.html" + Request.QueryString);
 
     [HttpGet("index.html")]
     public IActionResult Index() => View();
@@ -43,7 +77,15 @@ public sealed class PagesController : Controller
     public IActionResult PartnerOnboarding() => View();
 
     [HttpGet("payment.html")]
-    public IActionResult Payment() => View();
+    public IActionResult Payment(string? plan) => plan switch
+    {
+        "solo" => LocalRedirect("/traveler-plans/traveler-trip"),
+        "pro" => LocalRedirect("/traveler-plans/traveler-monthly"),
+        "family" => LocalRedirect("/traveler-plans/traveler-annual"),
+        "supplier-starter" or "supplier" or "supplier-annual" => LocalRedirect(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier"),
+        "agency-registration" or "agency-monthly" or "agency-annual" => LocalRedirect(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency"),
+        _ => View()
+    };
 
     [HttpGet("pricing.html")]
     public IActionResult Pricing() => View();

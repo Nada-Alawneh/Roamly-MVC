@@ -1,0 +1,27 @@
+@model Roamly.Web.Controllers.PackageChangesController.Reservation
+@{
+    Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Private package reservation";
+    var booking = Model.Booking;
+    var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
+    var price = booking.GrossMinor / (decimal)Math.Pow(10, digits);
+}
+<p><a href="/package-changes/@booking.CustomPackageOffer?.ConversationId">Back to conversation</a></p>
+<section class="account-workspace__card">
+    <h1>Private package reservation</h1>
+    <p><a href="/checkout/bookings/@booking.BookingId">Booking payment</a></p>
+    <p><a href="/booking-alternatives/@booking.BookingId">Review current booking arrangements</a></p>
+    <h2 data-user-content>@booking.OfferTitle</h2>
+    <p>@(booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status)</p>
+    <dl class="account-workspace__request-details">
+        <div><dt>Reservation reference</dt><dd style="overflow-wrap:anywhere">@booking.BookingId</dd></div>
+        <div><dt>Total</dt><dd>@price.ToString($"F{digits}") @booking.CurrencyCode</dd></div>
+        <div><dt>Travelers</dt><dd>@booking.PartySize</dd></div>
+        <div><dt>Dates</dt><dd>@Model.Terms.Start.ToString("yyyy-MM-dd") → @Model.Terms.End.ToString("yyyy-MM-dd")</dd></div>
+        <div><dt>Pickup point</dt><dd data-user-content>@Model.Terms.Pickup</dd></div>
+        <div><dt>Accommodation</dt><dd data-user-content>@Model.Terms.Hotel</dd></div>
+        <div><dt>Transport</dt><dd data-user-content>@Model.Terms.Transport</dd></div>
+    </dl>
+    <h3>Revised itinerary</h3>
+    <p data-user-content style="overflow-wrap:anywhere;white-space:pre-wrap">@Model.Terms.Itinerary</p>
+</section>
