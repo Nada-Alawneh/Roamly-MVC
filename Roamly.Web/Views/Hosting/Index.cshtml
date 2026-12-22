@@ -1,8 +1,11 @@
 @model Roamly.Web.Controllers.HostingController.Inbox
 @{
     Layout = "_Layout";
-    ViewData["Title"] = "Hosting requests";
+    ViewData["Title"] = Model.IsSupplier ? "Hosting requests" : "Local host dashboard";
+    var pendingCount = Model.Requests.Count(request => request.Status == "Pending");
 }
+@if (Model.IsSupplier)
+{
 <section class="hosting-intro account-workspace__card workspace-section-lead" aria-labelledby="hosting-title">
     <div>
         <p class="hosting-intro__name" data-user-content>@Model.Name</p>
@@ -18,17 +21,70 @@
     <img src="@(Model.IsSupplier ? "/shared/assets/img/jordan/salt.jpg" : "/shared/assets/img/experiences/salt-maqluba-illustration.png")"
          alt="@(Model.IsSupplier ? "Stone homes on the hills of As-Salt" : "Maqluba served at a Jordanian family table")">
 </section>
+}
+else
+{
+    <header class="workspace-page-heading">
+        <div><h1>Local host dashboard</h1><p data-user-content>@Model.Name</p></div>
+        <div class="account-workspace__actions">
+            <a class="btn btn--primary" href="#requests-title">Your requests</a>
+            <a class="btn btn--soft" href="#hosting-profile">Hosting profile and availability</a>
+            <a class="btn btn--soft" href="/earnings">Earnings and receipts</a>
+        </div>
+    </header>
+    <section class="account-workspace__card" aria-labelledby="host-next-title">
+        <h2 id="host-next-title">Requests awaiting your decision</h2>
+        @if (pendingCount == 0) { <p>No hosting requests need a decision right now.</p> }
+        else
+        {
+            <p><strong>@pendingCount</strong> <span>Pending hosting requests</span></p>
+            <p>Review the dish, timing, guests and your full fee. Use messages if you need clarification.</p>
+            <div class="account-workspace__actions"><a class="btn btn--primary" href="#requests-title">Review hosting requests</a></div>
+        }
+    </section>
+}
 
 @if (Model.IsSupplier)
 {
     <section class="account-workspace__card" id="new-request" aria-labelledby="new-request-title">
         <h2 id="new-request-title">Send a hosting request</h2>
+        <form action="/hosting#new-request" method="get" class="account-workspace__review hosting-form">
+            <label>Host area
+                <select class="input" name="area">
+                    <option value="">All areas</option>
+                    @foreach (var place in Model.Places)
+                    {
+                        <option value="@place.Id" selected="@((int?)ViewData["HostArea"] == place.Id)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
+                    }
+                </select>
+            </label>
+            <label>Find a dish <input class="input" type="search" name="dish" value="@ViewData["HostDish"]" maxlength="160"></label>
+            <div class="hosting-form__wide account-workspace__actions">
+                <button class="btn btn--soft" type="submit">Find hosts</button>
+                <a class="btn btn--soft" href="/hosting#new-request">Clear filters</a>
+            </div>
+        </form>
         @if (Model.Hosts.Count == 0)
         {
-            <p>No approved local hosts are available yet.</p>
+            <p>No local hosts match these filters. Try another dish or area.</p>
         }
         else
         {
+            <p>Check what the host cooks and when she usually hosts. Confirm the exact time and fee in your request.</p>
+            <div class="workspace-card-list">
+                @foreach (var host in Model.Hosts)
+                {
+                    <details class="account-workspace__card">
+                        <summary><strong data-user-content>@host.Name</strong>
+                            @if (host.Area is not null) { <span data-text-en="@host.Area" data-text-ar="@host.ArabicArea">@host.Area</span> }
+                        </summary>
+                        <dl class="account-workspace__request-details">
+                            <div><dt>Traditional dishes</dt><dd dir="auto" data-user-content>@(host.Dishes ?? "—")</dd></div>
+                            <div><dt>Availability notes</dt><dd dir="auto" data-user-content>@(host.Availability ?? "—")</dd></div>
+                        </dl>
+                    </details>
+                }
+            </div>
             <form class="account-workspace__review hosting-form" method="post" action="/hosting/new">
                 @Html.AntiForgeryToken()
                 <label>Local host
@@ -36,11 +92,12 @@
                         <option value="">Choose a host</option>
                         @foreach (var host in Model.Hosts)
                         {
-                            <option value="@host.Id" data-user-content>@host.Name@(host.Area is null ? "" : $" · {host.Area}")</option>
+                            <option value="@host.Id" data-option-en="@(host.Area is null ? host.Name : $"{host.Name} · {host.Area}")"
+                                    data-option-ar="@(host.ArabicArea is null ? host.Name : $"{host.Name} · {host.ArabicArea}")">@host.Name@(host.Area is null ? "" : $" · {host.Area}")</option>
                         }
                     </select>
                 </label>
-                <label>Traditional dish <input class="input" name="dish" placeholder="For example, maqluba" required maxlength="160"></label>
+                <label>Traditional dish <input class="input" name="dish" value="@ViewData["HostDish"]" dir="auto" required maxlength="160"></label>
                 <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required></label>
                 <label>Guests <input class="input" name="partySize" type="number" min="1" max="100" required></label>
                 <label>Hosting fee (JOD) <input class="input" name="fee" type="number" min=".001" max="100000" step=".001" required></label>
@@ -53,7 +110,7 @@
 }
 else
 {
-    <details class="account-workspace__card">
+    <details class="account-workspace__card" id="hosting-profile">
         <summary>Hosting profile and availability</summary>
         <form class="account-workspace__review hosting-form" method="post" action="/hosting/profile">
             @Html.AntiForgeryToken()
@@ -94,12 +151,21 @@ else
                 "When a supplier sends you a request, you’ll see the dish, date, number of guests and your fee here.")</p>
         </div>
     }
-    @foreach (var request in Model.Requests)
+    @await Html.PartialAsync("_WorkspaceSearch", "hosting-request-list")
+    <div id="hosting-request-list" class="workspace-card-list">
+    @foreach (var request in Model.Requests.OrderByDescending(request => request.Status == "Pending"))
     {
-        <article class="account-workspace__card">
+        <article class="account-workspace__card" data-search-record>
             @await Html.PartialAsync("_RequestSummary", request)
-            <p><span>@(Model.IsSupplier ? "Local host" : "Supplier")</span> · <strong data-user-content>@(Model.IsSupplier ? request.Host : request.Supplier)</strong></p>
-            <a class="btn btn--soft" href="/hosting/@request.Id">Open request and messages</a>
+            <p><span>@(Model.IsSupplier ? "Local host" : "Supplier")</span> · <strong data-user-content data-search-text>@(Model.IsSupplier ? request.Host : request.Supplier)</strong></p>
+            <div class="account-workspace__actions">
+                <a class="btn @(!Model.IsSupplier && request.Status == "Pending" ? "btn--primary" : "btn--soft")" href="/hosting/@request.Id">Open request and messages</a>
+                @if (!Model.IsSupplier)
+                {
+                    <a class="btn btn--soft" href="/assistant?recordId=@request.Id">Summarize request with AI</a>
+                }
+            </div>
         </article>
     }
+    </div>
 </section>

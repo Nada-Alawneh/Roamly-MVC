@@ -10,7 +10,7 @@ function initFloatingAIChat() {
 
   const theme = document.createElement("link");
   theme.rel = "stylesheet";
-  theme.href = "/shared/css/concierge-theme.css?v=travel-seal-1";
+  theme.href = "/shared/css/concierge-theme.css?v=travel-seal-2";
   document.head.appendChild(theme);
 
   var widget = document.createElement("div");
@@ -34,13 +34,8 @@ function initFloatingAIChat() {
       '<div class="roamly-ai-messages" id="roamlyAiMessages" aria-live="polite">' +
         '<p class="roamly-ai-bubble">Welcome to Roamly. Ask me about planning a trip, exploring destinations, or using the site.</p>' +
       '</div>' +
-      '<div class="roamly-ai-chips">' +
-        '<button type="button" class="roamly-ai-chip" data-prompt="How do I use my workspace" data-prompt-ar="كيف أستخدم لوحة حسابي">Workspace help</button>' +
-        '<button type="button" class="roamly-ai-chip" data-prompt="How can I change my itinerary?" data-prompt-ar="كيف أعدّل خطتي">Edit an itinerary</button>' +
-        '<button type="button" class="roamly-ai-chip" data-prompt="Where can I ask about cancellations?" data-prompt-ar="وين بقدر أسأل عن الإلغاء">Cancellation help</button>' +
-      '</div>' +
       '<form class="roamly-ai-form" id="roamlyAiForm">' +
-        '<input type="text" class="roamly-ai-input" id="roamlyAiInput" aria-label="Ask Roamly..." placeholder="Ask Roamly..." autocomplete="off" maxlength="700" required>' +
+        '<input type="text" class="roamly-ai-input" id="roamlyAiInput" dir="auto" aria-label="Ask Roamly..." placeholder="Ask Roamly..." autocomplete="off" maxlength="700" required>' +
         '<button type="submit" class="roamly-ai-send">Send</button>' +
       '</form>' +
     '</div>' +
@@ -57,7 +52,6 @@ function initFloatingAIChat() {
   var form = document.getElementById("roamlyAiForm");
   var input = document.getElementById("roamlyAiInput");
   var messages = document.getElementById("roamlyAiMessages");
-  var chips = widget.querySelectorAll(".roamly-ai-chip");
 
   var isDragging = false;
   var movedDuringDrag = false;
@@ -172,35 +166,33 @@ function initFloatingAIChat() {
     if (event.key === "Escape" && widget.classList.contains("is-open")) closeBtn.click();
   });
   var conciergeBusy = false;
-  const previousQuestions = { ar:"", en:"" };
-  const language = () => document.documentElement.lang === "ar" ? "ar" : "en";
-  const updateHistory = () => {
-    messages.querySelectorAll("[data-chat-language]").forEach(bubble => {
-      bubble.hidden = bubble.dataset.chatLanguage !== language();
-    });
-    messages.scrollTop = messages.scrollHeight;
-  };
-  document.addEventListener("roamly:languagechange", updateHistory);
+  let previousQuestion = "";
+  function questionLanguage(text) {
+    const arabic = (text.match(/\p{Script=Arabic}/gu) || []).filter(ch => /\p{Letter}/u.test(ch)).length;
+    const english = (text.match(/[a-z]/gi) || []).length;
+    if (arabic !== english) return arabic > english ? "ar" : "en";
+    return document.documentElement.lang === "ar" ? "ar" : "en";
+  }
   async function sendUserMessage(text) {
     if (!text || text.length > 700 || conciergeBusy) return;
     conciergeBusy = true;
-    const requestedLanguage = language();
+    const requestedLanguage = questionLanguage(text);
     const submitButton = form.querySelector("button[type=submit]");
     submitButton.disabled = true;
-    const translate = (value) => window.RoamlyI18n?.translate(value) || value;
     const userBubble = document.createElement("p");
     userBubble.className = "roamly-ai-bubble roamly-ai-bubble--me";
-    userBubble.dataset.chatLanguage = requestedLanguage;
     userBubble.dataset.userContent = "";
     userBubble.dir = "auto";
+    userBubble.lang = requestedLanguage;
     userBubble.textContent = text;
     messages.appendChild(userBubble);
 
     const botBubble = document.createElement("p");
     botBubble.className = "roamly-ai-bubble";
-    botBubble.dataset.chatLanguage = requestedLanguage;
     botBubble.dataset.userContent = "";
-    botBubble.textContent = translate("Preparing your suggestion…");
+    botBubble.dir = "auto";
+    botBubble.lang = requestedLanguage;
+    botBubble.textContent = requestedLanguage === "ar" ? "لحظة، عم بجهّز الرد…" : "Preparing your reply…";
     messages.appendChild(botBubble);
     messages.scrollTop = messages.scrollHeight;
     try {
@@ -215,7 +207,7 @@ function initFloatingAIChat() {
       }
       if (!session.ok) throw new Error("Assistant unavailable");
       const { token } = await session.json();
-      const data = new URLSearchParams({ question: text, previousQuestion: previousQuestions[requestedLanguage], language: requestedLanguage });
+      const data = new URLSearchParams({ question: text, previousQuestion, language: requestedLanguage });
       const reply = await fetch("/assistant/concierge", { method: "POST", body: data, headers: { RequestVerificationToken: token } });
       if (!reply.ok) {
         if (reply.status === 429) {
@@ -227,7 +219,7 @@ function initFloatingAIChat() {
       botBubble.dataset.userContent = "";
       botBubble.dir = "auto";
       botBubble.textContent = (await reply.json()).answer;
-      previousQuestions[requestedLanguage] = text;
+      previousQuestion = text;
     } catch (error) {
       botBubble.textContent = requestedLanguage === "ar" ? "مساعد روملي مش متاح هسا. بتقدر تكمّل يدويًا." : "The AI assistant is unavailable. You can continue manually.";
     } finally {
@@ -245,12 +237,6 @@ function initFloatingAIChat() {
     sendUserMessage(text);
   });
 
-  for (var c = 0; c < chips.length; c++) {
-    chips[c].addEventListener("click", function () {
-      const promptText = language() === "ar" ? this.dataset.promptAr : this.dataset.prompt;
-      sendUserMessage(promptText);
-    });
-  }
 }
 
 initFloatingAIChat();

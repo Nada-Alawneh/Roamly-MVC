@@ -31,7 +31,7 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
                 .OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.Id).FirstOrDefault()
             where admin ? latest != null && latest.Status != "Accepted" :
                 booking.Status == "Confirmed" || latest != null ||
-                (booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow)
+                (booking.ServiceId == null && booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow)
             orderby (latest != null ? latest.CreatedUtc : booking.CreatedUtc) descending
             select new Entry(booking.BookingId, booking.OfferTitle, booking.ServiceDate,
                 latest == null ? null : latest.Status, latest == null ? null : latest.CreatedUtc)).ToListAsync(ct);
@@ -99,7 +99,7 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
         if (decision is not ("Accepted" or "Declined")) return BadRequest();
         var now = DateTime.UtcNow;
         var owned = Visible(actor.Value).Where(booking => booking.BookingId == id &&
-            (booking.Status == "Confirmed" || (booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now)));
+            (booking.Status == "Confirmed" || (booking.ServiceId == null && booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now)));
         var updated = await db.BookingRevisions.Where(row => row.BookingId == id && row.Id == revisionId && row.Status == "Pending" &&
             owned.Any(booking => booking.BookingId == row.BookingId))
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, decision).SetProperty(row => row.DecidedUtc, now), ct);
@@ -126,7 +126,7 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
         booking.PartnerId == actor && (User.IsInRole("Supplier") || User.IsInRole("Agency"));
 
     private static bool Active(Booking booking, DateTime now) =>
-        booking.Status == "Confirmed" || (booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now);
+        booking.Status == "Confirmed" || (booking.ServiceId == null && booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now);
 
     private IActionResult Notice(Guid id, string message, bool success)
     {

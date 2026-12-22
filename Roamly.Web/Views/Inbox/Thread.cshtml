@@ -2,12 +2,13 @@
 @using Roamly.Web.Services.Hosting
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Conversation"; }
 <nav class="account-workspace__actions" aria-label="Conversation navigation">
-    <a href="/inbox">Inbox</a>
-    <a href="/inbox/@Model.Id">Refresh conversation</a>
-    @if (Model.Related != null) { <a href="@Model.Related">Related record</a> }
+    <a class="btn btn--soft" href="/inbox">Inbox</a>
+    <a class="btn btn--soft" href="#inbox-compose">Ask for clarification</a>
+    @if (Model.Related != null) { <a class="btn btn--soft" href="@Model.Related">Related record</a> }
 </nav>
-<h1>@(Model.Kind switch { "ServiceInquiry" => "Service inquiry", "PackageInquiry" => "Package inquiry",
-    "Coordination" => "Supplier activity request", "HostRequest" => "Hosting request", _ => "Account application" })</h1>
+<h1 dir="auto" data-user-content>@Model.Name</h1>
+<p>@Model.OtherRole · @(Model.Kind switch { "ServiceInquiry" => "Service inquiry", "PackageInquiry" => "Package inquiry",
+    "Coordination" => "Supplier activity request", "HostRequest" => "Hosting request", _ => "Account application" })</p>
 <section class="account-workspace__card" aria-labelledby="messages-title">
     <h2 id="messages-title">Messages</h2>
     @if (Model.Messages.Count == 0) { <p>No messages yet.</p> }
@@ -17,13 +18,13 @@
             <li class="@(message.Mine ? "inbox-message inbox-message--mine" : "inbox-message")">
                 <strong data-user-content>@message.Name</strong>
                 <time datetime="@message.SentUtc.ToString("O")">@TimeZoneInfo.ConvertTimeFromUtc(message.SentUtc, HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time>
-                <p data-user-content>@message.Body</p>
+                <p dir="auto" data-user-content>@message.Body</p>
             </li>
         }
     </ol>
     <form method="post" action="/inbox/@Model.Id/messages" class="account-workspace__review hosting-form">
         @Html.AntiForgeryToken()
-        <label>Your message <textarea class="input" name="body" rows="3" required maxlength="2000"></textarea></label>
+        <label>Your message <textarea class="input" id="inbox-compose" name="body" rows="3" dir="auto" required maxlength="2000"></textarea></label>
         <div><button class="btn btn--primary" type="submit">Send message</button></div>
     </form>
 </section>

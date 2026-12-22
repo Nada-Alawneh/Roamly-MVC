@@ -8,12 +8,11 @@ public sealed class HostingService(RoamlyDbContext db)
 {
     public static TimeZoneInfo JordanTime { get; } = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
 
-    public sealed record HostOption(Guid Id, string Name, string? Area = null);
+    public sealed record HostOption(Guid Id, string Name, int? PlaceId, string? Area, string? ArabicArea, string? Dishes, string? Availability);
     public sealed record PlaceOption(int Id, string EnglishName, string ArabicName);
     public sealed record RequestCard(Guid Id, string Dish, string Supplier, string Host, DateTime StartsUtc,
         short PartySize, long FeeMinor, string Currency, byte MinorUnitDigits, string Status, string? Notes,
         string? DecisionReason, string? PrivateMeetingDetails, Guid? ServiceId, byte[] Version);
-    public sealed record ChatMessage(string Sender, string Body, bool IsMine);
 
     public async Task<List<HostOption>> AvailableHostsAsync(CancellationToken ct) =>
         await (from account in ApprovedHosts()
@@ -22,7 +21,9 @@ public sealed class HostingService(RoamlyDbContext db)
                join place in db.Places.AsNoTracking() on profile.PlaceId equals place.PlaceId into places
                from place in places.DefaultIfEmpty()
                orderby account.DisplayName
-               select new HostOption(account.AccountId, account.DisplayName, place == null ? null : place.EnglishName))
+            select new HostOption(account.AccountId, account.DisplayName, profile == null ? null : profile.PlaceId,
+                place == null ? null : place.EnglishName, place == null ? null : place.ArabicName,
+                profile == null ? null : profile.TraditionalDishes, profile == null ? null : profile.ProfileNotes))
             .ToListAsync(ct);
 
     private IQueryable<Account> ApprovedHosts() => db.Accounts.AsNoTracking().Where(account =>
@@ -108,24 +109,26 @@ public sealed class HostingService(RoamlyDbContext db)
             db.HostingRequests.Any(request => request.Id == requestId &&
                 (request.SupplierId == actorId || request.HostId == actorId)));
 
-    public async Task<List<ChatMessage>> ReadChatAsync(Guid actorId, Guid requestId, CancellationToken ct)
+    public async Task<List<ConversationAccess.ChatLine>> ReadChatAsync(Guid actorId, string role, Guid requestId, CancellationToken ct)
     {
-        var ids = Membership(actorId, requestId).Select(row => row.ConversationId);
-        var messages = await db.Messages.AsNoTracking().Where(message => ids.Contains(message.ConversationId))
-            .OrderByDescending(message => message.MessageId).Take(100)
-            .Select(message => new ChatMessage(message.ConversationParticipant.Account.DisplayName, message.Body,
-                message.SenderId == actorId)).ToListAsync(ct);
-        messages.Reverse();
-        return messages;
+        var id = await ChatIdAsync(actorId, role, requestId, ct);
+        return id is Guid threadId ? await ConversationAccess.ReadAsync(db, actorId, threadId, ct) : [];
     }
 
-    public async Task<bool> SendMessageAsync(Guid actorId, Guid requestId, string body, CancellationToken ct)
+    public async Task<bool> SendMessageAsync(Guid actorId, string role, Guid requestId, string body, CancellationToken ct)
     {
-        var id = await Membership(actorId, requestId).Select(row => (Guid?)row.ConversationId).SingleOrDefaultAsync(ct);
+        var id = await ChatIdAsync(actorId, role, requestId, ct);
         if (id is null) return false;
         db.Messages.Add(new Message { ConversationId = id.Value, SenderId = actorId, Body = body });
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    private Task<Guid?> ChatIdAsync(Guid actorId, string role, Guid requestId, CancellationToken ct)
+    {
+        var allowed = ConversationAccess.For(db, actorId, role);
+        return Membership(actorId, requestId).Where(row => allowed.Any(member => member.ConversationId == row.ConversationId))
+            .Select(row => (Guid?)row.ConversationId).SingleOrDefaultAsync(ct);
     }
 
     public async Task<bool> DecideAsync(Guid hostId, Guid requestId, string decision, string? reason, byte[] version, CancellationToken ct) =>

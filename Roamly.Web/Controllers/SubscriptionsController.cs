@@ -19,7 +19,8 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
 {
     public sealed record Option(string Code, string Name, byte Months, long Price, string Currency, byte Digits);
     public sealed record Page(List<Option> Plans, bool Registered, long RegistrationFee, string? RegistrationCurrency,
-        byte RegistrationDigits, DateTime? ActiveUntil, DateTime? ScheduledUntil, bool Simulation, Guid Intent, bool FirstLogin);
+        byte RegistrationDigits, DateTime? ActiveUntil, DateTime? ScheduledUntil, bool Simulation, Guid Intent, bool FirstLogin,
+        DateTime? ManualAccessUntilUtc);
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -39,7 +40,9 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             await purchases.Where(row => row.ChargeKind == "Subscription" && row.StartsUtc <= now && row.EndsUtc > now)
                 .MaxAsync(row => row.EndsUtc, ct),
             await purchases.Where(row => row.ChargeKind == "Subscription" && row.EndsUtc > now).MaxAsync(row => row.EndsUtc, ct),
-            mode.IsSimulation(HttpContext), Guid.NewGuid(), !(await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded));
+            mode.IsSimulation(HttpContext), Guid.NewGuid(), !(await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded,
+            await db.PartnerProfiles.Where(profile => profile.AccountId == owner.AccountId)
+                .Select(profile => profile.ManualAccessUntilUtc).SingleOrDefaultAsync(ct)));
     }
 
     [HttpPost("")]

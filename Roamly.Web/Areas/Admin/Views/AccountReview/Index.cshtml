@@ -1,17 +1,87 @@
 @model IReadOnlyList<Roamly.Web.Areas.Admin.Controllers.AccountReviewController.Entry>
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Accounts and approvals"; }
 <header class="workspace-page-heading">
-    <h1>Accounts and approvals</h1>
-    <nav class="account-workspace__actions" aria-label="Admin navigation">
-        <a href="/adminDashboard/cases">Case overview</a>
-    </nav>
+    <div><h1>Accounts and approvals</h1><p>Review partner applications and track decisions.</p></div>
+    <div class="account-workspace__actions">
+        <a class="btn btn--soft" href="/adminDashboard/cases">Case overview</a>
+    </div>
 </header>
+@if (ViewData["PendingByRole"] is IReadOnlyDictionary<string, int> pending)
+{
+    <section class="account-workspace__card" aria-labelledby="admin-pending-title">
+        <h2 id="admin-pending-title">Applications awaiting review</h2>
+        <div class="account-workspace__actions">
+            @foreach (var (role, label) in new[] { ("Host", "Local hosts"), ("Supplier", "Suppliers"), ("Agency", "Travel agencies") })
+            {
+                <a class="btn btn--soft" href="/adminDashboard/account-reviews?role=@role&status=Pending#admin-account-results">
+                    <span>@label</span> <strong>@pending.GetValueOrDefault(role)</strong>
+                </a>
+            }
+        </div>
+    </section>
+}
+<form class="account-workspace__card account-workspace__review workspace-filter" method="get" action="/adminDashboard/account-reviews" aria-label="Filter accounts">
+    <label>Search accounts
+        <input class="input" type="search" name="query" maxlength="120" value="@ViewData["ReviewQuery"]" placeholder="Name, email or company">
+    </label>
+    <label>Role
+        <select class="input" name="role">
+            <option value="">All accounts</option>
+            @foreach (var (role, label) in new[] { ("Supplier", "Supplier"), ("Agency", "Travel agency"), ("Host", "Local host"), ("Traveler", "Traveler"), ("Admin", "Admin") })
+            {
+                <option value="@role" selected="@(ViewData["ReviewRole"]?.ToString() == role)">@label</option>
+            }
+        </select>
+    </label>
+    <label>Status
+        <select class="input" name="status">
+            <option value="">All statuses</option>
+            @foreach (var status in new[] { "Pending", "Approved", "Rejected", "Active" })
+            {
+                <option value="@status" selected="@(ViewData["ReviewStatus"]?.ToString() == status)">@status</option>
+            }
+        </select>
+    </label>
+    <div class="account-workspace__actions">
+        <button class="btn btn--primary" type="submit">Apply filters</button>
+        <a class="btn btn--soft" href="/adminDashboard/account-reviews">Clear filters</a>
+    </div>
+</form>
+<section class="workspace-card-list" aria-labelledby="admin-account-results">
+<h2 id="admin-account-results">Account results</h2>
+@if (Model.Count == 0)
+{
+    <p class="account-workspace__card">No accounts match this filter.</p>
+}
 @foreach (var row in Model)
 {
-    <article class="account-workspace__card workspace-record">
+    <article class="account-workspace__card workspace-record admin-review-record">
         <h2 data-user-content>@row.Name</h2>
         <p><span data-user-content>@row.Email</span> · <span>@row.Role</span> · <span>@row.Status</span></p>
         @if (row.Business is not null) { <p data-user-content>@row.Business · @row.Registration</p> }
+        @if (row.Status == "Approved" && row.Role is ("Supplier" or "Agency") && row.ReviewId is Guid partnerReview)
+        {
+            <form method="post" action="/adminDashboard/account-reviews/partner-access" class="account-workspace__review workspace-filter">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="reviewId" value="@partnerReview">
+                @if (row.ManualAccessUntilUtc is DateTime until)
+                {
+                    <p><strong>Manual access until</strong> <time datetime="@until.ToString("O")">@until.ToString("yyyy-MM-dd")</time></p>
+                }
+                <label>Access period
+                    <select class="input" name="months" required>
+                        <option value="">Choose a period</option>
+                        <option value="1">One month</option>
+                        <option value="12">One year</option>
+                    </select>
+                </label>
+                <div><button class="btn btn--soft" type="submit">Grant access without payment</button></div>
+            </form>
+        }
+        @if (!string.IsNullOrWhiteSpace(row.Reason))
+        {
+            <p><strong>@(row.Status == "Pending" ? "Latest clarification" : "Decision note")</strong> <span data-user-content>@row.Reason</span></p>
+        }
         @if (row.Details is not null) { <p data-user-content>@row.Details</p> }
         @if (row.ReviewId is Guid applicationId)
         {
@@ -22,7 +92,7 @@
                 <button class="btn" type="submit">Application messages</button>
             </form>
         }
-        @if (row.ReviewId is not null && row.Status == "Pending")
+        @if (row.ReviewId is not null && row.Status == "Pending" && row.Role is ("Supplier" or "Agency" or "Host"))
         {
             <form class="account-workspace__review" method="post" action="/adminDashboard/account-reviews/decision">
                 @Html.AntiForgeryToken()
@@ -37,3 +107,4 @@
         }
     </article>
 }
+</section>

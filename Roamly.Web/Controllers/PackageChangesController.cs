@@ -7,6 +7,7 @@ using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Catalog;
 using Roamly.Web.Services.Hosting;
+using Roamly.Web.Services.Payments;
 
 namespace Roamly.Web.Controllers;
 
@@ -15,12 +16,12 @@ namespace Roamly.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("package-changes")]
 public sealed class PackageChangesController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
-    PackageChangeService changes) : Controller
+    PackageChangeService changes, PaymentEnvironment payments) : Controller
 {
     public sealed record PackagePreview(Guid Id, string Title, string Agency, DateOnly? Start, DateOnly? End, short? Capacity, string? Audience);
     public sealed record ThreadEntry(Guid Id, string Package, string OtherParty);
     public sealed record ThreadPage(Guid Id, bool Agency, PackagePreview Package,
-        List<HostingService.ChatMessage> Messages, List<PackageChangeService.OfferCard> Offers);
+        List<ConversationAccess.ChatLine> Messages, List<PackageChangeService.OfferCard> Offers);
     public sealed record Proposal(short PartySize, string? Origin, string? Total, int ValidHours,
         DateOnly Start, DateOnly End, string? Pickup, string? Hotel, string? Transport, string? Itinerary);
     public sealed record Reservation(Booking Booking, PackageChangeService.Terms Terms);
@@ -71,15 +72,13 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
         var agency = actor.RoleCode == "Agency";
-        var package = await changes.Threads(actor.AccountId, agency).Where(thread => thread.ConversationId == id)
+        var allowed = ConversationAccess.For(db, actor.AccountId, actor.RoleCode);
+        var package = await changes.Threads(actor.AccountId, agency)
+            .Where(thread => thread.ConversationId == id && allowed.Any(member => member.ConversationId == thread.ConversationId))
             .Select(thread => new PackagePreview(thread.Package!.PackageId, thread.Package.Title, thread.Package.Agency.BusinessName,
                 thread.Package.StartDate, thread.Package.EndDate, thread.Package.Capacity, thread.Package.Audience)).SingleOrDefaultAsync(ct);
         if (package is null) return NotFound();
-        var messages = await db.Messages.AsNoTracking().Where(row => row.ConversationId == id)
-            .OrderByDescending(row => row.MessageId).Take(100)
-            .Select(row => new HostingService.ChatMessage(row.ConversationParticipant.Account.DisplayName, row.Body,
-                row.SenderId == actor.AccountId)).ToListAsync(ct);
-        messages.Reverse();
+        var messages = await ConversationAccess.ReadAsync(db, actor.AccountId, id, ct);
         return View(new ThreadPage(id, agency, package, messages, await changes.OffersAsync(id, ct)));
     }
 
@@ -89,6 +88,8 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
         if (!await changes.Threads(actor.AccountId, actor.RoleCode == "Agency").AnyAsync(row => row.ConversationId == id, ct))
+            return NotFound();
+        if (!await ConversationAccess.For(db, actor.AccountId, actor.RoleCode).AnyAsync(row => row.ConversationId == id, ct))
             return NotFound();
         if (Valid(body,2000))
         {
@@ -139,7 +140,11 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
         Guid? bookingId;
-        try { bookingId = await changes.BookAsync(actor.AccountId, id, offerId, ct); }
+        try
+        {
+            bookingId = await changes.BookAsync(actor.AccountId, id, offerId,
+                payments.IsSimulation(HttpContext) || payments.IsJoPaccSandbox(HttpContext), ct);
+        }
         catch (Microsoft.Data.SqlClient.SqlException error) when (error.Number is 51070 or 1205)
         {
             return Notice(id, "The package is busy. Try the reservation again.", false);

@@ -95,7 +95,14 @@ html:not([lang="ar"]) .guide-ar, html[lang="ar"] .guide-en { display: none; }
 }
 
 .journey-paths > section { display: flex; flex-direction: column; align-items: start; gap: 10px; }
-.journey-paths > section .btn { margin-block-start: auto; min-block-size: 44px; }
+.account-workspace__content .journey-paths > section > a.btn {
+    align-self: stretch;
+    justify-content: center;
+    margin-block-start: auto;
+    min-block-size: 48px;
+    padding: 0.75rem 1rem;
+    text-align: center;
+}
 .catalog-actions { margin-block: 14px; }
 
 .account-workspace--private { display:flex; flex-direction:column; }
@@ -255,3 +262,129 @@ html:not([lang="ar"]) .guide-ar, html[lang="ar"] .guide-en { display: none; }
     font-weight:650;
 }
 .workspace-section-lead .account-workspace__actions > a:hover { background:#f5dfb4; }
+.account-workspace__content [hidden] { display: none !important; }
+
+.account-workspace__content :is(.account-workspace__card, .workspace-card-list) {
+    min-inline-size: 0;
+}
+
+.account-workspace__content :is(.workspace-card-list, .workspace-search) {
+    display: grid;
+    gap: .75rem;
+}
+
+.workspace-search {
+    padding: .85rem 1rem;
+    background: #fff9ed;
+    border: 1px solid #decba7;
+    border-radius: .8rem;
+}
+
+.workspace-search label {
+    display: grid;
+    gap: .35rem;
+    max-inline-size: 30rem;
+    font-weight: 650;
+}
+
+.workspace-search p {
+    margin: 0;
+    color: #594721;
+}
+
+.account-workspace__content :is(.btn, .workspace-filter .input, .workspace-search .input) {
+    min-block-size: 44px;
+}
+
+.account-workspace__content .btn {
+    max-inline-size: 100%;
+    white-space: normal;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.account-workspace__content .reservation-actions .btn {
+    min-block-size: 48px;
+    padding: .75rem 1.15rem;
+}
+
+.traveler-account-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+    margin-block: 0 1.25rem;
+}
+
+.traveler-account-nav .btn,
+.traveler-account-card .btn {
+    min-block-size: 48px;
+    padding: .7rem 1.1rem;
+}
+
+.traveler-account-nav [aria-current="page"] {
+    color: #ffe2a2;
+    background: #101b30;
+    border-color: #101b30;
+}
+
+.traveler-account-card,
+.workspace-card-stack {
+    display: grid;
+    gap: 1rem;
+}
+
+.traveler-account-card :is(h3, p) { margin: 0; }
+.traveler-account-card[id] { scroll-margin-block-start: 7rem; }
+.saved-trip-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.supplier-overview-grid, .supplier-assistant-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    align-items: start;
+    gap: 1rem;
+}
+.supplier-metric { font-size: 1.85rem; font-weight: 750; }
+.supplier-assistant-messages {
+    min-block-size: 11rem;
+    max-block-size: min(45vh, 28rem);
+    overflow-y: auto;
+}
+.workspace-conversation-preview {
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.inbox-message p { overflow-wrap: anywhere; }
+.supplier-assistant-grid .btn, .workspace-conversation .btn { min-block-size: 48px; padding: .7rem 1rem; }
+
+.account-workspace__content :is(.account-workspace__card, .workspace-section-lead) p {
+    line-height: 1.65;
+}
+
+.account-workspace__card > details + details {
+    margin-block-start: .65rem;
+}
+
+.catalog-package__media {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .75rem;
+    margin-block: .85rem;
+}
+
+.catalog-package__media:empty { display: none; }
+
+.catalog-package__media :is(img, video) {
+    display: block;
+    inline-size: 100%;
+    max-block-size: 21rem;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: .75rem;
+}
+
+.catalog-package__media video {
+    object-fit: contain;
+    background: #101a2d;
+}

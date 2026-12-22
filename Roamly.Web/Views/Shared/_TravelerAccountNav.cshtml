@@ -1,0 +1,12 @@
+@model string
+<nav class="traveler-account-nav" aria-label="Traveler account">
+    @foreach (var (key, label, href) in new[] {
+        ("trips", "My Trips", "/jordan/my-trips"),
+        ("billing", "Billing and receipts", "/billing"),
+        ("inbox", "Inbox", "/inbox"),
+        ("notifications", "Notifications", "/inbox/notifications"),
+        ("settings", "Account Settings", "/account/preferences") })
+    {
+        <a class="btn btn--soft" href="@href" aria-current="@(Model == key ? "page" : null)">@label</a>
+    }
+</nav>

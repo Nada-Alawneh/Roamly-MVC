@@ -17,19 +17,26 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
 {
     public sealed record Inbox(bool IsSupplier, string Name, IReadOnlyList<HostingService.HostOption> Hosts,
         IReadOnlyList<HostingService.RequestCard> Requests, LocalHostProfile? Profile, IReadOnlyList<HostingService.PlaceOption> Places);
-    public sealed record Thread(bool IsSupplier, HostingService.RequestCard Request, IReadOnlyList<HostingService.ChatMessage> Messages);
+    public sealed record Thread(bool IsSupplier, HostingService.RequestCard Request, IReadOnlyList<ConversationAccess.ChatLine> Messages);
     public sealed record RequestInput(Guid HostId, string? Dish, string? StartsLocal, short PartySize, string? Fee,
         string? Notes, string? PrivateMeetingDetails);
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(int? area, string? dish, CancellationToken ct)
     {
         var actor = await FindActorAsync(ct);
         if (actor is null) return Forbid();
         var supplier = actor.RoleCode == "Supplier";
-        return View(new Inbox(supplier, actor.DisplayName, supplier ? await hosting.AvailableHostsAsync(ct) : [],
+        var searchDish = dish?.Trim();
+        var hosts = supplier ? await hosting.AvailableHostsAsync(ct) : [];
+        ViewData["HostArea"] = area;
+        ViewData["HostDish"] = searchDish;
+        return View(new Inbox(supplier, actor.DisplayName, hosts
+                .Where(host => area is null || host.PlaceId == area)
+                .Where(host => string.IsNullOrWhiteSpace(searchDish) || host.Dishes?.Contains(searchDish, StringComparison.OrdinalIgnoreCase) == true)
+                .ToList(),
             await hosting.ListAsync(actor.AccountId, ct), supplier ? null : await hosting.ProfileAsync(actor.AccountId, ct),
-            supplier ? [] : await hosting.PlacesAsync(ct)));
+            await hosting.PlacesAsync(ct)));
     }
 
     [HttpPost("profile")]
@@ -86,7 +93,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         if (actor is null) return Forbid();
         var request = await hosting.FindAsync(actor.AccountId, id, ct);
         if (request is null) return NotFound();
-        var thread = new Thread(actor.RoleCode == "Supplier", request, await hosting.ReadChatAsync(actor.AccountId, id, ct));
+        var thread = new Thread(actor.RoleCode == "Supplier", request, await hosting.ReadChatAsync(actor.AccountId, actor.RoleCode, id, ct));
         return partial ? PartialView("_ThreadUpdates", thread) : View("Details", thread);
     }
 
@@ -98,7 +105,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         body = body?.Trim();
         if (body is not { Length: > 0 and <= 2000 })
             TempData["HostingError"] = "Enter a message of up to 2,000 characters.";
-        else if (!await hosting.SendMessageAsync(actor.AccountId, id, body, ct)) return NotFound();
+        else if (!await hosting.SendMessageAsync(actor.AccountId, actor.RoleCode, id, body, ct)) return NotFound();
         return RedirectToAction(nameof(Details), new { id });
     }
 

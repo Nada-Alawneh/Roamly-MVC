@@ -1,69 +1,135 @@
 @model Roamly.Web.Controllers.TravelerJourneyController.PlanPage
-@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Plan your Jordan trip"; var draft = Model.Draft; }
-<p><a href="/jordan/journey">Explore Jordan your way</a></p>
-<section class="account-workspace__card">
-<h1>Plan your Jordan trip</h1>
-<form method="post" action="/jordan/plan" class="account-workspace__review hosting-form">
-    @Html.AntiForgeryToken()
-    <input type="hidden" name="language" value="en" data-ai-language>
-    <label>Arrival
-        <select class="input" name="origin"><option value="Local" selected="@(draft?.Origin != "Inbound")">From within Jordan</option><option value="Inbound" selected="@(draft?.Origin == "Inbound")">Arriving from abroad</option></select>
-    </label>
-    <label>Starting point or Jordanian arrival airport <input class="input" name="arrival" value="@draft?.Arrival" maxlength="200" required></label>
-    <label>Destination <select class="input" name="placeId" required>
-        <option value="">Choose a destination</option>
-        @foreach (var place in Model.Places) { <option value="@place.PlaceId" selected="@(draft?.PlaceId == place.PlaceId)">@place.EnglishName</option> }
-    </select></label>
-    <label>Start date <input class="input" type="date" name="start" value="@draft?.Start.ToString("yyyy-MM-dd")" required></label>
-    <label>End date <input class="input" type="date" name="end" value="@draft?.End.ToString("yyyy-MM-dd")" required></label>
-    <label>Travelers <input class="input" type="number" name="travelers" value="@(draft?.Travelers ?? 1)" min="1" max="100" required></label>
-    <label>Budget in JOD (optional) <input class="input" type="number" name="budget" value="@draft?.Budget" step="0.001" min="0" max="100000"></label>
-    <label>Travel pace <select class="input" name="style">
-        @foreach (var pace in new[] { "Balanced", "Relaxed", "Active" }) { <option selected="@(draft?.Style == pace)">@pace</option> }
-    </select></label>
-    <fieldset><legend>Interests</legend>
-        @foreach (var category in Model.Categories) { <label><input type="checkbox" name="interests" value="@category.CategoryId" checked="@(draft?.Interests?.Contains(category.CategoryId) == true)"> @category.EnglishName</label> }
-    </fieldset>
-    <div class="account-workspace__actions">
-        <button class="btn btn--primary" formaction="/jordan/plan/generate" data-ai-submit>Generate with AI</button>
-        <button class="btn" name="intent" value="preview">Preview itinerary</button>
-    </div>
-    <p data-ai-progress role="status" hidden>Preparing your suggestion…</p>
-    @if (draft?.Days is { } days)
-    {
-        <h2>Your day-by-day itinerary</h2>
-        @for (var i = 0; i < days.Length; i++)
+@using Roamly.Web.Controllers
+@{
+    Layout = "~/Views/Shared/_TravelerLayout.cshtml";
+    ViewData["Title"] = "Plan your Jordan trip";
+    var draft = Model.Draft;
+    var inbound = draft?.Origin == "Inbound";
+    var selectedAirport = inbound ? TravelerJourneyController.FindArrivalAirport(draft?.Arrival) : null;
+    var startingPlace = inbound ? null : Model.Places.FirstOrDefault(place =>
+        place.EnglishName == draft?.Arrival || place.ArabicName == draft?.Arrival);
+    var days = draft?.Days;
+}
+@section Styles {
+    <link rel="stylesheet" href="/travelerDashboard/css/traveler-plan.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true">
+}
+<div class="traveler-plan">
+    <header class="workspace-page-heading traveler-plan__heading">
+        <div>
+            <h1>Plan your Jordan trip</h1>
+            <p>Choose where to start, then build an itinerary you can edit and save.</p>
+        </div>
+        <a href="/jordan/journey">Explore Jordan your way</a>
+    </header>
+    <form method="post" action="/jordan/plan" class="traveler-plan__form" data-traveler-plan data-result-language="@(days is { Length: > 0 } ? draft?.Language ?? "en" : null)">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="language" value="en" data-ai-language>
+        <section class="account-workspace__card traveler-plan__section" aria-labelledby="plan-arrival-title">
+            <h2 id="plan-arrival-title">Arrival and destination</h2>
+            <div class="traveler-plan__fields">
+                <label>Where are you starting?
+                    <select class="input" name="origin" data-plan-origin>
+                        <option value="Local" selected="@(!inbound)">From within Jordan</option>
+                        <option value="Inbound" selected="@inbound">Arriving from abroad</option>
+                    </select>
+                </label>
+                <label data-plan-local hidden="@inbound">Starting point in Jordan
+                    <select class="input" name="arrival" required="@(!inbound)" disabled="@inbound">
+                        <option value="">Choose a starting point</option>
+                        @if (!inbound && startingPlace is null && !string.IsNullOrWhiteSpace(draft?.Arrival))
+                        {
+                            <option value="@draft.Arrival" selected data-user-content>@draft.Arrival</option>
+                        }
+                        @foreach (var place in Model.Places)
+                        {
+                            <option value="@place.EnglishName" selected="@(startingPlace?.PlaceId == place.PlaceId)"
+                                    data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
+                        }
+                    </select>
+                </label>
+                <label data-plan-inbound hidden="@(!inbound)">Arrival airport in Jordan
+                    <select class="input" name="arrival" required="@inbound" disabled="@(!inbound)">
+                        <option value="">Choose your arrival airport</option>
+                        @foreach (var airport in TravelerJourneyController.ArrivalAirports)
+                        {
+                            <option value="@airport.Code" selected="@(selectedAirport?.Code == airport.Code)"
+                                    data-option-en="@airport.EnglishName (@airport.Code)" data-option-ar="@airport.ArabicName (@airport.Code)">@airport.EnglishName (@airport.Code)</option>
+                        }
+                    </select>
+                </label>
+                <label>Destination
+                    <select class="input" name="placeId" required>
+                        <option value="">Choose a destination</option>
+                        @foreach (var place in Model.Places)
+                        {
+                            <option value="@place.PlaceId" selected="@(draft?.PlaceId == place.PlaceId)"
+                                    data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
+                        }
+                    </select>
+                </label>
+            </div>
+        </section>
+        <section class="account-workspace__card traveler-plan__section" aria-labelledby="plan-details-title">
+            <h2 id="plan-details-title">Dates and travelers</h2>
+            <div class="traveler-plan__fields">
+                <label>Start date <input class="input" type="date" name="start" value="@draft?.Start.ToString("yyyy-MM-dd")" required></label>
+                <label>End date <input class="input" type="date" name="end" value="@draft?.End.ToString("yyyy-MM-dd")" required></label>
+                <label>Travelers <input class="input" type="number" name="travelers" value="@(draft?.Travelers ?? 1)" min="1" max="100" required></label>
+                <label>Budget in JOD (optional) <input class="input" type="number" name="budget" value="@draft?.Budget" step="0.001" min="0" max="100000"></label>
+            </div>
+        </section>
+        <section class="account-workspace__card traveler-plan__section" aria-labelledby="plan-preferences-title">
+            <h2 id="plan-preferences-title">Make it your trip</h2>
+            <div class="traveler-plan__preferences">
+                <label>Travel pace
+                    <select class="input" name="style">
+                        @foreach (var pace in new[] { "Balanced", "Relaxed", "Active" }) { <option value="@pace" selected="@(draft?.Style == pace)">@pace</option> }
+                    </select>
+                </label>
+                <fieldset class="traveler-plan__interests">
+                    <legend>Interests</legend>
+                    <div>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <label><input type="checkbox" name="interests" value="@category.CategoryId" checked="@(draft?.Interests?.Contains(category.CategoryId) == true)"> @category.EnglishName</label>
+                        }
+                    </div>
+                </fieldset>
+            </div>
+            <div class="account-workspace__actions traveler-plan__actions">
+                <button type="submit" class="btn btn--primary" formaction="/jordan/plan/generate" data-ai-submit>Generate my itinerary</button>
+            </div>
+            <p data-ai-progress role="status" hidden>Preparing your suggestion…</p>
+            <p data-plan-language-note role="status" hidden>Generate the itinerary in the selected language.</p>
+            @if (ViewData["PlanUsedBasicDraft"] is true)
+            {
+                <p role="status" data-basic-plan-note>AI couldn't complete your itinerary. You can edit and save this basic plan.</p>
+            }
+        </section>
+        @if (days is { Length: > 0 })
         {
-            <label>Day @(i + 1) <textarea class="input" name="days" rows="3" maxlength="1000" required>@days[i]</textarea></label>
+            <section class="account-workspace__card traveler-plan__section" aria-labelledby="plan-days-title" data-plan-result>
+                <h2 id="plan-days-title">Your day-by-day itinerary</h2>
+                <div class="traveler-plan__days">
+                    @for (var i = 0; i < days.Length; i++)
+                    {
+                        <label>Day @(i + 1) <textarea class="input" name="days" rows="3" maxlength="1000" required>@days[i]</textarea></label>
+                    }
+                </div>
+                <div class="account-workspace__actions traveler-plan__actions">
+                    <button type="submit" class="btn btn--primary" name="intent" value="save">@(User.IsInRole("Traveler") ? "Save to My Trips" : "Sign in to save")</button>
+                </div>
+            </section>
         }
-        <div><button class="btn btn--primary" name="intent" value="save">@(User.IsInRole("Traveler") ? "Save to My Trips" : "Sign in to save")</button></div>
-    }
-</form>
-</section>
+    </form>
 
 @if (draft?.Days is { Length: > 0 })
 {
-    <section class="account-workspace__card">
-        <h2>Matching published offers</h2>
-        @if (Model.Offers.Count == 0)
-        {
-            <p>No published offers matched your selections. You can still save the itinerary.</p>
-        }
-        @foreach (var group in Model.Offers.GroupBy(offer => offer.Kind).OrderByDescending(group => group.Key == "service"))
-        {
-            <h3>@(group.Key == "service" ? "Local services" : "Complete packages")</h3>
-            <div class="jordan-guide-grid plan-offer-grid">
-                @foreach (var offer in group)
-                {
-                    <article class="account-workspace__card">
-                        <h4 data-user-content>@offer.Title</h4>
-                        <p>@offer.Total.ToString("0.###") @offer.Currency · <span>Group total</span></p>
-                        <p>@(offer.Date is DateOnly date ? date.ToString("yyyy-MM-dd") : "Review available dates")</p>
-                        <a class="btn btn--soft" href="@offer.Link">Review offer</a>
-                    </article>
-                }
-            </div>
-        }
-    </section>
+    @await Html.PartialAsync("_MatchingOffers", Model.Offers)
 }
-@section Scripts { <script src="/shared/js/assistant-form.js" defer></script> }
+</div>
+@section Scripts {
+    <script src="/shared/js/assistant-form.js" asp-append-version="true" defer></script>
+    <script src="/travelerDashboard/js/traveler-plan.js" asp-append-version="true" defer></script>
+}

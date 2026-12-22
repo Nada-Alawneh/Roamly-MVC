@@ -1,0 +1,38 @@
+.jopacc-checkout {
+    display: grid;
+    gap: 1rem;
+    max-inline-size: 38rem;
+    margin-block-start: 1.5rem;
+    padding: clamp(1rem, 4vw, 1.5rem);
+    border: 1px solid #c59a47;
+    border-radius: 1rem;
+    background: #fff7e3;
+}
+
+.jopacc-checkout__identity {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+}
+
+.jopacc-checkout__mark {
+    display: inline-block;
+    border-radius: .5rem;
+    padding: .45rem .7rem;
+    background: #101b30;
+    color: #f5ce76;
+    font-weight: 850;
+}
+
+.jopacc-checkout__identity :is(h2, p) { margin: 0; }
+
+.jopacc-checkout .jopacc-checkout__button {
+    inline-size: 100%;
+    min-block-size: 48px;
+    justify-content: center;
+    color: #101b30;
+    background: #ecc164;
+}
+
+.jopacc-checkout .jopacc-checkout__button:hover { background: #f5d386; }

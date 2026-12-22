@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json;
 using System.Text.Encodings.Web;
 
@@ -13,19 +14,21 @@ public sealed class OllamaClient(HttpClient http, IConfiguration settings, ILogg
 
     public string Model => settings["Ollama:Model"] ?? "qwen3.5:9b";
 
-    public async Task<T?> GenerateAsync<T>(string instructions, object data, int outputLimit, CancellationToken ct) where T : class
+    public async Task<T?> GenerateAsync<T>(string instructions, object data, int outputLimit, CancellationToken ct,
+        string? model = null, object? schema = null, int? gpuLayers = null, int contextSize = 4096) where T : class
     {
         try
         {
             using var response = await http.PostAsJsonAsync("api/chat", new
             {
-                model = Model, stream = false, think = false, format = "json",
+                model = model ?? Model, stream = false, think = false, format = schema ?? "json",
                 messages = new[]
                 {
                     new { role = "system", content = instructions },
                     new { role = "user", content = JsonSerializer.Serialize(data, ModelDataJson) }
                 },
-                options = new { temperature = 0.15, num_ctx = 4096, num_predict = outputLimit }
+                keep_alive = "15m",
+                options = new GenerationOptions(0.15, contextSize, outputLimit, gpuLayers ?? settings.GetValue<int?>("Ollama:GpuLayers"))
             }, ct);
             if (!response.IsSuccessStatusCode)
             {
@@ -45,4 +48,8 @@ public sealed class OllamaClient(HttpClient http, IConfiguration settings, ILogg
 
     private sealed record ChatReply(ChatMessage? Message);
     private sealed record ChatMessage(string? Content);
+    private sealed record GenerationOptions(double Temperature,
+        [property: JsonPropertyName("num_ctx")] int ContextSize,
+        [property: JsonPropertyName("num_predict")] int OutputLimit,
+        [property: JsonPropertyName("num_gpu"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? GpuLayers);
 }

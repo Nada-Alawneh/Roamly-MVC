@@ -1,8 +1,8 @@
 @{
     var identity = User.Identity?.IsAuthenticated == true ? User.Identity.Name : null;
     var dashboard = User.IsInRole("Admin") ? "/adminDashboard/account-reviews"
-        : User.IsInRole("Supplier") ? "/supplierDashboard/index.html"
-        : User.IsInRole("Agency") ? "/agencyDashboard/index.html"
+        : User.IsInRole("Supplier") ? "/supplierDashboard/catalog/overview"
+        : User.IsInRole("Agency") ? "/agencyDashboard/package-studio"
         : User.IsInRole("Host") ? "/hosting" : null;
     string? CurrentPage(string path) =>
         string.Equals(Context.Request.Path.Value, path, StringComparison.OrdinalIgnoreCase) ? "page" : null;
@@ -41,8 +41,8 @@
             else
             {
                 <div class="user-menu-wrap" id="loggedActions">
-                    <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-expanded="false" aria-controls="userDropdownMenu">
-                        <span class="user-avatar" aria-hidden="true"></span>
+                    <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-label="Account menu" aria-expanded="false" aria-controls="userDropdownMenu">
+                        <span class="user-avatar" aria-hidden="true">@identity[..1].ToUpperInvariant()</span>
                         <span class="user-name">Account</span>
                         <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                     </button>
@@ -55,12 +55,16 @@
                             @if (dashboard is not null)
                             {
                                 <li><a href="@dashboard">My dashboard</a></li>
+                                @if (User.IsInRole("Supplier")) { <li><a href="/supplierDashboard/catalog#supplier-profile">My Profile</a></li> }
+                                @if (User.IsInRole("Agency")) { <li><a href="/agencyDashboard/package-studio#agency-profile">Office profile</a></li> }
+                                @if (User.IsInRole("Host")) { <li><a href="/hosting#hosting-profile">Hosting profile and availability</a></li> }
+                                @if (User.IsInRole("Agency") || User.IsInRole("Supplier")) { <li><a href="/subscriptions">Manage subscription</a></li> }
+                                @if (!User.IsInRole("Admin")) { <li><a href="/earnings">My transfers</a></li> }
                             }
                             else if (User.IsInRole("Traveler"))
                             {
                                 <li><a href="/travelerDashboard/profile.html">My Profile</a></li>
                                 <li><a href="/jordan/my-trips">My Trips</a></li>
-                                <li><a href="/travelerDashboard/profile.html?view=friends" data-i18n="myFriends">My friends</a></li>
                                 <li><a href="/travelerDashboard/settings.html">Account Settings</a></li>
                             }
                             <li><a href="/inbox">Inbox</a></li>

@@ -2,6 +2,7 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Agreements;
 
 namespace Roamly.Web.Services.Payments;
 
@@ -33,6 +34,8 @@ public sealed class SimulatedBookingPayment(RoamlyDbContext db, BookingAllocatio
         }
         if (booking.Status != "PendingPayment" || booking.PaymentMode != "Full" || booking.PaymentExpiresUtc <= DateTime.UtcNow ||
             booking.PaymentExpiresUtc is null || booking.CurrencyCode != "JOD") return "Closed";
+        if (ServiceBookingSignatures.Required(booking) && !await ServiceBookingSignatures.BothSignedAsync(db, booking, ct))
+            return "AwaitingSignatures";
         if (scenario is "Declined" or "Abandoned" or "Mismatch") return scenario;
         if (scenario is not ("Success" or "TransferFailure")) return "Invalid";
 
@@ -48,6 +51,9 @@ public sealed class SimulatedBookingPayment(RoamlyDbContext db, BookingAllocatio
                  @ProviderCode = {provider}, @ProviderReference = {reference},
                  @CurrencyCode = {booking.CurrencyCode}, @AmountMinor = {booking.GrossMinor};
             """, ct);
+        if (ServiceBookingSignatures.Required(booking))
+            ServiceBookingSignatures.Notify(db, booking.PartnerId, booking.BookingId, "confirmed",
+                "The traveler paid. Your service booking is confirmed.", "/supplierDashboard/catalog#supplier-bookings-title");
 
         var first = true;
         foreach (var item in quote.Allocations)

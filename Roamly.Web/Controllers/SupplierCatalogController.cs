@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -8,6 +9,7 @@ using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Catalog;
 using Roamly.Web.Services.Hosting;
+using Roamly.Web.Services.AI;
 
 namespace Roamly.Web.Controllers;
 
@@ -16,16 +18,44 @@ namespace Roamly.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("supplierDashboard/catalog")]
 public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
-    SupplierCatalogService catalog, HostingService hosting) : Controller
+    SupplierCatalogService catalog, HostingService hosting, ServiceOfferTranslator translator) : Controller
 {
     public sealed record TeamRow(Guid Id, string Name, string? Email, string? Phone, bool Active, List<short> Branches);
-    public sealed record BookingRow(string Title, string Traveler, DateOnly Date, short PartySize, string Status);
+    public sealed record BookingRow(Guid Id, string Title, string Traveler, DateOnly Date, short PartySize, string Status,
+        bool SupplierSigned, bool TravelerSigned);
+    public sealed record OverviewPage(string? Business, int Drafts, int Published, int HostingPending, int UpcomingBookings, int AwaitingSignature,
+        IReadOnlyList<SignatureTask> SignatureTasks);
+    public sealed record SignatureTask(Guid Id, string Title, string Traveler, DateOnly Date);
     public sealed record Workspace(PartnerProfile? Profile, IReadOnlyList<Place> Places, IReadOnlyList<ServiceBranch> Branches,
         IReadOnlyList<SupplierCatalogService.CatalogItem> Services, IReadOnlyList<TeamRow> Team,
         IReadOnlyList<HostingService.RequestCard> AcceptedRequests, IReadOnlyList<ServiceEmployee> Assignments,
         IReadOnlyList<BookingRow> Bookings);
     public sealed record OfferInput(Guid? Id, string? Title, string? Description, int PlaceId, short BranchId,
-        short Capacity, string? Price, string? PricingUnit, string? Availability, string? MediaUrl, string? MediaKind);
+        short Capacity, string? Price, string? PricingUnit, string? Availability, string? MediaUrl, string? MediaKind,
+        string? TitleArabic, string? DescriptionArabic, string? AvailabilityArabic);
+
+    [HttpGet("overview")]
+    public async Task<IActionResult> Overview(CancellationToken ct)
+    {
+        var supplier = await SupplierAsync(ct);
+        if (supplier is null) return Forbid();
+        var offers = await catalog.Services(supplier.Value).GroupBy(row => row.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() }).ToDictionaryAsync(row => row.Status, row => row.Count, ct);
+        var now = DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, HostingService.JordanTime));
+        var awaiting = db.Bookings.AsNoTracking().Where(row => row.PartnerId == supplier && row.ServiceId != null &&
+            row.Status == "PendingPayment" && row.PaymentMode != "None" && row.PaymentExpiresUtc > now &&
+            !db.AgreementSignatures.Any(signature => signature.AgreementKind == "booking" &&
+                signature.AgreementId == row.BookingId && signature.SignerId == supplier));
+        return View(new OverviewPage(await catalog.Profiles(supplier.Value).Select(row => row.BusinessName).SingleOrDefaultAsync(ct),
+            offers.GetValueOrDefault("Draft"), offers.GetValueOrDefault("Published"),
+            await db.HostingRequests.CountAsync(row => row.SupplierId == supplier && row.Status == "Pending", ct),
+            await db.Bookings.CountAsync(row => row.PartnerId == supplier && row.Status == "Confirmed" && row.ServiceDate >= today, ct),
+            await awaiting.CountAsync(ct),
+            await awaiting.OrderBy(row => row.PaymentExpiresUtc).ThenBy(row => row.BookingId).Take(5)
+                .Select(row => new SignatureTask(row.BookingId, row.OfferTitle, row.Traveler.DisplayName, row.ServiceDate))
+                .ToListAsync(ct)));
+    }
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -33,19 +63,25 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         var supplierId = await SupplierAsync(ct);
         if (supplierId is null) return Forbid();
         var id = supplierId.Value;
+        if (TempData["SupplierOfferDraft"] is string pending)
+            ViewData["SupplierOfferDraft"] = JsonSerializer.Deserialize<OfferInput>(pending);
         var requests = await hosting.ListAsync(id, ct);
+        var offers = await catalog.ListAsync(id, ct);
         var team = await db.Employees.AsNoTracking().Where(row => row.SupplierId == id).OrderBy(row => row.DisplayName)
             .Select(row => new TeamRow(row.EmployeeId, row.DisplayName, row.WorkEmail, row.WorkPhone, row.IsActive,
                 row.EmployeeBranches.Select(branch => branch.BranchId).ToList())).ToListAsync(ct);
         return View(new Workspace(await catalog.Profiles(id).AsNoTracking().SingleOrDefaultAsync(ct),
-            await db.Places.AsNoTracking().Where(row => row.IsActive).OrderBy(row => row.EnglishName).ToListAsync(ct),
+            await NarrativePlaceOptions.Load(db, ct, offers.Select(offer => offer.PlaceId).Distinct().ToArray()),
             await db.ServiceBranches.AsNoTracking().Include(row => row.Category).OrderBy(row => row.CategoryId).ThenBy(row => row.BranchId).ToListAsync(ct),
-            await catalog.ListAsync(id, ct), team,
+            offers, team,
             requests.Where(row => row.Status == "Accepted" && row.ServiceId == null && row.StartsUtc > DateTime.UtcNow).ToList(),
             await db.ServiceEmployees.AsNoTracking().Where(row => row.SupplierId == id).ToListAsync(ct),
-            await db.Bookings.AsNoTracking().Where(row => row.PartnerId == id && row.ServiceId != null && row.ConfirmedUtc != null)
-                .OrderByDescending(row => row.ServiceDate)
-                .Select(row => new BookingRow(row.OfferTitle, row.Traveler.DisplayName, row.ServiceDate, row.PartySize, row.Status))
+            await db.Bookings.AsNoTracking().Where(row => row.PartnerId == id && row.ServiceId != null &&
+                    (row.ConfirmedUtc != null || (row.Status == "PendingPayment" && row.PaymentMode != "None" && row.PaymentExpiresUtc > DateTime.UtcNow)))
+                .OrderByDescending(row => row.Status == "PendingPayment").ThenByDescending(row => row.ServiceDate)
+                .Select(row => new BookingRow(row.BookingId, row.OfferTitle, row.Traveler.DisplayName, row.ServiceDate, row.PartySize, row.Status,
+                    db.AgreementSignatures.Any(signature => signature.AgreementKind == "booking" && signature.AgreementId == row.BookingId && signature.SignerId == id),
+                    db.AgreementSignatures.Any(signature => signature.AgreementKind == "booking" && signature.AgreementId == row.BookingId && signature.SignerId == row.TravelerId)))
                 .ToListAsync(ct)));
     }
 
@@ -137,7 +173,6 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
             return Feedback("Check the service details, price and media link.");
         if (!await catalog.Profiles(id.Value).AnyAsync(ct)) return Feedback("Save your supplier profile first.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var service = input.Id is null ? new SupplierService { ServiceId = Guid.NewGuid(), SupplierId = id.Value, Status = "Draft" } :
             await catalog.Services(id.Value).SingleOrDefaultAsync(row => row.ServiceId == input.Id, ct);
         if (service is null || service.Status == "Archived") return NotFound();
@@ -147,15 +182,47 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
             return Feedback("Only JOD offers can be edited in this workspace.");
         if (input.Id is not null && service.BranchId != input.BranchId)
             return Feedback("Create a new draft to use a different service branch.");
-        service.Title = title;
-        service.Description = description;
+
+        var source = new ServiceOfferTranslator.Text(title, description, availability);
+        var sourceArabic = ServiceOfferTranslator.IsArabic(description);
+        var existingEnglish = new ServiceOfferTranslator.Text(service.Title, service.Description, service.AvailabilityNotes);
+        var existingArabic = new ServiceOfferTranslator.Text(service.TitleArabic!, service.DescriptionArabic!, service.AvailabilityArabic);
+        var counterpart = sourceArabic ? existingEnglish : existingArabic;
+        if (source != (sourceArabic ? existingArabic : existingEnglish) ||
+            string.IsNullOrWhiteSpace(counterpart.Title) || string.IsNullOrWhiteSpace(counterpart.Description) ||
+            (!string.IsNullOrWhiteSpace(source.Availability) && string.IsNullOrWhiteSpace(counterpart.Availability)))
+        {
+            var supplied = !sourceArabic &&
+                input.TitleArabic?.Trim() is { Length: > 0 and <= 160 } suppliedTitle &&
+                input.DescriptionArabic?.Trim() is { Length: > 0 and <= 2000 } suppliedDescription &&
+                (string.IsNullOrWhiteSpace(availability) || input.AvailabilityArabic?.Trim() is { Length: > 0 and <= 500 })
+                ? new ServiceOfferTranslator.Text(suppliedTitle, suppliedDescription, input.AvailabilityArabic?.Trim())
+                : null;
+            counterpart = supplied ?? await translator.TranslateAsync(source, !sourceArabic, ct);
+            if (counterpart is null)
+            {
+                TempData["SupplierOfferDraft"] = JsonSerializer.Serialize(input with
+                    { TitleArabic = null, DescriptionArabic = null, AvailabilityArabic = null },
+                    new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+                TempData["HostingError"] = "Translation is unavailable. Your entries are still in the form. Try saving again shortly.";
+                return LocalRedirect(input.Id is Guid serviceId ? $"/supplierDashboard/catalog#service-{serviceId}" : "/supplierDashboard/catalog#new-service");
+            }
+        }
+        var english = sourceArabic ? counterpart : source;
+        var arabic = sourceArabic ? source : counterpart;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        service.Title = english.Title;
+        service.Description = english.Description;
+        service.TitleArabic = arabic.Title;
+        service.DescriptionArabic = arabic.Description;
+        service.AvailabilityArabic = arabic.Availability;
         service.PlaceId = input.PlaceId;
         service.BranchId = input.BranchId;
         service.Capacity = input.Capacity;
         service.CurrencyCode = "JOD";
         service.PriceMinor = price;
         service.PricingUnit = input.PricingUnit;
-        service.AvailabilityNotes = availability;
+        service.AvailabilityNotes = english.Availability;
         service.UpdatedUtc = DateTime.UtcNow;
         if (input.Id is null) db.SupplierServices.Add(service);
         await db.SaveChangesAsync(ct);
@@ -176,21 +243,37 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         }
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return Feedback("Service saved.", true);
+        TempData["HostingNotice"] = input.Id is null ? "Service saved as a draft." : "Service saved.";
+        return LocalRedirect($"/supplierDashboard/catalog#service-{service.ServiceId}");
     }
 
     [HttpPost("hosting-draft")]
     public async Task<IActionResult> HostingDraft(Guid requestId, int placeId, string? description,
-        string? price, string? imageUrl, CancellationToken ct)
+        string? price, string? imageUrl, string? title, string? titleArabic, string? descriptionArabic,
+        string? titleEnglish, string? descriptionEnglish, CancellationToken ct)
     {
         var id = await SupplierAsync(ct);
         if (id is null) return Forbid();
         description = description?.Trim();
         imageUrl = imageUrl?.Trim();
-        if (description is not { Length: > 0 and <= 2000 } || !TryPrice(price, out var amount) || !SafeMedia(imageUrl, "Image"))
+        if (description is not { Length: > 0 and <= 2000 } || title?.Trim() is not { Length: > 0 and <= 160 } cleanTitle ||
+            !TryPrice(price, out var amount) || !SafeMedia(imageUrl, "Image"))
             return Feedback("Check the cooking experience description, price and image link.");
-        var service = await catalog.DraftFromHostingAsync(id.Value, requestId, placeId, description, amount,
-            string.IsNullOrEmpty(imageUrl) ? null : imageUrl, ct);
+        if (!await db.HostingRequests.AnyAsync(row => row.Id == requestId && row.SupplierId == id && row.Status == "Accepted"
+            && row.ServiceId == null && row.StartsUtc > DateTime.UtcNow, ct)) return NotFound();
+        var sourceArabic = ServiceOfferTranslator.IsArabic(description);
+        var source = new ServiceOfferTranslator.Text(cleanTitle, description, null);
+        var manualTitle = sourceArabic ? titleEnglish : titleArabic;
+        var manualDescription = sourceArabic ? descriptionEnglish : descriptionArabic;
+        var translated = manualTitle?.Trim() is { Length: > 0 and <= 160 } otherTitle &&
+            manualDescription?.Trim() is { Length: > 0 and <= 2000 } otherDescription
+            ? new ServiceOfferTranslator.Text(otherTitle, otherDescription, null)
+            : await translator.TranslateAsync(source, !sourceArabic, ct);
+        if (translated is null) return Feedback("Translation is unavailable. Enter the other language under Optional translation and save again.");
+        var english = sourceArabic ? translated : source;
+        var arabic = sourceArabic ? source : translated;
+        var service = await catalog.DraftFromHostingAsync(id.Value, requestId, placeId, english.Description, amount,
+            string.IsNullOrEmpty(imageUrl) ? null : imageUrl, ct, arabic.Title, arabic.Description, english.Title);
         return service is not null ? Feedback("Cooking experience linked and saved as a draft.", true) :
             Feedback("Check that the hosting request is accepted and upcoming, and that your supplier profile and area are saved.");
     }

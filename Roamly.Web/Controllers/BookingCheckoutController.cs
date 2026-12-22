@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Payments;
+using Roamly.Web.Services.Agreements;
 
 namespace Roamly.Web.Controllers;
 
@@ -27,6 +28,10 @@ public sealed class BookingCheckoutController(RoamlyDbContext db, UserManager<Ro
         var booking = await db.Bookings.AsNoTracking().Include(row => row.CurrencyCodeNavigation)
             .SingleOrDefaultAsync(row => row.BookingId == id && row.TravelerId == actor, ct);
         if (booking is null) return NotFound();
+        if (booking.PaymentMode == "None" || (!Simulation && !Sandbox)) return LocalRedirect("/jordan/my-trips");
+        if (ServiceBookingSignatures.IsOpen(booking, DateTime.UtcNow) &&
+            !await ServiceBookingSignatures.BothSignedAsync(db, booking, ct))
+            return LocalRedirect($"/agreements/booking/{id}");
         var retry = Simulation && await db.BookingPayouts.AnyAsync(row => row.BookingId == id && row.Status == "Failed" &&
             db.PaymentShares.Any(share => share.BookingId == id && share.ProviderCode == "JoPACC-Simulation"), ct);
         return View(new Page(booking, await db.JoPaccCheckoutAttempts.AsNoTracking().SingleOrDefaultAsync(row => row.BookingId == id, ct),
@@ -63,6 +68,11 @@ public sealed class BookingCheckoutController(RoamlyDbContext db, UserManager<Ro
     private IActionResult Outcome(Guid id, string code)
     {
         if (code == "Missing") return NotFound();
+        if (code == "AwaitingSignatures")
+        {
+            TempData["HostingNotice"] = "Both signatures are required before payment.";
+            return LocalRedirect($"/agreements/booking/{id}");
+        }
         if (code is "Confirmed" or "Submitted")
             TempData["HostingNotice"] = code == "Confirmed" ? "Payment recorded. Your booking is confirmed." : "JoPACC sandbox request recorded. Settlement is unverified.";
         else TempData["HostingError"] = code switch

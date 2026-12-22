@@ -1,0 +1,9 @@
+@model Roamly.Web.DTOs.PlanOfferSelection
+<p class="plan-offer-terms">
+    @if (Model.Date is DateOnly date)
+    {
+        <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("yyyy-MM-dd")</time>
+        <span aria-hidden="true"> · </span>
+    }
+    <span>Group total</span> <strong>@Model.Total.ToString("0.###") @Model.Currency</strong>
+</p>

@@ -14,7 +14,7 @@ public sealed class PagesController : Controller
 
     [Authorize(Roles = "Agency")]
     [HttpGet("index.html")]
-    public IActionResult Index() => View();
+    public IActionResult Index() => LocalRedirect("/agencyDashboard/package-studio");
 
     [HttpGet("packages.html")]
     public IActionResult Packages() => LocalRedirect("/jordan/packages" + Request.QueryString);

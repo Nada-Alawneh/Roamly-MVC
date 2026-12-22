@@ -72,7 +72,8 @@ public sealed class PackageChangeService(RoamlyDbContext db)
                     .Select(row => (Guid?)row.AccountId).SingleOrDefault() }).SingleOrDefaultAsync(ct);
         if (context?.TravelerId is not Guid travelerId || context.Capacity is not short capacity || partySize > capacity ||
             (context.Audience != "Both" && context.Audience != origin) ||
-            !await AgencyPackageAvailability.Published(db, now).AnyAsync(row => row.PackageId == context.PackageId, ct))
+            !await AgencyPackageAvailability.Published(db, now).AnyAsync(row => row.PackageId == context.PackageId, ct) ||
+            !await MatchesConfirmedActivities(context.PackageId, partySize, terms, ct))
             return false;
 
         var current = db.CustomPackageOffers.Where(row => row.ConversationId == threadId);
@@ -104,7 +105,7 @@ public sealed class PackageChangeService(RoamlyDbContext db)
             .ExecuteUpdateAsync(set => set.SetProperty(offer => offer.Status, "Accepted"), ct) == 1;
     }
 
-    public async Task<Guid?> BookAsync(Guid travelerId, Guid threadId, Guid offerId, CancellationToken ct)
+    public async Task<Guid?> BookAsync(Guid travelerId, Guid threadId, Guid offerId, bool requiresPayment, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         // Serialize reservations against the same package inventory.
@@ -128,6 +129,7 @@ public sealed class PackageChangeService(RoamlyDbContext db)
         var package = await AgencyPackageAvailability.Published(db, now).AsNoTracking().SingleOrDefaultAsync(row => row.PackageId == packageId, ct);
         if (offer is null || package?.Capacity is not short capacity || ReadTerms(offer.ProposedTermsJson) is not Terms terms ||
             terms.Start < DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, HostingService.JordanTime)) ||
+            !await MatchesConfirmedActivities(offer.PackageId, offer.PartySize, terms, ct) ||
             await current.SumAsync(row => (int)row.PartySize, ct) + offer.PartySize > capacity)
             return null;
 
@@ -138,13 +140,19 @@ public sealed class PackageChangeService(RoamlyDbContext db)
             BookingId = Guid.NewGuid(), PackageId = offer.PackageId, PartnerId = package.AgencyId, TravelerId = travelerId,
             CustomOfferId = offerId, ServiceDate = terms.Start, PartySize = offer.PartySize, OfferTitle = package.Title,
             CurrencyCode = offer.CurrencyCode, GrossMinor = offer.TotalMinor, TermsSnapshotJson = offer.ProposedTermsJson,
-            Status = "PendingPayment", PaymentMode = "Full", PaymentExpiresUtc = until
+            Status = requiresPayment ? "PendingPayment" : "Confirmed", PaymentMode = requiresPayment ? "Full" : "None",
+            PaymentExpiresUtc = requiresPayment ? until : null, ConfirmedUtc = requiresPayment ? null : now
         };
         db.Bookings.Add(booking);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return booking.BookingId;
     }
+
+    private async Task<bool> MatchesConfirmedActivities(Guid packageId, short partySize, Terms terms, CancellationToken ct) =>
+        !await db.CoordinationRequests.AnyAsync(row => row.PackageId == packageId && row.Status == "Confirmed" &&
+            (row.GroupSize != partySize || row.AgencyPackage.StartDate != terms.Start ||
+                row.AgencyPackage.EndDate != terms.End), ct);
 
     public static Terms? ReadTerms(string json)
     {

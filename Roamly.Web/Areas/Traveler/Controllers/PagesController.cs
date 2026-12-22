@@ -11,10 +11,11 @@ public sealed class PagesController : Controller
     public IActionResult About() => View();
 
     [HttpGet("adventure-marketplace.html")]
-    public IActionResult AdventureMarketplace() => View();
+    public IActionResult AdventureMarketplace(string? view) =>
+        LocalRedirect(view == "chats" && User.IsInRole("Traveler") ? "/inbox" : "/jordan/offers?kind=services");
 
     [HttpGet("ai-planner.html")]
-    public IActionResult AiPlanner() => View();
+    public IActionResult AiPlanner() => LocalRedirect("/jordan/plan");
 
     [HttpGet("booking-guide.html")]
     public IActionResult BookingGuide() => View();
@@ -68,7 +69,7 @@ public sealed class PagesController : Controller
     public IActionResult Index() => View();
 
     [HttpGet("itineraries.html")]
-    public IActionResult Itineraries() => View();
+    public IActionResult Itineraries() => LocalRedirect("/jordan/my-trips");
 
     [HttpGet("jordan-narrative.html")]
     public IActionResult JordanNarrative() => View();
@@ -84,7 +85,7 @@ public sealed class PagesController : Controller
         "family" => LocalRedirect("/traveler-plans/traveler-annual"),
         "supplier-starter" or "supplier" or "supplier-annual" => LocalRedirect(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier"),
         "agency-registration" or "agency-monthly" or "agency-annual" => LocalRedirect(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency"),
-        _ => View()
+        _ => LocalRedirect("/travelerDashboard/pricing.html")
     };
 
     [HttpGet("pricing.html")]
@@ -94,13 +95,13 @@ public sealed class PagesController : Controller
     public IActionResult PrivacyPolicy() => View();
 
     [HttpGet("profile.html")]
-    public IActionResult Profile() => View();
+    public IActionResult Profile() => LocalRedirect("/account/preferences#profile");
 
     [HttpGet("set-password.html")]
     public IActionResult SetPassword() => View();
 
     [HttpGet("settings.html")]
-    public IActionResult Settings() => View();
+    public IActionResult Settings() => LocalRedirect("/account/preferences#preferences");
 
     [HttpGet("sign-in.html")]
     public IActionResult SignIn() => View();
@@ -109,5 +110,5 @@ public sealed class PagesController : Controller
     public IActionResult Terms() => View();
 
     [HttpGet("trip.html")]
-    public IActionResult Trip() => View();
+    public IActionResult Trip() => LocalRedirect("/jordan/my-trips");
 }

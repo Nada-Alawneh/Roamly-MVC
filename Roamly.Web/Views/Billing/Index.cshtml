@@ -1,7 +1,11 @@
 @model Roamly.Web.Controllers.BillingController.Page
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Billing and receipts"; }
+@if (User.IsInRole("Traveler")) { @await Html.PartialAsync("_TravelerAccountNav", "billing") }
 <header class="workspace-page-heading">
-<h1>Billing and receipts</h1>
+<div>
+    <h1>Billing and receipts</h1>
+    <p>Find completed payments, refunds, and transfer records for your account.</p>
+</div>
 <div class="account-workspace__actions">
 @if (User.IsInRole("Agency") || User.IsInRole("Supplier")) { <a href="/subscriptions">Manage subscription</a> }
 @if (Model.Admin) { <a href="/refunds">Refund requests</a> }
@@ -11,31 +15,48 @@
 }
 </div>
 </header>
-<form method="get" action="/billing" class="account-workspace__card account-workspace__review workspace-filter">
-    <label>Record type
-        <select name="type" class="input">
-            <option value="all" selected="@(Model.Filter == "all")">All records</option>
-            <option value="payment" selected="@(Model.Filter == "payment")">Booking payments</option>
-            <option value="subscription" selected="@(Model.Filter == "subscription")">Subscriptions and registration</option>
-            <option value="refund" selected="@(Model.Filter == "refund")">Refund receipts</option>
-            <option value="transfer" selected="@(Model.Filter == "transfer")">Transfers received</option>
-            @if (Model.Admin) { <option value="commission" selected="@(Model.Filter == "commission")">Platform commission</option> }
-        </select>
-    </label>
-    <div><button class="btn btn--primary" type="submit">Apply filters</button></div>
-</form>
-@if (Model.Entries.Count == 0) { <p class="account-workspace__card">No billing records yet.</p> }
+<nav class="traveler-account-nav" aria-label="Billing record type">
+    @foreach (var (key, label) in new[] { ("all", "All records"), ("payment", "Booking payments"),
+        ("subscription", "Subscriptions and registration"), ("refund", "Refund receipts"),
+        ("transfer", "Transfers received"), ("commission", "Platform commission") })
+    {
+        if (key == "commission" && !Model.Admin) { continue; }
+        if (key == "transfer" && User.IsInRole("Traveler") && Model.Filter != key) { continue; }
+        <a class="btn btn--soft" href="/billing?type=@key" aria-current="@(Model.Filter == key ? "page" : null)">@label</a>
+    }
+</nav>
+@if (Model.Entries.Count == 0)
+{
+    <section class="account-workspace__card">
+        <h2>No billing records here yet.</h2>
+        @if (User.IsInRole("Traveler")) { <a class="btn btn--soft" href="/jordan/my-trips">View reservations in My Trips</a> }
+    </section>
+}
+<div class="workspace-card-list">
 @foreach (var row in Model.Entries)
 {
+    var recordType = row.Type switch { "payment" => "Booking payment", "subscription" => "Subscription or registration",
+        "commission" => "Platform commission", "refund" => "Refund receipt", _ => "Transfer received" };
+    var localDate = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
     <details class="account-workspace__card workspace-record">
-        <summary><strong data-user-content>@row.Title</strong> <span class="workspace-record__amount">@((row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString($"F{row.Digits}")) @row.Currency</span> <span class="account-workspace__status">@row.Status</span></summary>
+        <summary>
+            <strong data-user-content>@row.Title</strong>
+            <span>@recordType</span>
+            <time datetime="@localDate.ToString("yyyy-MM-dd")">@localDate.ToString("yyyy-MM-dd")</time>
+            <span class="workspace-record__amount" dir="ltr">@((row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString($"F{row.Digits}")) @row.Currency</span>
+            <span class="account-workspace__status">@row.Status</span>
+        </summary>
         <dl class="account-workspace__request-details">
-            <div><dt>Record type</dt><dd>@(row.Type switch { "payment" => "Booking payment", "subscription" => "Subscription or registration", "commission" => "Platform commission", "refund" => "Refund receipt", _ => "Transfer received" })</dd></div>
-            <div><dt>Record date</dt><dd>@row.Date.ToString("yyyy-MM-dd HH:mm") UTC</dd></div>
+            <div><dt>Date and time in Jordan</dt><dd>@localDate.ToString("yyyy-MM-dd HH:mm")</dd></div>
             <div><dt>Record reference</dt><dd style="overflow-wrap:anywhere">@row.Id</dd></div>
             @if (row.AccountName is not null) { <div><dt>Account</dt><dd data-user-content>@row.AccountName</dd></div> }
             @if (row.BookingId is Guid booking) { <div><dt>Booking reference</dt><dd style="overflow-wrap:anywhere">@booking</dd></div> }
             @if (row.Reference is not null && !row.Simulation) { <div><dt>Provider reference</dt><dd style="overflow-wrap:anywhere" data-user-content>@row.Reference</dd></div> }
         </dl>
+        @if (row.BookingId is Guid reservation && User.IsInRole("Traveler"))
+        {
+            <a class="btn btn--soft" href="/jordan/my-trips#booking-@reservation">View reservation</a>
+        }
     </details>
 }
+</div>

@@ -6,12 +6,13 @@
 <section class="account-workspace__card workspace-section-lead">
     <h1>Supplier services and team</h1>
     <div class="account-workspace__actions">
-        <a href="/hosting">Hosting requests</a>
-        <a href="/agencyDashboard/package-studio/supplier">Agency activity requests</a>
-        <a href="/experiences/local">Published experiences</a>
+        <a href="#new-service">Add service</a>
+        <a href="/supplierDashboard/service-assistant">Draft a service with AI</a>
+        <a href="#supplier-team-title">Service team</a>
+        <a href="#supplier-bookings-title">Service bookings</a>
     </div>
 </section>
-<details class="account-workspace__card" open="@(Model.Profile is null)">
+<details class="account-workspace__card" id="supplier-profile" open="@(Model.Profile is null)">
     <summary>Supplier profile</summary>
     <form method="post" action="/supplierDashboard/catalog/profile" class="account-workspace__review hosting-form">
         @Html.AntiForgeryToken()
@@ -32,7 +33,7 @@
 {
     <section class="hosting-requests" aria-labelledby="supplier-services-title" id="services">
         <h2 id="supplier-services-title">Services</h2>
-        <details class="account-workspace__card">
+        <details class="account-workspace__card" id="new-service">
             <summary>Add service</summary>
             @await Html.PartialAsync("_ServiceForm", (Model, (Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem?)null))
         </details>
@@ -50,19 +51,30 @@
                         </select>
                     </label>
                     <label>Price per person (JOD) <input name="price" class="input" type="number" min=".001" max="100000" step=".001" required></label>
-                    <label class="hosting-form__wide">Public description <textarea name="description" class="input" required maxlength="2000" rows="3"></textarea></label>
+                    <label>Service name <input name="title" class="input" dir="auto" required maxlength="160"></label>
+                    <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" required maxlength="2000" rows="3"></textarea></label>
+                    <details class="hosting-form__wide">
+                        <summary>Optional translation</summary>
+                        <p>Fill in the other language if you want to provide your own translation.</p>
+                        <label>Service name in English <input name="titleEnglish" class="input" lang="en" dir="ltr" maxlength="160"></label>
+                        <label>Service description in English <textarea name="descriptionEnglish" class="input" lang="en" dir="ltr" maxlength="2000" rows="2"></textarea></label>
+                        <label>Service name in Arabic <input name="titleArabic" class="input" lang="ar" dir="rtl" maxlength="160"></label>
+                        <label>Service description in Arabic <textarea name="descriptionArabic" class="input" lang="ar" dir="rtl" maxlength="2000" rows="2"></textarea></label>
+                    </details>
                     <label class="hosting-form__wide">Photo link <input name="imageUrl" class="input" type="url" maxlength="450"></label>
                     <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Create linked cooking draft</button></div>
                 </form>
             </details>
         }
+        @await Html.PartialAsync("_WorkspaceSearch", "supplier-service-list")
+        <div id="supplier-service-list" class="workspace-card-list">
         @foreach (var service in Model.Services.Where(row => row.Status != "Archived"))
         {
-            <article class="account-workspace__card">
+            <article class="account-workspace__card" id="service-@service.Id" data-search-record>
                 <div class="account-workspace__request-title">
-                    <h3 data-user-content>@service.Title</h3><a href="/assistant?recordId=@service.Id">Draft description with AI</a><span class="account-workspace__status">@service.Status</span>
+                    <h3 data-text-en="@service.Title" data-text-ar="@service.TitleArabic" data-search-text>@service.Title</h3><span class="account-workspace__status" data-search-text>@service.Status</span>
                 </div>
-                <p>@service.Branch · @service.Place</p>
+                <p data-search-text>@service.Branch · @service.Place</p>
                 @if (service.RequestId is Guid requestId)
                 {
                     <p><a href="/hosting/@requestId">View accepted hosting request</a></p>
@@ -93,6 +105,7 @@
                 </details>
             </article>
         }
+        </div>
     </section>
     <section class="hosting-requests" aria-labelledby="supplier-team-title">
         <h2 id="supplier-team-title">Team members</h2>
@@ -121,19 +134,32 @@
     </section>
 }
 <section class="hosting-requests" aria-labelledby="supplier-bookings-title">
-    <h2 id="supplier-bookings-title">Confirmed bookings</h2>
+    <h2 id="supplier-bookings-title">Service bookings</h2>
     <p><a href="/booking-alternatives">Booking alternatives</a></p>
     @if (Model.Bookings.Count == 0)
     {
-        <p class="account-workspace__card">No confirmed bookings yet.</p>
+        <p class="account-workspace__card">No service bookings yet.</p>
     }
     @foreach (var booking in Model.Bookings)
     {
         <article class="account-workspace__card">
             <div class="account-workspace__request-title">
-                <h3 data-user-content>@booking.Title</h3><span class="account-workspace__status">@booking.Status</span>
+                <h3 data-user-content>@booking.Title</h3>
+                <span class="account-workspace__status">@(booking.Status != "PendingPayment" ? booking.Status
+                    : !booking.SupplierSigned ? "Your signature is needed"
+                    : !booking.TravelerSigned ? "Waiting for traveler signature" : "Waiting for traveler payment")</span>
             </div>
             <p><span data-user-content>@booking.Traveler</span> · @booking.Date.ToString("yyyy-MM-dd") · @booking.PartySize <span>Guests</span></p>
+            <div class="account-workspace__actions">
+                <a class="btn @(booking.Status == "PendingPayment" && !booking.SupplierSigned ? "btn--primary" : "btn--soft")"
+                   href="/agreements/booking/@booking.Id">@(booking.Status == "PendingPayment" && !booking.SupplierSigned ? "Review and sign agreement" : "View booking agreement")</a>
+                @if (booking.Status == "Confirmed")
+                {
+                    <a class="btn btn--soft" href="/booking-alternatives/@booking.Id">Review booking arrangements</a>
+                    <a class="btn btn--soft" href="/earnings">My transfers</a>
+                }
+            </div>
         </article>
     }
 </section>
+@section Scripts { <script src="/shared/js/supplier-service-editor.js?v=1" defer></script> }

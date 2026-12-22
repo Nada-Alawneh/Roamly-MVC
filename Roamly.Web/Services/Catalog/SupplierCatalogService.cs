@@ -8,7 +8,8 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
 {
     public sealed record CatalogItem(Guid Id, string Title, string Description, string Supplier, string Place,
         string Branch, int PlaceId, short BranchId, long PriceMinor, string Currency, byte Digits, short? Capacity, string PricingUnit, string Status, string? Availability,
-        string? MediaUrl, string? MediaKind, Guid? RequestId, DateTime? StartsUtc);
+        string? MediaUrl, string? MediaKind, Guid? RequestId, DateTime? StartsUtc, string ArabicPlace, string ArabicBranch,
+        string? TitleArabic, string? DescriptionArabic, string? AvailabilityArabic);
 
     public IQueryable<PartnerProfile> Profiles(Guid supplierId) =>
         db.PartnerProfiles.Where(profile => profile.AccountId == supplierId && profile.ReviewStatus == "Approved");
@@ -16,15 +17,11 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
     public IQueryable<SupplierService> Services(Guid supplierId) =>
         db.SupplierServices.Where(service => service.SupplierId == supplierId);
 
-    private IQueryable<SupplierService> EligibleForPublic(DateTime now) =>
-        from service in db.SupplierServices
-        where service.Supplier.ReviewStatus == "Approved" && !service.Supplier.Account.IsSuspended &&
-            db.PlanPurchases.Any(row => row.AccountId == service.SupplierId && row.Status == "Paid" &&
-                row.PlanCodeNavigation.AudienceRole == "Supplier" && row.ChargeKind == "Registration") &&
-            db.PlanPurchases.Any(row => row.AccountId == service.SupplierId && row.Status == "Paid" &&
-                row.PlanCodeNavigation.AudienceRole == "Supplier" && row.ChargeKind == "Subscription" &&
-                row.StartsUtc <= now && row.EndsUtc > now)
-        select service;
+    private IQueryable<SupplierService> EligibleForPublic(DateTime now)
+    {
+        var active = PartnerAccess.Active(db, now);
+        return db.SupplierServices.Where(service => active.Any(profile => profile.AccountId == service.SupplierId));
+    }
 
     private IQueryable<CatalogItem> Project(IQueryable<SupplierService> services) =>
         from service in services
@@ -39,17 +36,20 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
                 .Select(media => media.StorageKey).FirstOrDefault(),
             db.OfferMedia.Where(media => media.ServiceId == service.ServiceId && media.SortOrder == 0)
                 .Select(media => media.MediaKind).FirstOrDefault(),
-            request == null ? null : request.Id, request == null ? null : request.StartsUtc);
+            request == null ? null : request.Id, request == null ? null : request.StartsUtc, service.Place.ArabicName, service.Branch.ArabicName,
+            service.TitleArabic, service.DescriptionArabic, service.AvailabilityArabic);
 
     public Task<List<CatalogItem>> ListAsync(Guid supplierId, CancellationToken ct) =>
         Project(Services(supplierId).AsNoTracking()).ToListAsync(ct);
 
-    public Task<List<CatalogItem>> PublicAsync(CancellationToken ct)
+    public Task<List<CatalogItem>> PublicAsync(CancellationToken ct, Guid[]? ids = null)
     {
         var now = DateTime.UtcNow;
-        return Project(EligibleForPublic(now).Where(service => service.Status == "Published" &&
+        var services = EligibleForPublic(now).Where(service => service.Status == "Published" &&
             !db.HostingRequests.Any(row => row.ServiceId == service.ServiceId && (row.Status != "Accepted" || row.StartsUtc <= now)))
-            .AsNoTracking()).ToListAsync(ct);
+            .AsNoTracking();
+        if (ids is not null) services = services.Where(service => ids.Contains(service.ServiceId));
+        return Project(services).ToListAsync(ct);
     }
 
     public async Task<bool> SetPublicationAsync(Guid supplierId, Guid serviceId, bool publish, CancellationToken ct)
@@ -67,7 +67,8 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
     }
 
     public async Task<Guid?> DraftFromHostingAsync(Guid supplierId, Guid requestId, int placeId,
-        string description, long priceMinor, string? imageUrl, CancellationToken ct)
+        string description, long priceMinor, string? imageUrl, CancellationToken ct, string? titleArabic = null,
+        string? descriptionArabic = null, string? title = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var request = await db.HostingRequests.AsNoTracking().SingleOrDefaultAsync(row => row.Id == requestId &&
@@ -79,7 +80,8 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
             .Select(branch => branch.BranchId).SingleAsync(ct);
         var service = new SupplierService
         {
-            ServiceId = Guid.NewGuid(), SupplierId = supplierId, Title = request.Dish, Description = description,
+            ServiceId = Guid.NewGuid(), SupplierId = supplierId, Title = string.IsNullOrWhiteSpace(title) ? request.Dish : title, Description = description,
+            TitleArabic = titleArabic, DescriptionArabic = descriptionArabic,
             BranchId = cookingBranch, PlaceId = placeId, PricingUnit = "Person", Capacity = request.PartySize,
             CurrencyCode = "JOD", PriceMinor = priceMinor, Status = "Draft",
             HeritageDish = request.Dish[..Math.Min(request.Dish.Length, 120)]

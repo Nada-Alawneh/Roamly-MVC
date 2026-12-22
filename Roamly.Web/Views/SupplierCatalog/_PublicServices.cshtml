@@ -1,35 +1,46 @@
 @model IReadOnlyList<Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem>
+@{ var selections = ViewData["PlanOfferSelections"] as IReadOnlyDictionary<Guid, Roamly.Web.DTOs.PlanOfferSelection>; }
 @foreach (var item in Model)
 {
     var amount = item.PriceMinor / (decimal)Math.Pow(10, item.Digits);
+    var selection = selections?.GetValueOrDefault(item.Id);
     <article class="account-workspace__card supplier-catalog__public">
         @if (item.MediaUrl is not null && item.MediaKind == "Image")
         {
-            <img src="@item.MediaUrl" alt="@item.Title" loading="lazy" referrerpolicy="no-referrer">
+            <img src="@item.MediaUrl" alt="" loading="lazy" referrerpolicy="no-referrer">
         }
         else if (item.MediaUrl is not null && item.MediaKind == "Video")
         {
-            <video src="@item.MediaUrl" controls preload="none" aria-label="@item.Title"></video>
+            <video src="@item.MediaUrl" controls preload="none" aria-label="Offer video"></video>
         }
         <div>
-            <h2 data-user-content>@item.Title</h2>
-            <p>@item.Branch · @item.Place · <span data-user-content>@item.Supplier</span></p>
-            <p data-user-content>@item.Description</p>
+            <h2 data-text-en="@item.Title" data-text-ar="@(item.TitleArabic ?? "خدمة محلية")">@item.Title</h2>
+            <p><span data-text-en="@item.Branch" data-text-ar="@item.ArabicBranch">@item.Branch</span> · <span data-text-en="@item.Place" data-text-ar="@item.ArabicPlace">@item.Place</span> · <span dir="auto" data-user-content>@item.Supplier</span></p>
+            <details class="offer-details">
+            <summary>Offer details</summary>
+            <p data-text-en="@item.Description" data-text-ar="@(item.DescriptionArabic ?? "الوصف العربي قيد الإعداد.")">@item.Description</p>
             @if (item.StartsUtc is DateTime starts)
             {
                 <p><strong>Date and time in Jordan</strong> @TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(starts, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd · HH:mm")</p>
             }
             else if (!string.IsNullOrWhiteSpace(item.Availability))
             {
-                <p data-user-content>@item.Availability</p>
+                <p data-text-en="@item.Availability" data-text-ar="@(item.AvailabilityArabic ?? "راجعي المزوّد لتفاصيل التوفّر.")">@item.Availability</p>
             }
+            </details>
+            <dl class="account-workspace__request-details">
+                <div><dt>Capacity</dt><dd>@item.Capacity</dd></div>
+                <div><dt>Price</dt><dd>@amount.ToString($"F{item.Digits}") @item.Currency / <span>@item.PricingUnit</span></dd></div>
+            </dl>
+            @if (selection is not null) { @await Html.PartialAsync("_PlanOfferTerms", selection) }
             <div class="account-workspace__actions catalog-actions">
-            @if (item.Capacity > 0 && item.PriceMinor > 0) { <a class="btn btn--primary" href="/jordan/reserve/service/@item.Id">Book experience</a> }
+            @if (item.Capacity > 0 && item.PriceMinor > 0)
+            {
+                <a class="btn btn--primary" href="@(selection?.BookingPath ?? Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString($"/jordan/reserve/service/{item.Id}", "returnTo", Context.Request.Path + Context.Request.QueryString))">Book experience</a>
+            }
             @if (User.IsInRole("Traveler")) { <a class="btn btn--soft" href="/inbox/service/@item.Id">Contact supplier</a> }
             else if (User.Identity?.IsAuthenticated != true) { <a class="btn btn--soft" href="/travelerDashboard/sign-in.html?next=service-chat-@item.Id">Sign in to contact supplier</a> }
             </div>
-            <p><strong>Capacity</strong> @item.Capacity</p>
-            <p><strong>@amount.ToString($"F{item.Digits}") @item.Currency</strong> / @item.PricingUnit</p>
         </div>
     </article>
 }

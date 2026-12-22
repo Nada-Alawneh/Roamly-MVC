@@ -898,9 +898,6 @@
           "</a>",
       )
       .join("");
-    const billingLink = get("supplierSubscriptionLink");
-    if (current === "billing") billingLink.setAttribute("aria-current", "page");
-    else billingLink.removeAttribute("aria-current");
     get("heading").textContent = sections.find(([id]) => id === current)[1];
     get("status").textContent = status;
     get("status").closest(".live-pill").dataset.status = status === "Active" ? "active" : "pending";
@@ -1392,48 +1389,6 @@
     render();
   });
 
-  get("account-name").textContent = account.name;
-  const avatar = get("initials");
-  const photo = platform.read("roamlyUserProfile:" + account.email, {}).avatar;
-  avatar.textContent = account.name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-  if (typeof photo === "string" && /^data:image\/[^;]+;base64,[a-z0-9+/=]+$/i.test(photo)) {
-    avatar.style.backgroundImage = 'url("' + photo + '")';
-    avatar.style.backgroundSize = "cover";
-    avatar.style.backgroundPosition = "center";
-    avatar.textContent = "";
-  }
-  const profileToggle = get("supplierProfileToggle");
-  const profileMenu = get("supplierProfileMenu");
-  function showProfileMenu(open) {
-    profileMenu.hidden = !open;
-    profileToggle.setAttribute("aria-expanded", String(open));
-  }
-  profileToggle.addEventListener("click", () => showProfileMenu(profileMenu.hidden));
-  get("supplierSubscriptionLink").addEventListener("click", () => {
-    showProfileMenu(false);
-    profileToggle.focus();
-  });
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".profile-menu-wrap")) showProfileMenu(false);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !profileMenu.hidden) {
-      showProfileMenu(false);
-      profileToggle.focus();
-    }
-  });
-  document.querySelectorAll("[data-logout]").forEach((link) =>
-    link.addEventListener("click", () => {
-      sessionStorage.removeItem("roamlySignedInEmail");
-      localStorage.removeItem("roamlySignedInEmail");
-    }),
-  );
   dialog.addEventListener("pointerdown", (event) => {
     for (const prefix of ["offer-location", "employee-language"]) {
       const picker = get(prefix + "-picker");

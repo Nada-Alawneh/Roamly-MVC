@@ -17,7 +17,9 @@
 
 The closing browser run exercises a role-by-route permissions matrix, visitor redirection, cross-account denial for booking records, missing request verification, two-way hosting messages, and decline of a package alternative with visibility in the Admin cases list. The direct experience charge is reconciled in SQL against the full host fee and all recorded allocations. Checkout and billing are scanned for internal payment-mode terms in both languages.
 
-The public audit covered 23 routes in English and Arabic at 390 px and 1440 px using browser emulation and automated accessibility checks. The run reported no automated WCAG A/AA violations or missing or broken checked images. The workflow test captures outgoing mail locally. See [earlier workflow verification](phase-01-to-06-verification.md), [inbox and notifications](phase-07-inbox.md), and [Ollama](phase-08-ollama.md) for their focused test scope.
+The account review check requests clarification from a pending host, verifies that the applicant receives the specific note, then approves the application and checks access after the required password change. A separate host application is rejected and remains blocked. Assertions check review notifications against the intended account IDs and reconcile five delivered review messages with the loopback SMTP envelopes for the four applicants in each run.
+
+The latest route audit checked 64 public and role-specific route entries at 390 px and 1440 px in both Arabic and English. The 256 navigations checked the successful response, the expected document language and direction, the main content landmark, and horizontal overflow. The full workflow separately checked all four language and viewport combinations. It includes saving traveler preferences and a paid trip credit to the isolated database. Community posts, hearts and comments were checked after reload against SQL. See [earlier workflow verification](phase-01-to-06-verification.md), [inbox and notifications](phase-07-inbox.md), and [Ollama](phase-08-ollama.md) for their focused test scope.
 
 ## Local delivery and deployment
 

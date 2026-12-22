@@ -12,21 +12,24 @@ public static class RoamlyHelp
         ("Host", true) => "افتحي الاستضافة لمراجعة الموعد والعدد والأجر. تقدري تسألي المزوّد داخل الطلب قبل الموافقة أو الرفض.",
         ("Admin", false) => "Open Accounts and approvals to review applications, or Booking cases to follow up on unresolved booking changes. Use Billing and receipts for payment records.",
         ("Admin", true) => "افتح الحسابات والموافقات لمراجعة الطلبات، أو حالات الحجز لمتابعة التغييرات المعلّقة، والفواتير والإيصالات للاطّلاع على سجلات الدفع.",
-        (_, true) => "من «استكشف الأردن» تقدري تخططي رحلتك أو تختاري تجربة أو باقة. افتحي «رحلاتي» بعد تسجيل الدخول لتشوفي الخطط والحجوزات، و«الرسائل» للاستفسار عن عرض.",
-        _ => "Open Explore Jordan to plan a trip, browse experiences or find a package. Sign in to open My Trips for saved plans and bookings, or use Inbox to ask about an offer."
+        (_, true) => "من «خطّط لرحلتي» تقدري تجهّزي خطة، ومن «الخدمات والباقات» تتصفّحي العروض. افتحي «رحلاتي» بعد تسجيل الدخول لتشوفي الخطط والحجوزات، و«الحكاية الأردنية» لتتعرّفي على الأماكن.",
+        _ => "Open Plan My Trip to build an itinerary, or Services and Packages to browse offers. Sign in to open My Trips for saved plans and bookings. The Jordanian Narrative introduces places to visit."
     };
 
     public static string? Find(string? role, string question, bool arabic)
     {
-        var query = question.Trim().ToLowerInvariant().TrimEnd('?', '؟', '.', '!');
+        var query = question.Trim().ToLowerInvariant().TrimEnd('?', '؟', '.', '!').Trim();
+        if (query is "what is roamly" or "what do you know about roamly" or "tell me about roamly"
+            or "ايش بتعرف عن روملي" or "إيش بتعرف عن روملي" or "شو بتعرف عن روملي"
+            or "شو روملي" or "شو هي روملي" or "ما هي روملي" or "احكيلي عن روملي")
+            return arabic
+                ? "روملي منصة سياحة بالأردن. بتقدر تخطّط رحلتك يوم بيوم وتحفظها في «رحلاتي»، تحجز تجربة مع مزوّد محلي، أو تختار باقة كاملة من مكتب سياحة وسفر. ومن «الحكاية الأردنية» بتتعرّف على الأماكن، ومن «أكلاتنا» بتكتشف قصص الأطباق التراثية."
+                : "Roamly helps you explore Jordan. Build a day-by-day itinerary and save it in My Trips, book an experience with a local supplier, or choose a complete package from a travel agency. Visit The Jordanian Narrative and Our Food to explore the places and traditions behind each trip.";
         if (query is "how do i use my workspace" or "كيف أستخدم لوحة حسابي" or "كيف استخدم لوحة حسابي")
             return Workspace(role, arabic);
 
         return query switch
         {
-            "where can i find current offers" or "وين بلاقي العروض الحالية" or "أين أجد العروض الحالية" =>
-                arabic ? "افتح «الخدمات والباقات» من القائمة لتصفّح العروض المنشورة. افتح العرض نفسه لمراجعة السعر والتوفّر قبل الحجز."
-                    : "Open Services and Packages from the menu to browse published offers. Check the offer itself for its current price and availability before booking.",
             "how can i change my itinerary" or "كيف أعدل خطتي" or "كيف أعدّل خطتي" =>
                 arabic ? "افتح «رحلاتي» لتلاقي خططك المحفوظة. إذا كان التعديل على باقة حجزتها، افتح الحجز وراسل مكتب السياحة والسفر."
                     : "Open My Trips to find your saved plans. For changes to a booked package, open the booking and contact the travel agency.",

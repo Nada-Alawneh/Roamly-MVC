@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 
+using Roamly.Web.Services.Catalog;
+
 namespace Roamly.Web.Controllers;
 
 [Route("account/session")]
@@ -66,10 +68,7 @@ public sealed class AccountSessionController(
             if (profile.RoleCode is "Supplier" or "Agency")
             {
                 var now = DateTime.UtcNow;
-                var paid = database.PlanPurchases.Where(row => row.AccountId == profile.AccountId && row.Status == "Paid" &&
-                    row.PlanCodeNavigation.AudienceRole == profile.RoleCode);
-                if (!await paid.AnyAsync(row => row.ChargeKind == "Registration", cancellationToken) ||
-                    !await paid.AnyAsync(row => row.ChargeKind == "Subscription" && row.StartsUtc <= now && row.EndsUtc > now, cancellationToken))
+                if (!await PartnerAccess.Active(database, now).AnyAsync(row => row.AccountId == profile.AccountId, cancellationToken))
                 {
                     await signIn.SignOutAsync();
                     await HttpContext.SignInAsync("Roamly.Applicant", new ClaimsPrincipal(new ClaimsIdentity(

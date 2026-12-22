@@ -15,53 +15,13 @@
   color: var(--jordan-ink);
 }
 
-.jordan-anthem {
-  margin-block-start: .85rem;
-  min-block-size: 2.75rem;
-}
-
-.jordan-anthem-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: .65rem;
-  min-block-size: 2.75rem;
-  padding-inline: .95rem;
-  border: 1px solid #e2c292;
-  border-radius: 999px;
-  background: #2e241e;
-  color: #fffaf2;
-  font: inherit;
-  font-size: .875rem;
+.jordan-route .jordan-farewell-toggle {
+  margin-block-start: .5rem;
+  border: 0;
   cursor: pointer;
+  pointer-events: auto;
 }
-
-.jordan-anthem-toggle:hover {
-  background: #4b3428;
-}
-
-.jordan-anthem-toggle:focus-visible {
-  outline: 2px solid #cc823d;
-  outline-offset: 3px;
-}
-
-.jordan-anthem-icon {
-  flex: none;
-  inline-size: .75rem;
-  block-size: .8rem;
-  background: #ffe3a9;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-
-.jordan-anthem-toggle[aria-pressed="true"] .jordan-anthem-icon {
-  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
-}
-
-.jordan-anthem.is-floating .jordan-anthem-toggle {
-  position: fixed;
-  inset-inline-start: 1rem;
-  inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 4px 16px #29180e45;
-}
+.jordan-route .jordan-farewell-toggle[hidden] { display: none; }
 
 .jordan-route {
   position: fixed;

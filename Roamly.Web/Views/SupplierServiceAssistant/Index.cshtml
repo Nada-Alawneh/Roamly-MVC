@@ -1,0 +1,56 @@
+@model Roamly.Web.Controllers.SupplierServiceAssistantController.Page
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Service assistant"; }
+<header class="workspace-page-heading">
+    <div><h1>Service assistant</h1><p>Describe the experience you want to offer. Review the draft here before saving it to your services.</p></div>
+    <a class="btn btn--soft" href="/supplierDashboard/catalog#new-service">Create manually</a>
+</header>
+<div class="supplier-assistant-grid">
+    <section class="account-workspace__card">
+        <ol class="inbox-messages supplier-assistant-messages" data-service-messages aria-live="polite">
+            <li class="inbox-message"><p>Tell me where the experience takes place, who it is for, and what guests will do.</p></li>
+        </ol>
+        <form action="/supplierDashboard/service-assistant" method="post" class="account-workspace__review hosting-form" data-service-chat>
+            @Html.AntiForgeryToken()
+            <label class="hosting-form__wide">Your message <textarea class="input" name="question" required maxlength="1600" rows="3" dir="auto"></textarea></label>
+            <p data-service-progress role="status" hidden>Preparing your suggestion…</p>
+            <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Send message</button></div>
+        </form>
+    </section>
+    <section class="account-workspace__card" data-service-draft-panel hidden>
+        <h2>Service draft</h2>
+        <form method="post" action="/supplierDashboard/catalog/service" class="account-workspace__review hosting-form" data-service-draft>
+            @Html.AntiForgeryToken()
+            <label class="hosting-form__wide">Service name <input name="title" class="input" required maxlength="160" dir="auto"></label>
+            <label class="hosting-form__wide">Public description <textarea name="description" class="input" required rows="4" maxlength="2000" dir="auto"></textarea></label>
+            <label>Public area
+                <select class="input" name="placeId" required>
+                    <option value="">Choose an area</option>
+                    @foreach (var place in Model.Places)
+                    {
+                        <option value="@place.PlaceId" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
+                    }
+                </select>
+            </label>
+            <label>Service branch
+                <select class="input" name="branchId" required>
+                    <option value="">Choose a service branch</option>
+                    @foreach (var branch in Model.Branches)
+                    {
+                        <option value="@branch.BranchId" data-option-en="@branch.EnglishName" data-option-ar="@branch.ArabicName">@branch.EnglishName</option>
+                    }
+                </select>
+            </label>
+            <label>Capacity <input class="input" name="capacity" type="number" min="1" max="100" required></label>
+            <label>Price (JOD) <input class="input" name="price" type="number" min=".001" max="100000" step=".001" required></label>
+            <label>Pricing unit
+                <select class="input" name="pricingUnit" required>
+                    <option value="">Choose a pricing unit</option>
+                    <option value="Person">Person</option><option value="Group">Group</option><option value="Vehicle">Vehicle</option>
+                </select>
+            </label>
+            <label class="hosting-form__wide">Availability notes <textarea class="input" name="availability" maxlength="500" rows="2" dir="auto"></textarea></label>
+            <div class="hosting-form__wide account-workspace__actions"><button class="btn btn--primary" type="submit">Approve and save draft</button></div>
+        </form>
+    </section>
+</div>
+<script src="/shared/js/supplier-service-editor.js?v=1" defer></script>

@@ -1009,7 +1009,6 @@
       { profile: "Office profile", billing: "Roamly subscription" }[current] ||
       "Dashboard";
     get("heading").textContent = label;
-    get("account-name").textContent = office().businessName;
     get("access-status").textContent = enabled()
       ? "Active"
       : status === "approved"
@@ -1242,29 +1241,6 @@
   dialog
     .querySelectorAll("[data-close]")
     .forEach((button) => button.addEventListener("click", () => dialog.close()));
-  const toggle = get("profile-toggle"),
-    menu = get("agency-menu");
-  function showMenu(open) {
-    menu.hidden = !open;
-    toggle.setAttribute("aria-expanded", String(open));
-  }
-  toggle.addEventListener("click", () => showMenu(menu.hidden));
-  menu.addEventListener("click", () => {
-    showMenu(false);
-    toggle.focus();
-  });
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".profile-menu-wrap")) showMenu(false);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !menu.hidden) {
-      showMenu(false);
-      toggle.focus();
-    }
-  });
-  get("agency-logout").addEventListener("click", () => {
-    for (const storage of [localStorage, sessionStorage]) storage.removeItem("roamlySignedInEmail");
-  });
   window.addEventListener("hashchange", () => {
     get("feedback").textContent = "";
     render();

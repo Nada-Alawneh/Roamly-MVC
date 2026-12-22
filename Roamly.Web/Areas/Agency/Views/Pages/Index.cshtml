@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="../shared/css/dashboard.css">
   <link rel="stylesheet" href="../shared/css/partner-components.css">
-  <link rel="stylesheet" href="../shared/css/partner-workspace.css">
+  <link rel="stylesheet" href="../shared/css/partner-workspace.css?v=workspace-rail-1">
   <link rel="stylesheet" href="agency.css">
   <script src="../shared/js/platform.js" defer></script>
   <script src="../shared/js/hosted-cooking.js" defer></script>
@@ -20,35 +20,15 @@
   <link rel="stylesheet" href="../shared/css/hosted-cooking.css">
   <link rel="stylesheet" href="../shared/css/jordan-identity.css">
 <link rel="stylesheet" href="/shared/css/components.css">
+  <link rel="stylesheet" href="/shared/css/workspace-navigation.css">
+  <script src="/shared/js/workspace-navigation.js" asp-append-version="true" defer></script>
 </head>
-<body class="supplier-app agency-app">
-  <aside>
-    <div class="sidebar-top">
-      <div class="logo-row"><img class="sidebar-logo roamly-mark--dark" src="/shared/assets/img/logo.png" alt="Roamly"><span class="roamly-stitch" aria-hidden="true"></span><span class="sidebar-brand-caption">Agency Studio</span></div>
-      <nav class="sidebar-nav" aria-label="Agency sections" id="navigation"></nav>
-    </div>
-    <div class="sidebar-bottom"><a class="back-link" href="/subscriptions"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Manage subscription</span></a><a class="back-link" href="/billing"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Billing and receipts</span></a><a class="back-link" href="/assistant"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>AI assistant</span></a><a class="back-link" href="/inbox"><i class="fa-regular fa-comments" aria-hidden="true"></i><span>Inbox</span></a><a class="back-link" href="/agencyDashboard/package-studio"><i class="fa-solid fa-compass" aria-hidden="true"></i><span>Jordan package studio</span></a><a class="back-link" href="/agencyDashboard/package-studio"><i class="fa-solid fa-handshake" aria-hidden="true"></i><span>Partner coordination</span></a>
-      <a class="back-link" href="packages.html"><i class="fa-solid fa-compass" aria-hidden="true"></i><span>Explore packages</span></a>
-      <a class="logout-link" id="agency-logout" href="../travelerDashboard/sign-in.html"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Log Out</span></a>
-      <a class="back-link" href="../travelerDashboard/index.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Main site</span></a>
-    </div>
-  </aside>
+<body class="workspace-navigation supplier-app agency-app">
+  @await Html.PartialAsync("_PartnerWorkspaceRail", true)
   <div class="main-area">
-    <header class="topbar">
+    <header class="topbar"><button type="button" class="workspace-nav-toggle" data-workspace-nav-toggle aria-controls="workspace-sidebar" aria-expanded="false">Menu</button>
       <div class="topbar-left"><h2 id="heading">Dashboard</h2><span class="live-pill" id="access-status"></span></div>
-      <div class="topbar-right"><div class="profile-menu-wrap">
-        <button class="profile-menu-trigger" id="profile-toggle" type="button" aria-expanded="false" aria-controls="agency-menu">
-          <span class="profile-meta"><span class="profile-name" id="account-name"></span><span class="profile-role">Travel agency</span></span>
-          <span class="avatar agency-avatar" aria-hidden="true"><i class="fa-solid fa-compass"></i></span>
-          <i class="fa-solid fa-chevron-down profile-chevron" aria-hidden="true"></i>
-        </button>
-        <div class="profile-dropdown" id="agency-menu" hidden>
-          <div class="profile-dropdown__heading">YOUR ACCOUNT</div>
-          <a class="profile-dropdown__link" href="#profile"><i class="fa-regular fa-user" aria-hidden="true"></i><span><strong>Office profile</strong></span></a>
-          <a class="profile-dropdown__link" href="#billing"><i class="fa-solid fa-wallet" aria-hidden="true"></i><span><strong>Roamly subscription</strong></span></a>
-        </div>
-      </div></div>
-    </header>
+      <div class="topbar-right">@await Html.PartialAsync("_WorkspaceAccount")</div></header>
     <main class="content supplier-workspace"><section id="view"></section><p id="feedback" role="status"></p></main>
   </div>
   <dialog class="supplier-dialog agency-dialog" id="editor" aria-labelledby="editor-title">

@@ -1,0 +1,35 @@
+@model Roamly.Web.Data.Entities.Account
+@{
+    Layout = "~/Views/Shared/_TravelerLayout.cshtml";
+    ViewData["Title"] = "Account Settings";
+}
+@await Html.PartialAsync("_TravelerAccountNav", "settings")
+<header class="workspace-page-heading">
+    <h1>Account Settings</h1>
+    <div class="account-workspace__actions"><a class="btn btn--soft" href="#profile">My Profile</a><a class="btn btn--soft" href="#preferences">Preferences</a></div>
+</header>
+<form class="account-workspace__card account-workspace__review hosting-form" method="post" action="/account/preferences">
+    @Html.AntiForgeryToken()
+    <h2 class="hosting-form__wide" id="profile">My Profile</h2>
+    <label>Full name <input class="input" name="name" maxlength="120" required autocomplete="name" value="@Model.DisplayName"></label>
+    <label>Email address <input class="input" type="email" value="@Model.Email" readonly></label>
+    <label>Phone number <input class="input" name="phone" type="tel" maxlength="32" autocomplete="tel" value="@Model.Phone"></label>
+    <label>City or country of residence <input class="input" name="homeLocation" maxlength="120" value="@Model.HomeLocation"></label>
+    <h2 class="hosting-form__wide" id="preferences">Preferences</h2>
+    <label>Email language
+        <select class="input" name="language">
+            <option value="en" selected="@(Model.PreferredLanguage != "ar")">English</option>
+            <option value="ar" selected="@(Model.PreferredLanguage == "ar")">Arabic</option>
+        </select>
+    </label>
+    <label>Preferred currency
+        <select class="input" name="currency">
+            <option value="JOD" selected="@(Model.PreferredCurrency != "USD")">Jordanian dinar</option>
+            <option value="USD" selected="@(Model.PreferredCurrency == "USD")">US dollar</option>
+        </select>
+    </label>
+    <div class="hosting-form__wide account-workspace__actions">
+        <button type="submit" class="btn btn--primary">Save preferences</button>
+        <a class="btn btn--soft" href="/account/password/forgot">Reset password</a>
+    </div>
+</form>

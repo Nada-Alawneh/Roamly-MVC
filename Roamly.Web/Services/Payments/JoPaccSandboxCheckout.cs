@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Agreements;
 
 namespace Roamly.Web.Services.Payments;
 
@@ -25,6 +26,8 @@ public sealed class JoPaccSandboxCheckout(HttpClient http, RoamlyDbContext db, B
         if (attempt?.MessageId is not null) return "Submitted";
         if (booking.Status != "PendingPayment" || booking.PaymentExpiresUtc is null || booking.PaymentExpiresUtc <= DateTime.UtcNow ||
             booking.PaymentMode != "Full" || booking.CurrencyCode != "JOD") return "Closed";
+        if (ServiceBookingSignatures.Required(booking) && !await ServiceBookingSignatures.BothSignedAsync(db, booking, ct))
+            return "AwaitingSignatures";
         if (await allocations.Calculate(booking, ct) is null) return "AllocationUnavailable";
         if (attempt is null)
         {

@@ -53,55 +53,6 @@
 (function () {
   "use strict";
 
-  const audio = document.getElementById("jordan-anthem");
-  const button = document.getElementById("jordan-anthem-toggle");
-  if (!audio || !button) return;
-
-  const player = button.closest(".jordan-anthem");
-  const status = document.getElementById("jordan-anthem-status");
-  let started = false;
-  let heroVisible = true;
-
-  function updateButton() {
-    button.setAttribute("aria-pressed", String(!audio.paused));
-    player.classList.toggle("is-floating", started && !heroVisible);
-  }
-
-  button.addEventListener("click", async () => {
-    status.textContent = "";
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
-
-    try {
-      await audio.play();
-      started = true;
-      updateButton();
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        status.textContent = document.documentElement.lang === "ar"
-          ? "تعذّر تشغيل التسجيل."
-          : "The recording could not be played.";
-      }
-      updateButton();
-    }
-  });
-
-  audio.addEventListener("play", updateButton);
-  audio.addEventListener("pause", updateButton);
-  player.hidden = false;
-  updateButton();
-
-  new IntersectionObserver(([entry]) => {
-    heroVisible = entry.isIntersecting;
-    updateButton();
-  }).observe(player);
-})();
-
-(function () {
-  "use strict";
-
   const film = document.getElementById("jordan-film");
   const toggle = document.getElementById("jordan-film-toggle");
   if (!film || !toggle) return;
@@ -155,7 +106,32 @@
     madaba: "madaba", "dead-sea": "balqa", karak: "karak", dana: "tafilah", petra: "maan",
     "wadi-rum": "aqaba", aqaba: "aqaba", pella: "irbid", azraq: "zarqa",
   };
+  const farewell = document.getElementById("jordan-farewell-audio");
+  const soundButton = document.getElementById("jordan-farewell-toggle");
+  let finaleActive = false;
   let highlighted;
+
+  function updateSoundButton() {
+    if (!farewell || !soundButton) return;
+    const arabic = document.documentElement.lang === "ar";
+    soundButton.hidden = !finaleActive || farewell.ended || farewell.error !== null;
+    soundButton.textContent = farewell.paused
+      ? (arabic ? "شغّل صوت الختام" : "Play the farewell sound")
+      : (arabic ? "أوقف صوت الختام مؤقتاً" : "Pause the farewell sound");
+  }
+
+  function playFarewell() {
+    farewell?.play().catch(updateSoundButton);
+  }
+
+  soundButton?.addEventListener("click", () => {
+    if (!finaleActive || !farewell) return;
+    if (farewell.paused) playFarewell();
+    else farewell.pause();
+  });
+  for (const event of ["playing", "pause", "ended", "error"]) {
+    farewell?.addEventListener(event, updateSoundButton);
+  }
   let frame = 0;
 
   function updateCopy() {
@@ -185,6 +161,15 @@
       highlighted = next;
     }
     map.classList.toggle("is-finale", finished);
+    if (finished !== finaleActive) {
+      finaleActive = finished;
+      if (finished) playFarewell();
+      else if (farewell) {
+        farewell.pause();
+        farewell.currentTime = 0;
+      }
+    }
+    updateSoundButton();
     const location = next ? arrival.querySelector(".jordan-arrival-location").textContent : "";
     const mapLabel = [arabic ? "خريطة الأردن" : "Map of Jordan", location].filter(Boolean).join(" · ");
     if (mapTitle.textContent !== mapLabel) mapTitle.textContent = mapLabel;
@@ -286,7 +271,7 @@
   const video = document.querySelector("[data-hero-video]");
   if (!video) return;
   const backdrop = document.querySelector(".jordan-feature-film__backdrop video");
-  const anthem = document.getElementById("jordan-anthem");
+  const farewell = document.getElementById("jordan-farewell-audio");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const frame = document.createElement("div");
   frame.className = "jordan-feature-film__video-frame";
@@ -316,7 +301,7 @@
 
   play.addEventListener("click", () => video.play().catch(() => video.focus()));
   video.addEventListener("play", () => {
-    anthem.pause();
+    farewell?.pause();
     updateLabel();
   });
   video.addEventListener("pause", () => {
@@ -327,7 +312,7 @@
   video.addEventListener("playing", syncBackdrop);
   video.addEventListener("seeked", syncBackdrop);
   backdrop.addEventListener("loadedmetadata", syncBackdrop);
-  anthem.addEventListener("play", () => video.pause());
+  farewell?.addEventListener("playing", () => video.pause());
   motion.addEventListener("change", syncBackdrop);
   document.addEventListener("roamly:languagechange", updateLabel);
   updateLabel();

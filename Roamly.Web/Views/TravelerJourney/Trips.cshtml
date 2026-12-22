@@ -1,40 +1,72 @@
 @model Roamly.Web.Controllers.TravelerJourneyController.TripPage
+@using Roamly.Web.Services.Agreements
+@inject Roamly.Web.Services.Payments.PaymentEnvironment PaymentMode
 @{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "My Trips"; }
+@await Html.PartialAsync("_TravelerAccountNav", "trips")
 <header class="workspace-page-heading">
     <h1>My Trips</h1>
     <div class="account-workspace__actions">
-        <a href="/billing">Billing and receipts</a>
-        <a href="/jordan/journey">Explore Jordan your way</a>
+        <a class="btn btn--primary" href="/jordan/plan">Plan my trip</a>
     </div>
 </header>
 <h2>Saved itineraries</h2>
-@if (Model.Plans.Count == 0) { <p>No saved itineraries yet.</p> }
+@if (Model.Plans.Count == 0) { <p class="account-workspace__card">No saved itineraries yet.</p> }
+else { @await Html.PartialAsync("_WorkspaceSearch", "saved-trip-list") }
+<div class="workspace-card-list" id="saved-trip-list">
 @foreach (var plan in Model.Plans)
 {
-    <details class="account-workspace__card workspace-record">
-        <summary><strong data-user-content>@plan.Title</strong> <span>@plan.StartDate?.ToString("yyyy-MM-dd") · @plan.Travelers travelers</span></summary>
-        @foreach (var day in plan.TripPlanDays.OrderBy(row => row.DayNumber))
+    var place = plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place;
+    <article class="account-workspace__card workspace-record traveler-account-card" data-search-record>
+        @if (place is not null)
         {
-            <h3>@day.Title</h3><p data-user-content style="overflow-wrap:anywhere">@day.Details</p>
+            <h3 data-search-text data-text-en="@place.EnglishName" data-text-ar="@place.ArabicName">@place.EnglishName</h3>
         }
-    </details>
+        else { <h3 data-user-content data-search-text>@plan.Title</h3> }
+        <p data-search-text>@(plan.StartDate?.ToString("yyyy-MM-dd")) @if (plan.EndDate != plan.StartDate) { <span>– @(plan.EndDate?.ToString("yyyy-MM-dd"))</span> } · @plan.Travelers <span>Travelers</span></p>
+        <div class="account-workspace__actions">
+            <a class="btn btn--primary" href="/jordan/my-trips/@plan.TripPlanId">Open itinerary</a>
+            <a class="btn btn--soft" href="/jordan/my-trips/@(plan.TripPlanId)?remove=true">Remove itinerary</a>
+        </div>
+    </article>
 }
+</div>
 <h2>Reservations</h2>
-@if (Model.Bookings.Count == 0) { <p>No reservations yet.</p> }
+@if (Model.Bookings.Count == 0) { <p class="account-workspace__card">No reservations yet.</p> }
+else { @await Html.PartialAsync("_WorkspaceSearch", "traveler-reservation-list") }
+<div class="workspace-card-list" id="traveler-reservation-list">
 @foreach (var booking in Model.Bookings)
 {
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
-    <article class="account-workspace__card workspace-record">
-        <h3 data-user-content>@booking.OfferTitle</h3>
-        <p>@booking.ServiceDate.ToString("yyyy-MM-dd") · @booking.PartySize travelers · @((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</p>
-        <p>@(booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status)</p>
+    var pendingService = ServiceBookingSignatures.IsOpen(booking, DateTime.UtcNow);
+    var signed = Model.Signatures.GetValueOrDefault(booking.BookingId);
+    var travelerSigned = signed?.Contains(booking.TravelerId) == true;
+    var supplierSigned = signed?.Contains(booking.PartnerId) == true;
+    var status = pendingService
+        ? !travelerSigned ? "Your signature is needed" : !supplierSigned ? "Waiting for supplier signature" : "Ready for payment"
+        : booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status;
+    <article class="account-workspace__card workspace-record traveler-account-card" data-search-record id="booking-@booking.BookingId">
+        <h3 data-user-content data-search-text>@booking.OfferTitle</h3>
+        <p data-search-text>@booking.ServiceDate.ToString("yyyy-MM-dd") · @booking.PartySize travelers · @((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</p>
+        <p class="account-workspace__status" data-search-text>@status</p>
+        <div class="account-workspace__actions">
         @if (booking.ConfirmedUtc != null)
         {
-            <p><a href="/agreements/booking/@booking.BookingId">View booking agreement</a> · <a href="/refunds/@booking.BookingId">Booking refund</a></p>
+            <a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a>
+            @if (booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) { <a class="btn btn--soft" href="/refunds/@booking.BookingId">Booking refund</a> }
         }
-        <p><a href="/checkout/bookings/@booking.BookingId">Booking payment</a></p>
-        <p><a href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a></p>
-        <small style="overflow-wrap:anywhere">@booking.BookingId</small>
-        @if (booking.CustomOfferId != null) { <p><a href="/package-changes/reservation/@booking.BookingId">View private package reservation</a></p> }
+        @if (pendingService)
+        {
+            <a class="btn @(travelerSigned && supplierSigned ? "btn--soft" : "btn--primary")" href="/agreements/booking/@booking.BookingId">@(travelerSigned ? "View booking agreement" : "Review and sign agreement")</a>
+        }
+        @if (booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow &&
+            (!pendingService || (travelerSigned && supplierSigned)) && (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context)))
+        {
+            <a class="btn btn--primary" href="/checkout/bookings/@booking.BookingId">Pay with JoPACC</a>
+        }
+        @if (!pendingService) { <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a> }
+        @if (booking.CustomOfferId != null) { <a class="btn btn--soft" href="/package-changes/reservation/@booking.BookingId">View private package reservation</a> }
+        </div>
+        @if (booking.PaymentMode == "None") { <p>No payment was collected.</p> }
     </article>
 }
+</div>

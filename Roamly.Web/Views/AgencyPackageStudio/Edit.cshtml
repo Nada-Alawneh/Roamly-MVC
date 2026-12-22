@@ -56,6 +56,10 @@
                     <label class="hosting-form__wide">Itinerary details <textarea class="input" name="details" maxlength="2000" rows="2" required>@existing?.Details</textarea></label>
                     <label>Transport arrangements <input class="input" name="transport" value="@existing?.TransportDetails" maxlength="500" required></label>
                     <label>Meals included <input class="input" name="meals" value="@existing?.Meals" maxlength="250"></label>
+                    <label>Day title in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" required maxlength="160" value="@existing?.TitleArabic"></label>
+                    <label>Itinerary details in Arabic <textarea class="input" name="detailsArabic" lang="ar" dir="rtl" required rows="2" maxlength="2000">@existing?.DetailsArabic</textarea></label>
+                    <label>Transport in Arabic <input class="input" name="transportArabic" lang="ar" dir="rtl" required maxlength="500" value="@existing?.TransportArabic"></label>
+                    <label>Meals in Arabic <input class="input" name="mealsArabic" lang="ar" dir="rtl" maxlength="250" value="@existing?.MealsArabic"></label>
                     @if (index < nights)
                     {
                         var place = Model.Places.FirstOrDefault(row => row.PlaceId == (existing?.DestinationId ?? package.PlaceId))?.EnglishName ?? "Jordan";
@@ -93,6 +97,7 @@
                     @foreach (var supplier in Model.Suppliers) { <option value="@supplier.AccountId" data-user-content>@supplier.BusinessName</option> }
                 </select></label>
                 <label>Activity name <input class="input" name="activity" maxlength="160" required></label>
+                <label>Activity name in Arabic <input class="input" name="activityArabic" lang="ar" dir="rtl" maxlength="160" required></label>
                 <label>Activity time in Jordan <input class="input" name="time" type="time" required></label>
                 <label class="hosting-form__wide">Request details <textarea class="input" name="details" maxlength="1500" rows="2"></textarea></label>
                 <div><button class="btn btn--primary" type="submit">Send activity request</button></div>
@@ -101,7 +106,7 @@
     }
     @foreach (var request in package.CoordinationRequests.OrderBy(row => row.ActivityLocalTime))
     {
-        <article class="account-workspace__card">
+        <article class="account-workspace__card" id="activity-@request.RequestId">
             <div class="account-workspace__request-title"><h3 data-user-content>@request.Activity</h3><span class="account-workspace__status">@request.Status</span></div>
             <p data-user-content>@request.Supplier.BusinessName · @request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</p>
             @if (request.QuotedMinor is long minor) { <p><strong>Group quote</strong> @((minor / 1000m).ToString("F3")) JOD</p> }

@@ -3,6 +3,16 @@
 <p><a href="@Model.BackLink">Back to related record</a></p>
 <section class="account-workspace__card">
     <h1>@Model.Heading</h1>
+    @if (Model.BeforePayment)
+    {
+        <p>Both signatures are required before payment.</p>
+        @if (Model.CanPay) { <a class="btn btn--primary" href="/checkout/bookings/@Model.Id">Pay with JoPACC</a> }
+        else if (!Model.CanSign)
+        {
+            <p>@(User.IsInRole("Traveler") ? "Waiting for supplier signature" :
+                Model.Signatures.Count == 2 ? "Waiting for traveler payment" : "Waiting for traveler signature")</p>
+        }
+    }
     <h2>Agreed terms</h2>
     <p dir="auto" data-user-content style="white-space:pre-wrap;overflow-wrap:anywhere">@Model.Terms</p>
     <dl class="account-workspace__request-details">
@@ -12,7 +22,7 @@
             <div>
                 <dt data-user-content>@(signature?.SignerName ?? signer.Name)</dt>
                 <dd>
-                    @if (signature is null) { <span>Awaiting signature</span> }
+                    @if (signature is null) { <span>@(Model.PaymentRequiredForService && !Model.BeforePayment ? "Signature not recorded" : "Awaiting signature")</span> }
                     else
                     {
                         <span>Signed</span> <time>@signature.SignedUtc.ToString("yyyy-MM-dd HH:mm") UTC</time>

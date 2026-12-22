@@ -225,7 +225,7 @@
     const saved = localStorage.getItem("roamlyLanguage");
     if (saved === "ar" || saved === "en") lang = saved;
   } catch {}
-  const localizedContent = "[data-user-content],[data-localized-content],.user-name,.profile-name,.user-dropdown__email";
+  const localizedContent = "[data-user-content],[data-localized-content],[data-text-en][data-text-ar],.user-name,.profile-name,.user-dropdown__email";
   function t(key) {
     return pairs[key]?.[lang === "ar" ? 1 : 0] || key;
   }
@@ -307,6 +307,10 @@
     document.querySelectorAll("option[data-option-ar][data-option-en]").forEach(option => {
       const label = lang === "ar" ? option.dataset.optionAr : option.dataset.optionEn;
       if (option.textContent !== label) option.textContent = label;
+    });
+    document.querySelectorAll("[data-text-en][data-text-ar]").forEach(el => {
+      const label = lang === "ar" ? el.dataset.textAr : el.dataset.textEn;
+      if (el.textContent !== label) el.textContent = label;
     });
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const nodes = [];
@@ -435,6 +439,7 @@
   });
   const host =
     document.querySelector(".site-header__inner") ||
+    document.querySelector(".workspace-topbar, .workspace-navigation .topbar") ||
     document.querySelector(".topbar-right") ||
     document.body;
   if (host) {

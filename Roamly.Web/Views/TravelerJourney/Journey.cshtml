@@ -1,11 +1,28 @@
-@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Explore Jordan your way"; }
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Your Jordan adventure starts here"; }
 <section class="hosting-intro account-workspace__card">
-    <div><h1>Explore Jordan your way</h1><p>Choose how much of your trip you want to arrange yourself.</p>
+    <div>
+        <h1>Your Jordan adventure starts here</h1>
+        <p>Plan your trip day by day, share an experience with locals, or choose a complete trip arranged by a travel agency.</p>
     </div>
     <img src="/shared/assets/img/jordan/petra.jpg" alt="The Treasury in Petra">
 </section>
 <div class="jordan-guide-grid journey-paths">
-<section class="account-workspace__card"><img src="/shared/assets/img/jordan/wadi-rum.jpg" alt="" width="480" height="270"><h2>Make your own plan</h2><p>Build and save a day-by-day itinerary for Jordan.</p><a class="btn btn--primary" href="/jordan/plan">Plan my trip</a></section>
-<section class="account-workspace__card"><img src="/shared/assets/img/experiences/salt-maqluba-illustration.png" alt="" width="480" height="270"><h2>Book a local experience</h2><p>Pick a single activity from a local supplier.</p><a class="btn btn--primary" href="/jordan/offers?kind=services">Browse experiences</a></section>
-<section class="account-workspace__card"><img src="/shared/assets/img/jordan/ajloun.jpg" alt="" width="480" height="270"><h2>Choose a complete package</h2><p>See trips with a daily program, accommodation and transport arranged by a travel agency.</p><a class="btn btn--primary" href="/jordan/offers?kind=packages">Browse packages</a></section>
+    <section class="account-workspace__card" aria-labelledby="journey-plan-title">
+        <img src="/shared/assets/img/jordan/wadi-rum.jpg" alt="" width="480" height="270">
+        <h2 id="journey-plan-title">Plan Jordan, day by day</h2>
+        <p>Tell us where you want to go and what you love doing. Build a daily itinerary and save it in My Trips to follow at your own pace.</p>
+        <a class="btn btn--primary" href="/jordan/plan">Build my itinerary</a>
+    </section>
+    <section class="account-workspace__card" aria-labelledby="journey-experience-title">
+        <img src="/shared/assets/img/experiences/salt-maqluba-illustration.png" alt="" width="480" height="270">
+        <h2 id="journey-experience-title">Experience Jordan with locals</h2>
+        <p>Cook a traditional dish, walk a nature trail, or hear the stories behind a historic place. Pick an experience and check the dates before booking.</p>
+        <a class="btn btn--primary" href="/jordan/offers?kind=services">Browse experiences</a>
+    </section>
+    <section class="account-workspace__card" aria-labelledby="journey-package-title">
+        <img src="/shared/assets/img/jordan/ajloun.jpg" alt="" width="480" height="270">
+        <h2 id="journey-package-title">Take a trip with the details arranged</h2>
+        <p>Explore complete trips from travel agencies, with pickup, transport, a day-by-day itinerary, and accommodation for overnight stays.</p>
+        <a class="btn btn--primary" href="/jordan/offers?kind=packages">Browse packages</a>
+    </section>
 </div>

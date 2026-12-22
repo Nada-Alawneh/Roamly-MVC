@@ -38,7 +38,7 @@ public sealed class AccountMailService(RoamlyDbContext db)
             db.Notifications.Add(new Notification
             {
                 AccountId = account.AccountId, EventKey = key, Channel = "InApp", Status = "Pending",
-                PayloadJson = JsonSerializer.Serialize(new { Title = "Application review updated", Link = "/inbox" }, JsonSerializerOptions.Web)
+                PayloadJson = JsonSerializer.Serialize(new { Title = subject, Link = "/inbox" }, JsonSerializerOptions.Web)
             });
         }
     }

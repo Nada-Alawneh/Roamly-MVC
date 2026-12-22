@@ -12,7 +12,12 @@
 <section class="account-workspace__card">
     <h1 data-user-content>@booking.OfferTitle</h1>
     <p>@booking.ServiceDate.ToString("yyyy-MM-dd") · @booking.PartySize travelers · @((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</p>
-    @if (booking.ConfirmedUtc != null) { <p><a href="/agreements/booking/@booking.BookingId">View booking agreement</a> · <a href="/refunds/@booking.BookingId">Booking refund</a></p> }
+    @if (booking.ConfirmedUtc != null)
+    {
+        <p><a href="/agreements/booking/@booking.BookingId">View booking agreement</a>
+           @if (booking.PaymentMode != "None") { <span> · </span><a href="/refunds/@booking.BookingId">Booking refund</a> }
+        </p>
+    }
     <h2>Current arrangements</h2>
     <p data-user-content style="white-space:pre-wrap;overflow-wrap:anywhere">@current</p>
     @if (accepted is not null)

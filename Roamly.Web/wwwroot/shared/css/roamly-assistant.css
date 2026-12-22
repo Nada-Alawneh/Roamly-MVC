@@ -1,0 +1,29 @@
+.roamly-assistant {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(.8rem, 2vw, 1.4rem);
+    align-items: start;
+}
+
+.roamly-assistant__header p { margin-block: .55rem 0; color: #fff0d1; }
+.roamly-assistant__input form { margin-block-start: 0; }
+.roamly-assistant__suggestions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.roamly-assistant__suggestions .btn { font-weight: 650; text-align: start; }
+.roamly-assistant__output {
+    min-block-size: 12rem;
+    border-block-start: 3px solid #c49a49;
+}
+.roamly-assistant__output [data-assistant-answer] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.roamly-assistant__output [data-assistant-empty] { color: #62573e; }
+.roamly-assistant textarea { resize: vertical; }
+
+@media (max-width: 50rem) {
+    .roamly-assistant { grid-template-columns: minmax(0, 1fr); }
+}
+.roamly-hotel-map { min-height: 22rem; border: 1px solid #bb954f; border-radius: 1rem; background: #172339; }
+.roamly-hotel-list { display: grid; gap: .85rem; margin-block: 1rem; }
+.roamly-hotel-card { border: 1px solid #dcc9a6; border-radius: 1rem; padding: 1rem; overflow-wrap: anywhere; }
+.roamly-hotel-card.is-selected { border-color: #bb954f; box-shadow: 0 0 0 2px #bb954f; }
+.roamly-hotel-card .btn { padding: .65rem 1rem; min-height: 44px; }
+.roamly-hotel-card h3 { margin-block: 0 .35rem; }
+@media (max-width: 50rem) { .roamly-hotel-map { min-height: 17rem; } }

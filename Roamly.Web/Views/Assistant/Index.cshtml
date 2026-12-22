@@ -4,15 +4,26 @@
     ViewData["Title"] = "Roamly AI assistant";
     var guidance = Model.Role switch {
         "Supplier" => "Draft or improve an experience description.",
-        "Agency" => "Review a package itinerary or find areas to look for hotels.",
+        "Agency" => "Review a package itinerary or search for hotels near a destination.",
         "Host" => "Summarize a hosting request or draft a reply.",
         "Admin" => "Summarize an application and check for missing information.",
         _ => "Ask about Jordan, published offers, or your trips."
     };
+    var suggestions = Model.Role switch
+    {
+        "Supplier" => new[] { ("Describe this experience", "اوصف هاي التجربة"), ("What price and capacity are recorded?", "كم السعر والسعة المسجّلين؟") },
+        "Agency" => new[] { ("Summarize the recorded itinerary", "لخّص برنامج الباقة المسجّل"), ("What transport and lodging are recorded?", "شو النقل والإقامة المسجّلين؟") },
+        "Host" => new[] { ("What date, guest count and fee are recorded?", "شو الموعد وعدد الضيوف والأجر المسجّلين؟"), ("Draft a short reply about this request", "اكتبلي مسودة رد قصيرة عن هالطلب") },
+        "Admin" => new[] { ("What is the application role and status?", "شو نوع الحساب وحالة الطلب؟"), ("Which required details are missing?", "شو المعلومات المطلوبة اللي ناقصة؟") },
+        _ => new[] { ("How many saved trips do I have?", "كم رحلة محفوظة عندي؟"), ("Which packages are currently published?", "شو الباقات المنشورة حاليًا؟") }
+    };
 }
-<section class="account-workspace__card">
+@section Styles { <link rel="stylesheet" href="/shared/css/roamly-assistant.css"> }
+<header class="workspace-page-heading roamly-assistant__header">
+    <div>
     <h1>Roamly AI assistant</h1>
     <p>@guidance</p>
+    </div>
     @{
         var manual = Model.Role switch
         {
@@ -23,35 +34,64 @@
             _ => "/jordan/plan"
         };
     }
-    <p><a href="@manual">Continue manually</a></p>
-    @if (Model.Role != "Traveler" && Model.Records.Count == 0) { <p>No records available for assistance yet.</p> }
+    <div class="account-workspace__actions"><a href="@manual">Continue manually</a></div>
+</header>
+<div class="roamly-assistant">
+<section class="account-workspace__card roamly-assistant__input">
+    @if (Model.Role is not ("Traveler" or "Agency") && Model.Records.Count == 0) { <p>No records available for assistance yet.</p> }
     else
     {
-        <form method="post" action="/assistant" data-assistant-form novalidate class="account-workspace__review hosting-form">
+        <form method="post" action="/assistant" data-assistant-form data-hotel-search="@(Model.Role == "Agency" ? "true" : null)" class="account-workspace__review">
             @Html.AntiForgeryToken()
             <input type="hidden" name="language" value="en" data-ai-language>
             @if (Model.Role != "Traveler")
             {
                 <label>Choose a record
-                    <select name="recordId" class="input" required>
+                    <select name="recordId" class="input" required="@(Model.Role != "Agency")">
                         <option value="">Choose a record</option>
                         @foreach (var row in Model.Records)
                         {
-                            <option value="@row.Id" selected="@(Model.Selected == row.Id)" data-user-content>@row.Label</option>
+                            <option value="@row.Id" selected="@(Model.Selected == row.Id || (Model.Role != "Agency" && Model.Records.Count == 1))"
+                                    data-option-en="@row.Label" data-option-ar="@(row.ArabicLabel ?? row.Label)" data-user-content>@row.Label</option>
                         }
                     </select>
                 </label>
             }
-            <label>Your question <textarea class="input" name="question" rows="4" maxlength="700" required>@Model.Question</textarea></label>
-            <div><button class="btn btn--primary" type="submit" data-ai-submit>Ask Roamly</button></div>
+            <div class="roamly-assistant__suggestions">
+                @foreach (var (english, arabic) in suggestions)
+                {
+                    <button type="button" class="btn btn--soft" data-assistant-prompt data-text-en="@english" data-text-ar="@arabic">@english</button>
+                }
+            </div>
+            <label>Your question <textarea class="input" name="question" rows="3" maxlength="700" dir="auto" required>@Model.Question</textarea></label>
+            <div class="account-workspace__actions">
+                <button class="btn btn--primary" type="submit" data-ai-submit>Ask Roamly</button>
+                @if (Model.Role == "Agency")
+                {
+                    <button class="btn btn--soft" type="submit" name="findHotels" value="true" data-find-hotels>Find hotels</button>
+                }
+            </div>
             <p data-ai-progress role="status" hidden>Preparing your suggestion…</p>
         </form>
     }
 </section>
-<section class="account-workspace__card assistant-result" aria-labelledby="draft-answer" data-assistant-result hidden="@(Model.Answer is null)">
-    <h2 id="draft-answer">AI suggestion</h2>
-    <p data-assistant-answer data-user-content dir="auto">@Model.Answer</p>
-    <p data-assistant-note>Review the suggestion before using it.</p>
+<section class="account-workspace__card roamly-assistant__output" aria-labelledby="draft-answer">
+    <h2 id="draft-answer">Answer</h2>
+    <p data-assistant-empty hidden="@(Model.Answer is not null)">The answer will appear here.</p>
+    <div data-assistant-result hidden="@(Model.Answer is null)" aria-live="polite">
+        <p data-assistant-answer data-user-content dir="auto">@Model.Answer</p>
+    </div>
+    @if (Model.Role == "Agency")
+    {
+        <div data-hotel-results data-map-key="@Model.HotelMapKey" hidden>
+            <div class="roamly-hotel-map" data-hotel-map hidden></div>
+            <p data-hotel-map-status role="status" hidden></p>
+            <div class="roamly-hotel-list" data-hotel-list></div>
+            <p data-hotel-empty hidden>No hotels found. Try a nearby town or landmark.</p>
+            <a class="btn btn--soft" data-hotel-fallback target="_blank" rel="noopener noreferrer" hidden>Find hotels on Google Maps</a>
+        </div>
+    }
+    <p data-assistant-error role="alert" hidden></p>
 </section>
-<p class="account-workspace__card" data-assistant-error role="alert" hidden></p>
-@section Scripts { <script src="/shared/js/assistant-form.js?v=workspace-2" defer></script> }
+</div>
+@section Scripts { <script src="/shared/js/assistant-hotels.js?v=1" defer></script> <script src="/shared/js/assistant-form.js" asp-append-version="true" defer></script> }

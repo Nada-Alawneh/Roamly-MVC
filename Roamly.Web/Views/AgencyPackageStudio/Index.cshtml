@@ -3,33 +3,75 @@
     Layout = "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Jordan package studio";
 }
-<section class="hosting-intro account-workspace__card workspace-section-lead">
-    <div><h1>Jordan package studio</h1><p>Outline the trip, build each day, and agree supplier prices before publishing.</p>
-        <nav class="account-workspace__actions" aria-label="Package workflow"><a href="/jordan/packages">View published packages</a><a href="/package-changes">Package conversations</a><a href="/booking-alternatives">Booking alternatives</a></nav>
+<header class="workspace-page-heading">
+    <div><h1>Travel agency dashboard</h1>
+        @if (Model.Profile is not null) { <p data-user-content>@Model.Profile.BusinessName</p> }
     </div>
-    <img src="/shared/assets/img/jordan/petra.jpg" alt="The Treasury at Petra">
-</section>
-@if (Model.Profile is null)
-{
-    <section class="account-workspace__card">
-        <h2>Agency profile</h2>
+    <div class="account-workspace__actions">
+        @if (Model.Profile is not null)
+        {
+            <a class="btn btn--primary" href="/agencyDashboard/package-studio?create=true#new-package">Create a package</a>
+        }
+        else
+        {
+            <a class="btn btn--primary" href="#agency-profile">Agency profile</a>
+        }
+        <a class="btn btn--soft" href="#agency-bookings-title">Package reservations</a>
+    </div>
+</header>
+<div class="workspace-card-list supplier-overview-grid">
+    <section class="account-workspace__card" aria-labelledby="agency-traveler-messages">
+        <h2 id="agency-traveler-messages">Unread traveler messages</h2>
+        @if (Model.TravelerMessages.Count == 0) { <p>No unread package messages.</p> }
+        @foreach (var task in Model.TravelerMessages)
+        {
+            <div class="account-workspace__request-title">
+                <div><h3 data-user-content>@task.Title</h3><p data-user-content>@task.Party</p></div>
+                <a class="btn btn--soft" href="/package-changes/@task.Id">Open conversation</a>
+            </div>
+        }
+        <div class="account-workspace__actions"><a class="btn btn--soft" href="/package-changes">Package conversations</a></div>
+    </section>
+    <section class="account-workspace__card" aria-labelledby="agency-quotes">
+        <h2 id="agency-quotes">Supplier quotes to review</h2>
+        @if (Model.SupplierQuotes.Count == 0) { <p>No active supplier quotes to review.</p> }
+        @foreach (var task in Model.SupplierQuotes)
+        {
+            <div class="account-workspace__request-title">
+                <div><h3 data-user-content>@task.Title</h3><p data-user-content>@task.Party</p></div>
+                <a class="btn btn--soft" href="/agencyDashboard/package-studio/@task.PackageId#activity-@task.Id">Review supplier quote</a>
+            </div>
+        }
+        <div class="account-workspace__actions"><a class="btn btn--soft" href="#agency-packages-title">Manage packages</a></div>
+    </section>
+</div>
+<details class="account-workspace__card" id="agency-profile" open="@(Model.Profile is null)">
+        <summary>Agency profile</summary>
         <form method="post" action="/agencyDashboard/package-studio/profile" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
-            <label>Agency name <input class="input" name="name" maxlength="160" required></label>
-            <label>Tourism license number <input class="input" name="registrationNumber" maxlength="100" required></label>
+            <label>Agency name <input class="input" name="name" value="@Model.Profile?.BusinessName" maxlength="160" required></label>
+            @if (Model.Profile is null)
+            {
+                <label>Tourism license number <input class="input" name="registrationNumber" maxlength="100" required></label>
+            }
+            else
+            {
+                <p><strong>Tourism license number</strong> <span data-user-content>@Model.Profile.RegistrationNumber</span></p>
+            }
             <div><button class="btn btn--primary" type="submit">Save agency profile</button></div>
         </form>
-    </section>
-}
-else
+</details>
+@if (Model.Profile is not null)
 {
-    <details class="account-workspace__card">
+    <details class="account-workspace__card" id="new-package" open="@Model.CreatePackage">
         <summary>Create a package</summary>
         <form method="post" action="/agencyDashboard/package-studio/new" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
-            <label>Package name <input class="input" name="title" maxlength="160" required></label>
+            <label>Package name in English <input class="input" name="title" lang="en" dir="ltr" maxlength="160" required></label>
+            <label>Package name in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" maxlength="160" required></label>
             <label>Main destination
                 <select class="input" name="placeId" required>
+                    <option value="">Choose a destination</option>
                     @foreach (var place in Model.Places) { <option value="@place.PlaceId" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
                 </select>
             </label>
@@ -40,19 +82,54 @@ else
             <label>Traveler origin <select class="input" name="audience"><option value="Local">From within Jordan</option><option value="Inbound">Arriving from abroad</option><option value="Both">Local and inbound</option></select></label>
             <label>Pickup point <input class="input" name="pickup" maxlength="200" placeholder="Meeting point or arrival airport" required></label>
             <label>Drop-off point <input class="input" name="dropoff" maxlength="200" required></label>
-            <label class="hosting-form__wide">Public description <textarea class="input" name="description" rows="3" maxlength="2000" required></textarea></label>
+            <label>Pickup point in Arabic <input class="input" name="pickupArabic" lang="ar" dir="rtl" maxlength="200" required></label>
+            <label>Drop-off point in Arabic <input class="input" name="dropoffArabic" lang="ar" dir="rtl" maxlength="200" required></label>
+            <label>Public description in English <textarea class="input" name="description" lang="en" dir="ltr" rows="3" maxlength="2000" required></textarea></label>
+            <label>Public description in Arabic <textarea class="input" name="descriptionArabic" lang="ar" dir="rtl" rows="3" maxlength="2000" required></textarea></label>
             <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Create draft and build days</button></div>
         </form>
     </details>
 }
-<section class="hosting-requests">
-    <h2>Jordan packages</h2>
+<section class="hosting-requests" aria-labelledby="agency-packages-title">
+    <div class="account-workspace__request-title">
+        <h2 id="agency-packages-title">Jordan packages</h2>
+        <a class="btn btn--soft" href="/jordan/packages">View published packages</a>
+    </div>
     @if (Model.Packages.Count == 0) { <p class="account-workspace__card">No packages yet.</p> }
+    @await Html.PartialAsync("_WorkspaceSearch", "agency-package-list")
+    <div id="agency-package-list" class="workspace-card-list">
     @foreach (var package in Model.Packages)
     {
-        <article class="account-workspace__card">
-            <div class="account-workspace__request-title"><h3 data-user-content>@package.Title</h3><span class="account-workspace__status">@package.Status</span></div>
-            <a class="btn btn--soft" href="/agencyDashboard/package-studio/@package.PackageId">Open itinerary</a>
+        <article class="account-workspace__card" data-search-record>
+            <div class="account-workspace__request-title"><h3 data-user-content data-search-text>@package.Title</h3><span class="account-workspace__status" data-search-text>@package.Status</span></div>
+            <div class="account-workspace__actions">
+                <a class="btn btn--soft" href="/agencyDashboard/package-studio/@package.PackageId">@(package.Status == "Draft" ? "Continue package draft" : "Open itinerary")</a>
+            </div>
         </article>
     }
+    </div>
+</section>
+<section class="hosting-requests" aria-labelledby="agency-bookings-title">
+    <h2 id="agency-bookings-title">Package reservations</h2>
+    @if (Model.Bookings.Count == 0) { <p class="account-workspace__card">No reservations yet.</p> }
+    @await Html.PartialAsync("_WorkspaceSearch", "agency-reservation-list")
+    <div id="agency-reservation-list" class="workspace-card-list">
+        @foreach (var booking in Model.Bookings)
+        {
+            <article class="account-workspace__card" data-search-record>
+                <div class="account-workspace__request-title">
+                    <h3 data-user-content data-search-text>@booking.Title</h3>
+                    <span class="account-workspace__status" data-search-text>@booking.Status</span>
+                </div>
+                <p><time datetime="@booking.Date.ToString("yyyy-MM-dd")" data-search-text>@booking.Date.ToString("yyyy-MM-dd")</time> · @booking.Travelers <span>Travelers</span></p>
+                @if (booking.Confirmed)
+                {
+                    <div class="account-workspace__actions">
+                        <a class="btn btn--soft" href="/agreements/booking/@booking.Id">View booking agreement</a>
+                        <a class="btn btn--soft" href="/booking-alternatives/@booking.Id">Review booking arrangements</a>
+                    </div>
+                }
+            </article>
+        }
+    </div>
 </section>

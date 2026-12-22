@@ -357,6 +357,14 @@ namespace Roamly.Web.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("DescriptionArabic")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("DropoffArabic")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
@@ -382,6 +390,10 @@ namespace Roamly.Web.Data.Migrations
                     b.Property<long?>("OtherCostMinor")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("PickupArabic")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("PlaceId")
                         .HasColumnType("int");
 
@@ -401,6 +413,10 @@ namespace Roamly.Web.Data.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("TitleArabic")
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
@@ -610,7 +626,7 @@ namespace Roamly.Web.Data.Migrations
                         {
                             t.HasTrigger("TR_Bookings_Inbox");
 
-                            t.HasCheckConstraint("CK_Bookings_1", "PaymentMode IN ('Full','Split')");
+                            t.HasCheckConstraint("CK_Bookings_1", "PaymentMode IN ('Full','Split','None')");
 
                             t.HasCheckConstraint("CK_Bookings_10", "PartnerId <> TravelerId");
 
@@ -1082,6 +1098,10 @@ namespace Roamly.Web.Data.Migrations
 
                     b.Property<string>("Activity")
                         .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("ActivityArabic")
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
@@ -1701,6 +1721,10 @@ namespace Roamly.Web.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("DetailsArabic")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("HotelName")
                         .HasMaxLength(180)
                         .HasColumnType("nvarchar(180)");
@@ -1713,6 +1737,10 @@ namespace Roamly.Web.Data.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<string>("MealsArabic")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<short?>("Rooms")
                         .HasColumnType("smallint");
 
@@ -1720,6 +1748,14 @@ namespace Roamly.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("TitleArabic")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("TransportArabic")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("TransportDetails")
                         .HasMaxLength(500)
@@ -1775,6 +1811,12 @@ namespace Roamly.Web.Data.Migrations
                     b.Property<string>("LicenseStorageKey")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("ManualAccessGrantedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ManualAccessUntilUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("OnboardingCompletedUtc")
                         .HasPrecision(3)
@@ -2214,6 +2256,10 @@ namespace Roamly.Web.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("(newsequentialid())");
 
+                    b.Property<string>("AvailabilityArabic")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("AvailabilityNotes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -2233,6 +2279,10 @@ namespace Roamly.Web.Data.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("DescriptionArabic")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
@@ -2271,6 +2321,10 @@ namespace Roamly.Web.Data.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("TitleArabic")
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 

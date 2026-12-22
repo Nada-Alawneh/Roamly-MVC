@@ -12,33 +12,20 @@
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="../shared/css/partner-workspace.css">
   <link rel="stylesheet" href="../shared/css/features.css">
-<script src="../shared/js/platform.js" defer></script></head>
-<body class="profile-page supplier-profile-page">
-  <aside>
-    <div class="sidebar-top">
-      <div class="logo-row">
-        <img class="sidebar-logo roamly-mark--dark" src="/shared/assets/img/logo.png" alt="Roamly Command Hub"><span class="roamly-stitch" aria-hidden="true"></span>
-        <span class="sidebar-brand-caption">Supplier Studio</span>
-      </div>
-      <nav class="sidebar-nav" aria-label="Supplier sections">
-<a href="index.html#dashboard" class="admin-nav-link"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></a><a href="index.html#employees" class="admin-nav-link"><i class="fa-solid fa-users"></i><span>Employees</span></a><a href="index.html#adventure" class="admin-nav-link"><i class="fa-solid fa-person-hiking"></i><span>Adventure &amp; Nature</span></a><a href="index.html#culinary" class="admin-nav-link"><i class="fa-solid fa-utensils"></i><span>Culinary &amp; Food</span></a><a href="index.html#culture" class="admin-nav-link"><i class="fa-solid fa-landmark"></i><span>Culture &amp; History</span></a><a href="index.html#messages" class="admin-nav-link"><i class="fa-solid fa-comments"></i><span>Traveler messages</span></a><a href="index.html#requests" class="admin-nav-link"><i class="fa-solid fa-calendar-check"></i><span>Bookings</span></a><a href="index.html#billing" class="admin-nav-link"><i class="fa-solid fa-wallet"></i><span>Roamly subscription</span></a>
-<a href="index.html#community" class="admin-nav-link"><i class="fa-solid fa-bell"></i><span>Community mentions</span></a>
-<a href="profile.html#profile" class="admin-nav-link active" aria-current="page"><i class="fa-regular fa-user"></i><span>My Profile</span></a>
-      </nav>
-    </div>
-    <div class="sidebar-bottom">
-      <a href="../travelerDashboard/sign-in.html" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i><span>Log Out</span></a>
-      <a href="../travelerDashboard/index.html" class="back-link"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Back to Main Site</span></a>
-    </div>
-  </aside>
+  <script src="../shared/js/platform.js" defer></script>
+  <link rel="stylesheet" href="/shared/css/workspace-navigation.css">
+  <script src="/shared/js/workspace-navigation.js" asp-append-version="true" defer></script>
+</head>
+<body class="workspace-navigation profile-page supplier-profile-page">
+  @await Html.PartialAsync("_PartnerWorkspaceRail", false)
 
   <div class="main-area">
-    <header class="topbar">
+    <header class="topbar"><button type="button" class="workspace-nav-toggle" data-workspace-nav-toggle aria-controls="workspace-sidebar" aria-expanded="false">Menu</button>
       <div class="topbar-left">
         <h2>Supplier Profile</h2>
         <span class="live-pill"><span class="live-dot"></span> Account center</span>
       </div>
-      <a class="profile-back" href="supplier-dashboard.html"><i class="fa-solid fa-arrow-left"></i> Back to dashboard</a>
+      <div class="topbar-right">@await Html.PartialAsync("_WorkspaceAccount")</div>
     </header>
 
     <main class="content profile-main">
@@ -128,7 +115,6 @@
   <div class="profile-toast" id="profileToast" role="status" aria-live="polite"><i class="fa-solid fa-circle-check"></i><span id="profileToastMessage"></span></div>
   <dialog class="photo-change-dialog" id="photoChangeDialog" aria-labelledby="photoChangeTitle"><div class="photo-change-dialog__content"><button type="button" id="closePhotoChange" class="workspace-dialog-close" aria-label="Close dialog">×</button><span class="section-icon section-icon--gold"><i class="fa-solid fa-camera"></i></span><p class="section-kicker">PROFILE PHOTO</p><h2 id="photoChangeTitle">Use this photo?</h2><p>Save it to update your profile photo, cancel to keep the current one, or remove the profile photo.</p><img class="photo-change-preview" id="photoChangePreview" alt="Preview of the selected profile photo"><div class="photo-change-dialog__actions"><button class="photo-action-remove" id="removePhoto" type="button">Remove photo</button><button class="photo-action-cancel" id="cancelPhotoChange" type="button">Cancel</button><button class="photo-action-save" id="savePhotoChange" type="button">Save change</button></div></div></dialog>
   <script src="supplier-profile.js" defer></script>
-  <script src="../shared/js/sidebar-controls.js" defer></script>
 <script src="../shared/js/translations-ar.js?v=concierge-map-1" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
 <script src="../shared/js/roamly-features.js" defer></script>
 <script src="../shared/js/integration.js" defer></script>
@@ -137,5 +123,7 @@
     <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
     <script src="/shared/js/identity-session.js" defer></script>
 }
+<div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
+<script src="/shared/js/identity-session.js" defer></script>
 </body>
 </html>

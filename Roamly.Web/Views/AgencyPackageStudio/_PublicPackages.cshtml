@@ -1,0 +1,68 @@
+@model IReadOnlyList<Roamly.Web.Services.Catalog.PublishedPackageCatalog.PublicPackage>
+@{ var selections = ViewData["PlanOfferSelections"] as IReadOnlyDictionary<Guid, Roamly.Web.DTOs.PlanOfferSelection>; }
+@foreach (var package in Model)
+{
+    var price = package.PriceMinor / (decimal)Math.Pow(10, package.Digits);
+    var selection = selections?.GetValueOrDefault(package.Id);
+    <article class="account-workspace__card catalog-package offer-package">
+        <div class="catalog-package__media" hidden="@(package.Media.Count == 0)">
+            @foreach (var item in package.Media.Take(1))
+            {
+                if (item.Kind == "Image") { <img src="@item.Url" alt="" loading="lazy" referrerpolicy="no-referrer"> }
+                if (item.Kind == "Video") { <video src="@item.Url" aria-label="Offer video" controls preload="none"></video> }
+            }
+        </div>
+        <h2 data-text-en="@package.Title" data-text-ar="@(package.TitleArabic ?? "باقة سياحية")">@package.Title</h2>
+        <p><span data-text-en="@package.Place" data-text-ar="@package.ArabicPlace">@package.Place</span> · <span dir="auto" data-user-content>@package.Agency</span></p>
+        <p><time datetime="@package.Start.ToString("yyyy-MM-dd")">@package.Start.ToString("yyyy-MM-dd")</time> – <time datetime="@package.End.ToString("yyyy-MM-dd")">@package.End.ToString("yyyy-MM-dd")</time></p>
+        <dl class="account-workspace__request-details">
+            <div><dt>Price per person</dt><dd>@price.ToString($"F{package.Digits}") @package.Currency</dd></div>
+            <div><dt>Travelers</dt><dd>@package.Capacity</dd></div>
+        </dl>
+        @if (selection is not null) { @await Html.PartialAsync("_PlanOfferTerms", selection) }
+        <details class="offer-details">
+            <summary>View itinerary</summary>
+            <p data-text-en="@package.Description" data-text-ar="@(package.DescriptionArabic ?? "الوصف العربي قيد الإعداد.")">@package.Description</p>
+            @if (package.Media.Count > 1)
+            {
+                <div class="catalog-package__media">
+                @foreach (var item in package.Media.Skip(1))
+                {
+                    if (item.Kind == "Image") { <img src="@item.Url" alt="" loading="lazy" referrerpolicy="no-referrer"> }
+                    if (item.Kind == "Video") { <video src="@item.Url" aria-label="Offer video" controls preload="none"></video> }
+                }
+                </div>
+            }
+        <dl class="account-workspace__request-details">
+            <div><dt>Traveler origin</dt><dd>@(package.Audience == "Inbound" ? "Arriving from abroad" : package.Audience == "Local" ? "From within Jordan" : "Local and inbound")</dd></div>
+            <div><dt>Pickup point</dt><dd data-text-en="@package.Pickup" data-text-ar="@(package.PickupArabic ?? "تُراجع مع المكتب")">@package.Pickup</dd></div>
+            <div><dt>Drop-off point</dt><dd data-text-en="@package.Dropoff" data-text-ar="@(package.DropoffArabic ?? "تُراجع مع المكتب")">@package.Dropoff</dd></div>
+        </dl>
+        @foreach (var day in package.Days)
+        {
+            <details>
+                <summary><span>Day</span> @day.Number · <span data-text-en="@day.Title" data-text-ar="@(day.TitleArabic ?? "برنامج اليوم")">@day.Title</span></summary>
+                @if (day.Place is not null) { <p data-text-en="@day.Place" data-text-ar="@day.ArabicPlace">@day.Place</p> }
+                <p data-text-en="@day.Details" data-text-ar="@(day.DetailsArabic ?? "تفاصيل اليوم بالعربي قيد الإعداد.")">@day.Details</p>
+                <p><strong>Transport arrangements</strong> <span data-text-en="@day.Transport" data-text-ar="@(day.TransportArabic ?? "تُراجع مع المكتب")">@day.Transport</span></p>
+                @if (!string.IsNullOrWhiteSpace(day.Meals)) { <p><strong>Meals included</strong> <span data-text-en="@day.Meals" data-text-ar="@(day.MealsArabic ?? "تُراجع مع المكتب")">@day.Meals</span></p> }
+                @if (!string.IsNullOrWhiteSpace(day.Hotel)) { <p><strong>Included hotel</strong> <span data-user-content>@day.Hotel</span></p> }
+                @foreach (var activity in day.Activities)
+                {
+                    <p><strong>Included activity</strong> <span data-text-en="@activity.English" data-text-ar="@(activity.Arabic ?? "تُراجع مع المكتب")">@activity.English</span></p>
+                }
+            </details>
+        }
+        </details>
+        <div class="account-workspace__actions catalog-actions"><a class="btn btn--primary" href="@(selection?.BookingPath ?? Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString($"/jordan/reserve/package/{package.Id}", "returnTo", Context.Request.Path + Context.Request.QueryString))">Book package</a>
+        @if (User.IsInRole("Traveler"))
+        {
+            <a class="btn btn--soft" href="/package-changes/start/@package.Id">Request a package change</a>
+        }
+        else if (User.Identity?.IsAuthenticated != true)
+        {
+            <a class="btn btn--soft" href="/travelerDashboard/sign-in.html?next=package-change-@package.Id">Sign in to request a package change</a>
+        }
+        </div>
+    </article>
+}

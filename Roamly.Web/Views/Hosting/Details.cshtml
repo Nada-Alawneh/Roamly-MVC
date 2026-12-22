@@ -7,7 +7,8 @@
 <header class="workspace-page-heading">
     <h1>Hosting request</h1>
     <div class="account-workspace__actions">
-        <a href="/hosting">Back to hosting requests</a>
+        <a class="btn btn--soft" href="/hosting">Back to hosting requests</a>
+        @if (request.Status == "Pending") { <a class="btn btn--soft" href="#hosting-compose">Ask for clarification</a> }
         @if (request.Status == "Accepted") { <a href="/agreements/hosting/@request.Id">Review and sign agreement</a> }
         @if (!Model.IsSupplier) { <a href="/assistant?recordId=@request.Id">Summarize request with AI</a> }
     </div>
@@ -47,7 +48,7 @@
 }
 <form class="account-workspace__card account-workspace__review" method="post" action="/hosting/@request.Id/messages">
     @Html.AntiForgeryToken()
-    <label>Your message <textarea class="input" name="body" rows="3" maxlength="2000" required></textarea></label>
+    <label>Your message <textarea class="input" id="hosting-compose" name="body" rows="3" maxlength="2000" dir="auto" required></textarea></label>
     <div><button class="btn btn--primary" type="submit">Send message</button></div>
 </form>
 @section Scripts {

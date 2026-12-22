@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="../shared/css/layout.css" />
     <link rel="stylesheet" href="../shared/css/components.css" />
     <link rel="stylesheet" href="/shared/css/features.css?v=narrative-player-2" />
-    <link rel="stylesheet" href="/travelerDashboard/css/jordan-narrative.css?v=chapter-gallery-1" />
+    <link rel="stylesheet" href="/travelerDashboard/css/jordan-narrative.css" asp-append-version="true" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css"
@@ -30,14 +30,6 @@
             <p>Every road in Jordan has a story waiting for you.</p>
             <div class="jordan-feature-film__actions">
               <a class="btn btn--primary" href="#jordan-chapters-title">Explore places in Jordan</a>
-              <div class="jordan-anthem">
-                <button class="jordan-anthem-toggle" type="button" id="jordan-anthem-toggle" aria-pressed="false">
-                  <span class="jordan-anthem-icon" aria-hidden="true"></span>
-                  <span data-i18n="jordanAnthem">Royal Jordanian Anthem</span>
-                </button>
-                <span class="sr-only" id="jordan-anthem-status" role="status"></span>
-                <audio id="jordan-anthem" src="/shared/assets/img/jordan/jordan-anthem.ogg" preload="none" loop></audio>
-              </div>
             </div>
           </div>
           <video class="jordan-feature-film__player" src="/shared/assets/img/jordan/narrative-hero.mp4?v=2"
@@ -382,6 +374,7 @@
         </article>
       </section>
       <div id="jordan-continuation" class="container jordan-continuation" hidden data-user-content></div>
+      <audio id="jordan-farewell-audio" src="/shared/assets/img/jordan/narrative-farewell.m4a" preload="none"></audio>
       <div class="jordan-route" hidden>
         <div class="jordan-route-mark">
           <canvas class="jordan-route-flag" width="240" height="166" aria-hidden="true"></canvas>
@@ -404,6 +397,7 @@
         <div class="jordan-route-copy" data-user-content>
           <strong></strong>
           <p></p>
+          <button id="jordan-farewell-toggle" class="jordan-continue jordan-farewell-toggle" type="button" hidden>Play the farewell sound</button>
         </div>
       </div>
       <p class="container jordan-credits"><a href="../shared/assets/img/jordan/CREDITS.md">Media credits</a></p>
@@ -416,7 +410,7 @@
     <script src="../shared/js/integration.js" defer></script>
     <script src="js/jordan-places.js" defer></script>
     <script src="/travelerDashboard/js/jordan-gallery.js" defer></script>
-    <script src="/travelerDashboard/js/jordan-narrative.js?v=chapter-bands-1" defer></script>
+    <script src="/travelerDashboard/js/jordan-narrative.js" asp-append-version="true" defer></script>
 
 @if (User.Identity?.IsAuthenticated == true)
 {

@@ -1,0 +1,8 @@
+@model string
+<div class="workspace-search" data-workspace-search data-target="@Model" hidden>
+    <label>
+        <span>Search this list</span>
+        <input class="input" type="search" autocomplete="off" maxlength="120" aria-controls="@Model">
+    </label>
+    <p data-search-empty role="status" hidden>No results match your search.</p>
+</div>

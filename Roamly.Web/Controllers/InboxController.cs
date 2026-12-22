@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Catalog;
+using Roamly.Web.Services.Hosting;
 
 namespace Roamly.Web.Controllers;
 
@@ -19,35 +20,43 @@ namespace Roamly.Web.Controllers;
 public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
     SupplierCatalogService catalog) : Controller
 {
-    public sealed record Entry(Guid Id, string Kind, string Other, DateTime Updated, int Unread);
-    public sealed record InboxPage(List<Entry> Threads, Guid? ApplicationId, bool Admin, int NoticeCount);
+    public sealed record Entry(Guid Id, string Kind, string Other, string? Role, DateTime Updated, int Unread, string? Preview);
+    public sealed record InboxPage(List<Entry> Threads, Guid? ApplicationId, bool Admin, int NoticeCount, string? RoleFilter, bool UnreadOnly,
+        IReadOnlyList<string> PartnerRoles);
     public sealed record Line(long Id, string Name, bool Mine, string Body, DateTime SentUtc);
-    public sealed record ThreadPage(Guid Id, string Kind, List<Line> Messages, string? Related);
+    public sealed record ThreadPage(Guid Id, string Kind, List<Line> Messages, string? Related, string Name, string? OtherRole);
     public sealed record NoticeItem(Guid Id, string Title, string? Link, DateTime CreatedUtc, bool Read);
     private sealed record Actor(Guid Id, string Role, bool Applicant);
     public sealed record NoticeContent(string Title, string? Link);
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(string? role, bool unreadOnly, CancellationToken ct)
     {
         var actor = await Current(ct);
         if (actor is null) return Forbid();
-        var rows = await Threads(actor).Select(row => new
+        var partnerRoles = ConversationAccess.PartnerRoles(actor.Role, actor.Applicant);
+        role = role is not null && partnerRoles.Contains(role) ? role : null;
+        var rows = await Threads(actor).Where(row => role == null || row.Conversation.ConversationParticipants
+            .Any(other => other.AccountId != actor.Id && other.Account.RoleCode == role)).Select(row => new
         {
             Id = row.ConversationId,
             Kind = row.Conversation.ConversationKind,
             Other = row.Conversation.ConversationParticipants.Where(other => other.AccountId != actor.Id)
                 .Select(other => other.Account.DisplayName).FirstOrDefault() ?? "Roamly",
+            Role = row.Conversation.ConversationParticipants.Where(other => other.AccountId != actor.Id)
+                .Select(other => other.Account.RoleCode).FirstOrDefault(),
+            Preview = db.Messages.Where(message => message.ConversationId == row.ConversationId)
+                .OrderByDescending(message => message.MessageId).Select(message => message.Body).FirstOrDefault(),
             Updated = db.Messages.Where(message => message.ConversationId == row.ConversationId)
                 .Max(message => (DateTime?)message.SentUtc) ?? row.Conversation.StartedUtc,
             Unread = db.Messages.Count(message => message.ConversationId == row.ConversationId && message.SenderId != actor.Id &&
                 (row.LastReadUtc == null || message.SentUtc > row.LastReadUtc))
-        }).OrderByDescending(row => row.Updated).ToListAsync(ct);
-        var entries = rows.Select(row => new Entry(row.Id, row.Kind, row.Other, row.Updated, row.Unread)).ToList();
+        }).Where(row => !unreadOnly || row.Unread > 0).OrderByDescending(row => row.Updated).ToListAsync(ct);
+        var entries = rows.Select(row => new Entry(row.Id, row.Kind, row.Other, row.Role, row.Updated, row.Unread, row.Preview)).ToList();
         var application = actor.Applicant ? await db.AccountReviews.Where(row => row.AccountId == actor.Id && row.Status == "Pending")
             .OrderByDescending(row => row.CreatedUtc).Select(row => (Guid?)row.Id).FirstOrDefaultAsync(ct) : null;
         var unread = await Notices(actor).CountAsync(row => row.ReadUtc == null, ct);
-        return View(new InboxPage(entries, application, actor.Role == "Admin", unread));
+        return View(new InboxPage(entries, application, actor.Role == "Admin", unread, role, unreadOnly, partnerRoles));
     }
 
     [HttpGet("{id:guid}")]
@@ -64,18 +73,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
                 row.SenderId == actor.Id, row.Body, row.SentUtc)).ToListAsync(ct);
         lines.Reverse();
         if (lines.LastOrDefault() is { } last)
-        {
-            await Threads(actor).Where(row => row.ConversationId == id &&
-                (row.LastReadUtc == null || row.LastReadUtc < last.SentUtc))
-                .ExecuteUpdateAsync(set => set.SetProperty(row => row.LastReadUtc, last.SentUtc), ct);
-            var link = $"/inbox/{id}";
-            var seenAt = DateTime.UtcNow;
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE roamly.Notifications SET ReadUtc = {seenAt}
-                WHERE AccountId = {actor.Id} AND Channel = 'InApp' AND ReadUtc IS NULL AND CreatedUtc <= {last.SentUtc}
-                  AND EventKey LIKE 'message:%' AND JSON_VALUE(PayloadJson, '$.link') = {link}
-                """, ct);
-        }
+            await ConversationAccess.MarkReadAsync(db, actor.Id, id, last.SentUtc, ct);
 
         var related = conversation.ConversationKind switch
         {
@@ -86,7 +84,9 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
             "AccountReview" when actor.Role == "Admin" => "/adminDashboard/account-reviews",
             _ => null
         };
-        return View(new ThreadPage(id, conversation.ConversationKind, lines, related));
+        var recipient = await db.ConversationParticipants.Where(row => row.ConversationId == id && row.AccountId != actor.Id)
+            .Select(row => new { row.Account.DisplayName, row.Account.RoleCode }).FirstOrDefaultAsync(ct);
+        return View(new ThreadPage(id, conversation.ConversationKind, lines, related, recipient?.DisplayName ?? "Roamly", recipient?.RoleCode));
     }
 
     [HttpPost("{id:guid}/messages")]
@@ -111,7 +111,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         var actor = await Current(ct);
         if (actor?.Role != "Traveler") return Forbid();
         var service = (await catalog.PublicAsync(ct)).FirstOrDefault(row => row.Id == id);
-        return service is null ? NotFound() : View(new Entry(id, "ServiceInquiry", service.Title, DateTime.UtcNow, 0));
+        return service is null ? NotFound() : View(new Entry(id, "ServiceInquiry", service.Title, "Supplier", DateTime.UtcNow, 0, null));
     }
 
     [HttpPost("service/{id:guid}")]
@@ -208,10 +208,8 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         row.AccountId == actor.Id && row.Channel == "InApp" &&
         (!actor.Applicant || row.EventKey.StartsWith("message:") || row.EventKey.StartsWith("review:")));
 
-    private IQueryable<ConversationParticipant> Threads(Actor actor) => db.ConversationParticipants.AsNoTracking()
-        .Where(row => row.AccountId == actor.Id && row.HiddenUtc == null &&
-            (actor.Applicant ? row.Conversation.ConversationKind == "AccountReview" :
-             row.Conversation.ConversationKind != "Friends"));
+    private IQueryable<ConversationParticipant> Threads(Actor actor) =>
+        ConversationAccess.For(db, actor.Id, actor.Role, actor.Applicant).AsNoTracking();
 
     private async Task<Actor?> Current(CancellationToken ct)
     {

@@ -105,9 +105,7 @@
     background:var(--concierge-ink);
     color:#fff7e8;
 }
-.roamly-ai-widget .roamly-ai-chips,
 .roamly-ai-widget .roamly-ai-form { background:var(--concierge-paper); }
-.roamly-ai-widget .roamly-ai-chip { color:#53380f; border-color:#d9bc82; }
 .roamly-ai-widget .roamly-ai-send {
     min-block-size:44px;
     background:var(--concierge-gold);

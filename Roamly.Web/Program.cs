@@ -41,11 +41,13 @@ builder.Services.AddScoped<BookingAllocationService>();
 builder.Services.AddScoped<AgreementTerms>();
 builder.Services.AddScoped<SimulatedBookingPayment>();
 builder.Services.AddScoped<PaymentEnvironment>();
+builder.Services.AddScoped<Roamly.Web.Services.AI.ServiceOfferTranslator>();
 builder.Services.AddHttpClient<JoPaccSandboxCheckout>(client =>
 {
     client.BaseAddress = new Uri(JoPaccSandboxCheckout.SandboxOrigin);
     client.Timeout = TimeSpan.FromSeconds(20);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient<AgencyHotelSearch>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddHttpClient<OllamaClient>((services, client) =>
 {
     var cfg = services.GetRequiredService<IConfiguration>();

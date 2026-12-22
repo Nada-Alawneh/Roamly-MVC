@@ -6,25 +6,51 @@ namespace Roamly.Web.Services.AI;
 
 public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService catalog, TravelerLookupPlanner planner)
 {
-    public sealed record Record(Guid Id, string Label, string Status);
-    public sealed record Context(string Task, object Facts);
+    public sealed record Record(Guid Id, string Label, string Status, string? ArabicLabel = null);
+    public sealed record Context(string Task, object Facts, string? RecordSummary = null);
+    public sealed record PublicOffer(string Title, string Destination, string Kind, decimal Price, string Currency, string Unit);
+
+    public async Task<PublicOffer[]> PublicOffers(string question, string? previousQuestion, CancellationToken ct)
+    {
+        var places = await db.Places.AsNoTracking().Where(row => row.IsActive)
+            .Select(row => new { row.PlaceId, row.EnglishName, row.ArabicName }).ToListAsync(ct);
+        var combined = question + " " + previousQuestion;
+        var selected = places.Where(place => question.Contains(place.EnglishName, StringComparison.OrdinalIgnoreCase) ||
+            question.Contains(place.ArabicName, StringComparison.Ordinal)).ToArray();
+        if (selected.Length == 0)
+            selected = places.Where(place => combined.Contains(place.EnglishName, StringComparison.OrdinalIgnoreCase) ||
+                combined.Contains(place.ArabicName, StringComparison.Ordinal)).ToArray();
+        var ids = selected.Select(place => place.PlaceId).ToArray();
+        var services = (await catalog.PublicAsync(ct)).Where(row => row.PriceMinor > 0 && row.Capacity > 0 &&
+            (ids.Length == 0 || ids.Contains(row.PlaceId))).Take(4)
+            .Select(row => new PublicOffer(row.Title, row.Place, "Service", row.PriceMinor / (decimal)Math.Pow(10, row.Digits),
+                row.Currency, row.PricingUnit));
+        var packages = await AgencyPackageAvailability.Published(db, DateTime.UtcNow)
+            .Where(row => ids.Length == 0 || ids.Contains(row.PlaceId))
+            .OrderBy(row => row.StartDate).Take(4).Select(row => new { row.Title, Destination = row.Place.EnglishName,
+                row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits }).ToListAsync(ct);
+        return services.Concat(packages.Select(row => new PublicOffer(row.Title, row.Destination, "Package",
+            row.PriceMinor / (decimal)Math.Pow(10, row.MinorUnitDigits), row.CurrencyCode, "Person"))).ToArray();
+    }
 
     public Task<List<Record>> Records(string role, Guid owner, CancellationToken ct) => role switch
     {
         "Supplier" => db.SupplierServices.Where(row => row.SupplierId == owner).OrderByDescending(row => row.UpdatedUtc)
-            .Select(row => new Record(row.ServiceId, row.Title, row.Status)).ToListAsync(ct),
+            .Select(row => new Record(row.ServiceId, row.Title, row.Status, row.TitleArabic)).ToListAsync(ct),
         "Agency" => db.AgencyPackages.Where(row => row.AgencyId == owner).OrderByDescending(row => row.UpdatedUtc)
-            .Select(row => new Record(row.PackageId, row.Title, row.Status)).ToListAsync(ct),
+            .Select(row => new Record(row.PackageId, row.Title, row.Status, row.TitleArabic)).ToListAsync(ct),
         "Host" => db.HostingRequests.Where(row => row.HostId == owner).OrderByDescending(row => row.StartsUtc)
-            .Select(row => new Record(row.Id, row.Dish, row.Status)).ToListAsync(ct),
+            .Select(row => new Record(row.Id, row.Dish, row.Status, null)).ToListAsync(ct),
         "Admin" => db.AccountReviews.OrderByDescending(row => row.CreatedUtc)
             .Join(db.Accounts, review => review.AccountId, account => account.AccountId,
-                (review, account) => new Record(review.Id, account.DisplayName, review.Status)).ToListAsync(ct),
+                (review, account) => new Record(review.Id, account.DisplayName, review.Status, null)).ToListAsync(ct),
         _ => Task.FromResult(new List<Record>())
     };
 
-    public async Task<Context?> For(string role, Guid owner, Guid? selected, string question, CancellationToken ct, string? previousQuestion = null)
+    public async Task<Context?> For(string role, Guid owner, Guid? selected, string question, CancellationToken ct,
+        string? previousQuestion = null, string? language = null)
     {
+        var arabic = language == "ar";
         switch (role)
         {
             case "Traveler":
@@ -37,8 +63,10 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
                     terms.Any(term => Normalize(value).Contains(Normalize(term), StringComparison.OrdinalIgnoreCase));
 
                 var services = lookup.Source is "catalog" or "overview"
-                    ? (await catalog.PublicAsync(ct)).Where(row => Match($"{row.Title} {row.Place} {row.Branch}")).Take(8)
-                        .Select(row => new { row.Title, row.Place, row.Branch, Price = row.PriceMinor / (decimal)Math.Pow(10, row.Digits),
+                    ? (await catalog.PublicAsync(ct)).Where(row => Match($"{row.Title} {row.TitleArabic} {row.Place} {row.ArabicPlace} {row.Branch} {row.ArabicBranch}")).Take(8)
+                        .Select(row => new { Title = arabic ? row.TitleArabic ?? row.Title : row.Title,
+                            Place = arabic ? row.ArabicPlace : row.Place, Branch = arabic ? row.ArabicBranch : row.Branch,
+                            Price = row.PriceMinor / (decimal)Math.Pow(10, row.Digits),
                             row.Currency, row.PricingUnit, row.StartsUtc, row.Capacity }).ToArray()
                     : [];
                 var places = lookup.Source is "places" or "overview"
@@ -47,7 +75,7 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
                     : [];
                 var published = lookup.Source is "catalog" or "overview"
                     ? await AgencyPackageAvailability.Published(db, DateTime.UtcNow).OrderBy(row => row.StartDate)
-                        .Select(row => new { row.Title, Destination = row.Place.EnglishName, Arabic = row.Place.ArabicName,
+                        .Select(row => new { row.Title, row.TitleArabic, Destination = row.Place.EnglishName, Arabic = row.Place.ArabicName,
                             row.StartDate, row.EndDate, row.Audience, row.Capacity, row.CurrencyCode,
                             PriceMinorPerPerson = row.PriceMinor, Digits = row.CurrencyCodeNavigation.MinorUnitDigits }).ToListAsync(ct)
                     : [];
@@ -71,36 +99,67 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
                         Source = lookup.Source, lookup.BookingStatus, PreviousQuestion = previousQuestion,
                         Places = places.Where(row => Match($"{row.EnglishName} {row.ArabicName} {row.Governorate}")).Take(16),
                         Services = services,
-                        Packages = published.Where(row => Match($"{row.Title} {row.Destination} {row.Arabic}")).Take(8)
-                            .Select(row => new { row.Title, row.Destination, row.StartDate, row.EndDate, row.Audience, row.Capacity, row.CurrencyCode,
+                        Packages = published.Where(row => Match($"{row.Title} {row.TitleArabic} {row.Destination} {row.Arabic}")).Take(8)
+                            .Select(row => new { Title = arabic ? row.TitleArabic ?? row.Title : row.Title,
+                                Destination = arabic ? row.Arabic : row.Destination, row.StartDate, row.EndDate, row.Audience, row.Capacity, row.CurrencyCode,
                                 PricePerPerson = row.PriceMinorPerPerson / (decimal)Math.Pow(10, row.Digits) }),
                         SavedTripCount = savedTripCount, BookingCount = bookingCount, Trips = trips, Bookings = bookings
-                    });
+                    }, savedTripCount is int total
+                        ? (arabic ? $"عدد الخطط المحفوظة في رحلاتي: {total}." : $"Saved plans in My Trips: {total}.")
+                        : null);
             case "Supplier":
                 var service = await db.SupplierServices.Where(row => row.ServiceId == selected && row.SupplierId == owner)
-                    .Select(row => new { row.Title, Details = row.Description.Substring(0, Math.Min(900, row.Description.Length)), row.Status,
-                        Destination = row.Place.EnglishName, Category = row.Branch.EnglishName, row.PricingUnit, row.Capacity,
+                    .Select(row => new { Title = arabic ? row.TitleArabic ?? row.Title : row.Title,
+                        Details = arabic && row.DescriptionArabic != null ? row.DescriptionArabic.Substring(0, Math.Min(900, row.DescriptionArabic.Length)) :
+                            row.Description.Substring(0, Math.Min(900, row.Description.Length)), row.Status,
+                        Destination = arabic ? row.Place.ArabicName : row.Place.EnglishName,
+                        Category = arabic ? row.Branch.ArabicName : row.Branch.EnglishName, row.PricingUnit, row.Capacity,
                         Price = row.PriceMinor / (decimal)Math.Pow(10, row.CurrencyCodeNavigation.MinorUnitDigits), row.CurrencyCode }).SingleOrDefaultAsync(ct);
-                return service is null ? null : new Context("Help draft or improve the supplier's experience description. Avoid promising missing arrangements.", service);
+                return service is null ? null : new Context("Help draft or improve the supplier's experience description. Use the recorded price and currency as written. Avoid promising missing arrangements.", new
+                {
+                    service.Title, service.Details, service.Status, service.Destination,
+                    service.Category, service.PricingUnit, service.Capacity,
+                    Price = service.Price.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
+                    Currency = arabic && service.CurrencyCode == "JOD" ? "دينار أردني" : service.CurrencyCode
+                });
             case "Agency":
                 var package = await db.AgencyPackages.Where(row => row.PackageId == selected && row.AgencyId == owner)
-                    .Select(row => new { row.Title, Details = row.Description.Substring(0, Math.Min(900, row.Description.Length)), row.Status,
-                        Destination = row.Place.EnglishName, row.StartDate, row.EndDate, row.Audience, row.MeetingPoint, row.EndPoint,
-                        Days = row.PackageDays.OrderBy(day => day.DayNumber).Take(12).Select(day => new { day.DayNumber, day.Title, day.HotelName, day.TransportDetails, day.Meals })
+                    .Select(row => new { Title = arabic ? row.TitleArabic ?? row.Title : row.Title,
+                        Details = arabic && row.DescriptionArabic != null ? row.DescriptionArabic.Substring(0, Math.Min(600, row.DescriptionArabic.Length)) :
+                            row.Description.Substring(0, Math.Min(600, row.Description.Length)), row.Status,
+                        Destination = arabic ? row.Place.ArabicName : row.Place.EnglishName, row.StartDate, row.EndDate, row.Audience,
+                        Pickup = arabic ? row.PickupArabic ?? row.MeetingPoint : row.MeetingPoint,
+                        Dropoff = arabic ? row.DropoffArabic ?? row.EndPoint : row.EndPoint,
+                        Price = row.PriceMinor / (decimal)Math.Pow(10, row.CurrencyCodeNavigation.MinorUnitDigits), row.CurrencyCode, row.Capacity,
+                        Days = row.PackageDays.OrderBy(day => day.DayNumber).Take(10).Select(day => new
+                        {
+                            day.DayNumber, Title = arabic ? day.TitleArabic ?? day.Title : day.Title, day.HotelName,
+                            Transport = arabic ? day.TransportArabic ?? day.TransportDetails : day.TransportDetails,
+                            Meals = arabic ? day.MealsArabic ?? day.Meals : day.Meals
+                        })
                     }).SingleOrDefaultAsync(ct);
-                return package is null ? null : new Context("Suggest a revised day-by-day program or hotel search areas. Recorded hotels are just stored arrangements; never claim live room prices or availability.", package);
+                if (package is null) return null;
+                var itinerary = string.Join(" · ", package.Days.Select(day =>
+                    arabic ? $"اليوم {day.DayNumber}: {day.Title}" : $"Day {day.DayNumber}: {day.Title}"));
+                var packageSummary = itinerary.Length > 0 ? $"{package.Title} · {itinerary}" : null;
+                return new Context("Suggest a revised day-by-day program or hotel search areas. Recorded hotels are just stored arrangements; never claim live room prices or availability.", package, packageSummary);
             case "Host":
                 var request = await (from row in db.HostingRequests
                     join currency in db.Currencies on row.CurrencyCode equals currency.Code
                     where row.Id == selected && row.HostId == owner
                     select new { row.Dish, row.PartySize, row.StartsUtc, row.DietaryNotes,
                         Fee = row.FeeMinor / (decimal)Math.Pow(10, currency.MinorUnitDigits), row.CurrencyCode, row.Status }).SingleOrDefaultAsync(ct);
-                return request is null ? null : new Context("Summarize this hosting request and draft a short reply for the host to review. Never decide for the host. Do not disclose private meeting details.", new
+                if (request is null) return null;
+                var jordanTime = TimeZoneInfo.ConvertTimeFromUtc(request.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime);
+                var hostSummary = arabic
+                    ? $"الطبخة: {request.Dish} · الضيوف: {request.PartySize} · الموعد بتوقيت الأردن: {jordanTime:yyyy-MM-dd HH:mm} · أجر الاستضافة: {request.Fee:0.###} {request.CurrencyCode}."
+                    : $"Dish: {request.Dish} · Guests: {request.PartySize} · Jordan time: {jordanTime:yyyy-MM-dd HH:mm} · Hosting fee: {request.Fee:0.###} {request.CurrencyCode}.";
+                return new Context("Explain the recorded hosting request using labels only in the requested language. The fee is the agreed amount for hosting. The record does not establish payment. Never decide for the host or disclose private meeting details.", new
                 {
                     request.Dish, request.PartySize,
-                    JordanTime = TimeZoneInfo.ConvertTimeFromUtc(request.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime),
+                    JordanTime = jordanTime,
                     request.DietaryNotes, request.Fee, request.CurrencyCode, request.Status
-                });
+                }, hostSummary);
             case "Admin":
                 var review = await (from row in db.AccountReviews
                     join account in db.Accounts on row.AccountId equals account.AccountId
@@ -109,7 +168,35 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
                         HasBusinessRegistration = account.PartnerProfileAccount != null && account.PartnerProfileAccount.RegistrationNumber != null,
                         HasBusinessName = account.PartnerProfileAccount != null && account.PartnerProfileAccount.BusinessName != null })
                     .SingleOrDefaultAsync(ct);
-                return review is null ? null : new Context("Summarize the application and identify available or missing fields. Do not recommend an approval or rejection or infer eligibility from missing data.", review);
+                if (review is null) return null;
+                var roleLabel = (review.RoleCode, language == "ar") switch
+                {
+                    ("Host", true) => "مضيفة محلية",
+                    ("Host", false) => "Local host",
+                    ("Supplier", true) => "مزوّد",
+                    ("Supplier", false) => "Supplier",
+                    ("Agency", true) => "مكتب سياحة وسفر",
+                    ("Agency", false) => "Travel agency",
+                    _ => review.RoleCode
+                };
+                var reviewLabel = (review.Status, arabic) switch
+                {
+                    ("Pending", true) => "قيد المراجعة",
+                    ("Approved", true) => "مقبول",
+                    ("Rejected", true) => "مرفوض",
+                    _ => review.Status
+                };
+                var reviewSummary = arabic ? $"نوع الحساب: {roleLabel} · حالة الطلب: {reviewLabel}."
+                    : $"Requested role: {roleLabel} · Review status: {reviewLabel}.";
+                return new Context("Report the requested account role using RequestedAccountRole and the decision using ReviewStatus. ApplicationNotes describe the application and never define the account role. Only discuss business fields when BusinessRegistrationApplies is true. Do not infer eligibility or recommend a decision.", new
+                {
+                    RequestedAccountRole = roleLabel,
+                    ReviewStatus = review.Status,
+                    ApplicationNotes = review.ApplicationDetails,
+                    BusinessRegistrationApplies = review.RoleCode is "Supplier" or "Agency",
+                    BusinessRegistrationOnFile = review.RoleCode is "Supplier" or "Agency" ? review.HasBusinessRegistration : (bool?)null,
+                    BusinessNameOnFile = review.RoleCode is "Supplier" or "Agency" ? review.HasBusinessName : (bool?)null
+                }, reviewSummary);
             default: return null;
         }
     }

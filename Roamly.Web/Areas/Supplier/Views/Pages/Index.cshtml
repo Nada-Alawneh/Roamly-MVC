@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="../shared/css/dashboard.css">
   <link rel="stylesheet" href="../shared/css/partner-components.css">
-  <link rel="stylesheet" href="../shared/css/partner-workspace.css">
+  <link rel="stylesheet" href="../shared/css/partner-workspace.css?v=workspace-rail-1">
   <script src="../shared/js/platform.js" defer></script>
   <script src="../shared/js/hosted-cooking.js" defer></script>
   <script src="../shared/js/jordan-locations.js" defer></script>
@@ -19,10 +19,20 @@
   <link rel="stylesheet" href="../shared/css/hosted-cooking.css">
   <link rel="stylesheet" href="../shared/css/jordan-identity.css">
 <link rel="stylesheet" href="/shared/css/components.css">
+  <link rel="stylesheet" href="/shared/css/workspace-navigation.css">
+  <script src="/shared/js/workspace-navigation.js" asp-append-version="true" defer></script>
 </head>
-<body class="supplier-app">
-<aside><div class="sidebar-top"><div class="logo-row"><img class="sidebar-logo roamly-mark--dark" src="/shared/assets/img/logo.png" alt="Roamly"><span class="roamly-stitch" aria-hidden="true"></span><span class="sidebar-brand-caption">Supplier Studio</span></div><nav class="sidebar-nav" aria-label="Supplier sections" id="navigation"></nav></div><div class="sidebar-bottom"><a class="back-link" href="/subscriptions"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Manage subscription</span></a><a class="back-link" href="/billing"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Billing and receipts</span></a><a class="back-link" href="/assistant"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>AI assistant</span></a><a class="back-link" href="/inbox"><i class="fa-regular fa-comments" aria-hidden="true"></i><span>Inbox</span></a><a class="back-link" href="/supplierDashboard/catalog"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span>Services and team</span></a><a class="back-link" href="/hosting"><i class="fa-solid fa-utensils" aria-hidden="true"></i><span>Hosting requests</span></a><a class="back-link" href="/agencyDashboard/package-studio/supplier"><i class="fa-solid fa-handshake" aria-hidden="true"></i><span>Partner coordination</span></a><a class="back-link" href="../travelerDashboard/community.html"><i class="fa-regular fa-comments" aria-hidden="true"></i><span>Community</span></a><a class="logout-link" href="../travelerDashboard/sign-in.html" data-logout><i class="fa-solid fa-right-from-bracket"></i><span>Log Out</span></a><a class="back-link" href="../travelerDashboard/index.html"><i class="fa-solid fa-arrow-left"></i><span>Main site</span></a></div></aside>
-  <div class="main-area"><header class="topbar"><div class="topbar-left"><h2 id="heading">Overview</h2><span class="live-pill"><span class="live-dot"></span> <span id="status"></span></span></div><div class="topbar-right"><div class="profile-menu-wrap"><button class="profile-menu-trigger" id="supplierProfileToggle" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="supplierProfileMenu"><span class="profile-meta"><span class="profile-name" id="account-name"></span><span class="profile-role" id="supplierProfileRole">Supplier account</span></span><span class="avatar" id="initials"></span><i class="fa-solid fa-chevron-down profile-chevron" aria-hidden="true"></i></button><div class="profile-dropdown" id="supplierProfileMenu" hidden><div class="profile-dropdown__heading">YOUR ACCOUNT</div><a href="profile.html#profile" class="profile-dropdown__link"><i class="fa-regular fa-user"></i><span><strong>My Profile</strong><small>Personal information</small></span></a><a href="profile.html#preferences" class="profile-dropdown__link"><i class="fa-solid fa-sliders"></i><span><strong>Preferences</strong><small>Language &amp; notifications</small></span></a><a href="#billing" id="supplierSubscriptionLink" class="profile-dropdown__link"><i class="fa-solid fa-wallet" aria-hidden="true"></i><span><strong>Roamly subscription</strong><small>Plan &amp; billing status</small></span></a><div class="profile-dropdown__divider"></div><a href="../travelerDashboard/sign-in.html" class="profile-dropdown__logout" data-logout><i class="fa-solid fa-right-from-bracket"></i> Log Out</a></div></div></div></header>
+<body class="workspace-navigation supplier-app">
+@await Html.PartialAsync("_PartnerWorkspaceRail", true)
+  <div class="main-area">
+    <header class="topbar">
+      <button type="button" class="workspace-nav-toggle" data-workspace-nav-toggle aria-controls="workspace-sidebar" aria-expanded="false">Menu</button>
+      <div class="topbar-left">
+        <h2 id="heading">Overview</h2>
+        <span class="live-pill"><span class="live-dot"></span> <span id="status"></span></span>
+      </div>
+      <div class="topbar-right">@await Html.PartialAsync("_WorkspaceAccount")</div>
+    </header>
   <main class="content supplier-workspace"><section id="view"></section><p id="feedback" role="status"></p></main></div>
   <dialog class="supplier-dialog" id="editor" aria-labelledby="editor-title"><form id="editor-form">
     <header class="workspace-dialog-header"><h2 id="editor-title"></h2><button type="button" id="editor-close" class="workspace-dialog-close" aria-label="Close dialog">×</button></header>
@@ -41,7 +51,6 @@
       <footer><button class="secondary" value="cancel" autofocus>Keep chat</button><button class="chat-delete-confirm" value="delete">Delete chat</button></footer>
     </form>
   </dialog>
-  <script src="../shared/js/sidebar-controls.js" defer></script>
 
 @if (User.Identity?.IsAuthenticated == true)
 {

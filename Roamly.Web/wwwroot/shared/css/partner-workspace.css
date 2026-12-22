@@ -366,3 +366,36 @@
   background: var(--navy-900);
   color: var(--gold-400);
 }
+.supplier-app > aside {
+    justify-content: flex-start;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-color: #c49a49 #101b30;
+}
+
+.supplier-app > aside .sidebar-top,
+.supplier-app > aside .sidebar-bottom {
+    flex: 0 0 auto;
+    overflow: visible;
+}
+
+.supplier-app > aside nav.sidebar-nav {
+    max-height: none;
+    overflow: visible;
+    padding-block-start: .75rem;
+}
+
+.supplier-app > aside :is(.admin-nav-link, .back-link, .logout-link) {
+    min-height: 44px;
+}
+
+@media (max-width: 820px) {
+    .supplier-app > aside {
+        overflow: visible;
+        height: auto;
+    }
+    .supplier-app > aside nav.sidebar-nav,
+    .supplier-app > aside .sidebar-bottom {
+        flex-wrap: wrap;
+    }
+}

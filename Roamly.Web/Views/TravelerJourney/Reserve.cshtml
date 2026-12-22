@@ -1,25 +1,54 @@
 @model Roamly.Web.Controllers.TravelerJourneyController.Review
-@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Reserve your trip"; var listing = Model.Listing; var choice = Model.Selection; var unit = Math.Pow(10, listing.Digits); var total = listing.Price * (listing.PerPerson ? choice.Party : 1); }
-<p><a href="@(choice.Kind == "package" ? "/jordan/packages" : "/experiences/local")">Back to listings</a></p>
+@inject Roamly.Web.Services.Payments.PaymentEnvironment PaymentMode
+@{
+    Layout = "~/Views/Shared/_TravelerLayout.cshtml";
+    ViewData["Title"] = "Reserve your trip";
+    var listing = Model.Listing;
+    var choice = Model.Selection;
+    var unit = Math.Pow(10, listing.Digits);
+    var total = listing.Price * (listing.PerPerson ? choice.Party : 1);
+    var returnPath = choice.ReturnTo ?? (choice.Kind == "package" ? "/jordan/offers?kind=packages" : "/jordan/offers?kind=services");
+}
+<nav class="account-workspace__actions reservation-actions" aria-label="Reservation navigation">
+    <a class="btn btn--soft" href="@returnPath">@(returnPath.EndsWith("#matching-offers", StringComparison.Ordinal) ? "Back to matching offers" : "Back to listings")</a>
+</nav>
 <section class="account-workspace__card">
-    <h1 data-user-content>@listing.Title</h1>
-    <p data-user-content style="overflow-wrap:anywhere;white-space:pre-wrap">@listing.Details</p>
+    <h1 data-text-en="@listing.Title" data-text-ar="@(listing.TitleArabic ?? "عرض سياحي")">@listing.Title</h1>
+    <p data-text-en="@listing.Details" data-text-ar="@(listing.DetailsArabic ?? "الوصف العربي قيد الإعداد.")" style="overflow-wrap:anywhere;white-space:pre-wrap">@listing.Details</p>
     <p>@((listing.Price / (decimal)unit).ToString($"F{listing.Digits}")) @listing.Currency @(listing.PerPerson ? "per traveler" : "per group")</p>
     <form method="post" action="/jordan/reserve" class="account-workspace__review hosting-form">
         @Html.AntiForgeryToken()
         <input type="hidden" name="kind" value="@choice.Kind">
         <input type="hidden" name="id" value="@choice.Id">
+        <input type="hidden" name="returnTo" value="@choice.ReturnTo">
         <label>Date <input class="input" type="date" name="date" required value="@choice.Date.ToString("yyyy-MM-dd")" readonly="@(choice.ReviewedTotal != null || listing.FixedDate != null)"></label>
-        <label>Travelers <input class="input" type="number" name="party" required min="1" max="@listing.Capacity" value="@choice.Party" readonly="@(choice.ReviewedTotal != null)"></label>
+        <label>Travelers <input class="input" type="number" name="party" required min="@(listing.FixedPartySize ?? 1)" max="@listing.Capacity" value="@choice.Party" readonly="@(choice.ReviewedTotal != null || listing.FixedPartySize != null)"></label>
+        @if (listing.FixedPartySize != null)
+        {
+            <p data-text-en="Included activities are arranged for this group size." data-text-ar="الأنشطة المشمولة مرتّبة لهذا العدد من المسافرين.">Included activities are arranged for this group size.</p>
+        }
         @if (choice.ReviewedTotal != null)
         {
             <input type="hidden" name="reviewedTotal" value="@total">
             <p><strong>Total @((total / (decimal)unit).ToString($"F{listing.Digits}")) @listing.Currency</strong></p>
-            <div><button class="btn btn--primary">@(User.IsInRole("Traveler") ? "Reserve" : "Sign in to reserve")</button> <a href="/jordan/reserve/@choice.Kind/@choice.Id">Change selection</a></div>
+            @if (choice.Kind == "service" && (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context)))
+            {
+                <p>Send the request and sign the agreement. Payment opens after the supplier signs too.</p>
+            }
+            else if (!PaymentMode.IsSimulation(Context) && !PaymentMode.IsJoPaccSandbox(Context))
+            {
+                <p data-text-en="No payment is collected when you confirm this booking." data-text-ar="لن يُحصّل أي مبلغ عند تأكيد هذا الحجز.">No payment is collected when you confirm this booking.</p>
+            }
+            <div class="account-workspace__actions reservation-actions">
+                <a class="btn btn--soft" href="@Url.Action("Reserve", "TravelerJourney", new { choice.Kind, choice.Id, date = choice.Date.ToString("yyyy-MM-dd"), choice.Party, choice.ReturnTo })">Back to reservation details</a>
+                <button class="btn btn--primary">@(User.IsInRole("Traveler")
+                    ? (choice.Kind == "service" && (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context)) ? "Send booking request" : "Reserve")
+                    : "Sign in to reserve")</button>
+            </div>
         }
         else
         {
-            <div><button class="btn btn--primary">Review reservation</button></div>
+            <div class="account-workspace__actions reservation-actions"><button class="btn btn--primary">Review reservation</button></div>
         }
     </form>
 </section>

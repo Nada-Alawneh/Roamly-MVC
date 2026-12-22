@@ -2105,14 +2105,14 @@ function initSignInJourney() {
     var signedAccount = readAccounts().find(function (account) { return account.email === emailValue; });
       var destination = nextPage === "workflow-notifications" ? "/inbox/notifications"
       : signedAccount?.role === "admin" ? "../adminDashboard/account-reviews"
-      : signedAccount?.role === "supplier" ? "../supplierDashboard/index.html"
-      : signedAccount?.role === "agency" ? "../agencyDashboard/index.html"
+      : signedAccount?.role === "supplier" ? "/supplierDashboard/catalog/overview"
+      : signedAccount?.role === "agency" ? "/agencyDashboard/package-studio"
       : signedAccount?.role === "host" ? "../hosting"
       : /^service-chat-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nextPage || "")
       ? "/inbox/service/" + nextPage.slice("service-chat-".length)
       : nextPage === "roamly-assistant" ? "/assistant"
       : nextPage === "community" ? "/travelerDashboard/community.html"
-      : nextPage === "jordan-plan" ? "/jordan/plan"
+      : nextPage === "jordan-plan" ? "/jordan/plan?result=true"
       : /^plan-traveler-(trip|monthly|annual)$/.test(nextPage || "") ? "/traveler-plans/" + nextPage.slice(5)
       : nextPage === "resume-reservation" ? "/jordan/reserve/resume"
       : (nextPage === "../agencyDashboard/packages.html" || nextPage?.startsWith("../agencyDashboard/packages.html?")) ? nextPage

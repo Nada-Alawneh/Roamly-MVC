@@ -6,6 +6,9 @@
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
     var isOpen = booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow;
 }
+@section Styles {
+    <link rel="stylesheet" href="/shared/css/jopacc-checkout.css">
+}
 <p><a href="/jordan/my-trips">My Trips</a></p>
 <section class="account-workspace__card">
     <h1>Booking payment</h1>
@@ -15,10 +18,18 @@
         <div><dt>Travelers</dt><dd>@booking.PartySize</dd></div>
         <div><dt>Total for one payment</dt><dd>@((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</dd></div>
     </dl>
+    @if (booking.ServiceId != null && booking.Status == "Confirmed")
+    {
+        <p>Payment is complete and your service booking is confirmed.</p>
+        <div class="account-workspace__actions">
+            <a class="btn btn--primary" href="/jordan/my-trips#booking-@booking.BookingId">View reservation</a>
+            <a class="btn btn--soft" href="/billing?type=payment">Billing and receipts</a>
+        </div>
+    }
     @if (Model.Sandbox && (isOpen || Model.Attempt?.MessageId != null))
     {
-        <section>
-            <h2>JoPACC sandbox</h2>
+        <section class="jopacc-checkout">
+            <h2><span class="jopacc-checkout__mark" dir="ltr">JoPACC</span> JoPACC sandbox</h2>
             <p>The sandbox request and status are recorded separately from settlement.</p>
             @if (Model.Attempt?.MessageId is not null)
             {
@@ -39,10 +50,15 @@
     }
     @if (Model.Simulation && Model.Attempt is null && (isOpen || Model.CanRetry))
     {
-        <section class="account-workspace__card">
-            <h2>Pay with JoPACC</h2>
-            <p>Pay the full booking total in one payment.</p>
-            <form method="post" action="/checkout/bookings/@booking.BookingId/simulation" class="account-workspace__review hosting-form">
+        <section class="jopacc-checkout" aria-labelledby="jopacc-heading">
+            <div class="jopacc-checkout__identity">
+                <span class="jopacc-checkout__mark" dir="ltr" data-user-content>JoPACC</span>
+                <div>
+                    <h2 id="jopacc-heading">Pay with JoPACC</h2>
+                    <p>Pay the full booking total in one payment.</p>
+                </div>
+            </div>
+            <form method="post" action="/checkout/bookings/@booking.BookingId/simulation">
                 @Html.AntiForgeryToken()
                 @if (Model.CanRetry)
                 {
@@ -51,7 +67,7 @@
                 else
                 {
                     <input type="hidden" name="scenario" value="Success">
-                    <div><button class="btn btn--primary" type="submit">Pay with JoPACC</button></div>
+                    <button class="btn btn--primary jopacc-checkout__button" type="submit">Pay with JoPACC</button>
                 }
             </form>
         </section>

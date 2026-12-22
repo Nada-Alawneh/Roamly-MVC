@@ -1,0 +1,25 @@
+@model Roamly.Web.Controllers.TravelerJourneyController.OfferCards
+    <section id="matching-offers" class="account-workspace__card" data-plan-result>
+        <h2>Matching published offers</h2>
+        @if (Model.Services.Count == 0 && Model.Packages.Count == 0)
+        {
+            <p>There are no matching offers for these dates and travelers right now.</p>
+        }
+        @{
+            var offerViewData = new ViewDataDictionary(ViewData) { ["PlanOfferSelections"] = Model.OfferSelections };
+        }
+        @if (Model.Services.Count > 0)
+        {
+            <h3>Local services</h3>
+            <div class="offer-catalog-grid plan-offer-grid">
+                @await Html.PartialAsync("~/Views/SupplierCatalog/_PublicServices.cshtml", Model.Services, offerViewData)
+            </div>
+        }
+        @if (Model.Packages.Count > 0)
+        {
+            <h3>Complete packages</h3>
+            <div class="offer-catalog-grid plan-offer-grid">
+                @await Html.PartialAsync("~/Views/AgencyPackageStudio/_PublicPackages.cshtml", Model.Packages, offerViewData)
+            </div>
+        }
+    </section>
