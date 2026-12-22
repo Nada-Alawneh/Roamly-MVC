@@ -1,13 +1,15 @@
 @model Roamly.Web.Areas.Admin.Controllers.CasesController.Overview
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Case overview"; }
+<header class="workspace-page-heading">
+<h1>Case overview</h1>
 <nav class="account-workspace__actions" aria-label="Admin navigation">
     <a href="/adminDashboard/account-reviews">Accounts and approvals</a>
     <a href="/booking-alternatives">Booking cases</a>
     <a href="/refunds">Refund requests</a>
     <a href="/inbox">Inbox</a>
 </nav>
-<h1>Case overview</h1>
-<form action="/adminDashboard/cases" method="get" class="account-workspace__card account-workspace__review hosting-form">
+</header>
+<form action="/adminDashboard/cases" method="get" class="account-workspace__card account-workspace__review workspace-filter">
     <label>Category <select class="input" name="kind">
         @foreach (var kind in new[] { "Applications", "Services", "Packages", "Hosting", "Activities", "Bookings", "Payouts" })
         { <option value="@kind" selected="@(Model.Kind == kind)">@kind</option> }

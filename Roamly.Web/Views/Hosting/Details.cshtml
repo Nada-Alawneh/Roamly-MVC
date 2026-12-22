@@ -4,10 +4,14 @@
     ViewData["Title"] = "Hosting request";
     var request = Model.Request;
 }
-<div class="account-workspace__actions"><a href="/hosting">Back to hosting requests</a></div>
-<h1>Hosting request</h1>
-@if (request.Status == "Accepted") { <p><a href="/agreements/hosting/@request.Id">Review and sign agreement</a></p> }
-@if (!Model.IsSupplier) { <p><a href="/assistant?recordId=@request.Id">Summarize request with AI</a></p> }
+<header class="workspace-page-heading">
+    <h1>Hosting request</h1>
+    <div class="account-workspace__actions">
+        <a href="/hosting">Back to hosting requests</a>
+        @if (request.Status == "Accepted") { <a href="/agreements/hosting/@request.Id">Review and sign agreement</a> }
+        @if (!Model.IsSupplier) { <a href="/assistant?recordId=@request.Id">Summarize request with AI</a> }
+    </div>
+</header>
 <p><span>@(Model.IsSupplier ? "Local host" : "Supplier")</span> · <strong data-user-content>@(Model.IsSupplier ? request.Host : request.Supplier)</strong></p>
 <div id="hosting-updates" data-updates-url="/hosting/@request.Id/updates">
     @await Html.PartialAsync("_ThreadUpdates", Model)

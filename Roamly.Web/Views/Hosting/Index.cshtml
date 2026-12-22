@@ -3,7 +3,7 @@
     Layout = "_Layout";
     ViewData["Title"] = "Hosting requests";
 }
-<section class="hosting-intro account-workspace__card" aria-labelledby="hosting-title">
+<section class="hosting-intro account-workspace__card workspace-section-lead" aria-labelledby="hosting-title">
     <div>
         <p class="hosting-intro__name" data-user-content>@Model.Name</p>
         <h1 id="hosting-title">Hosting requests</h1>
@@ -62,7 +62,7 @@ else
                     <option value="">Choose an area</option>
                     @foreach (var place in Model.Places)
                     {
-                        <option value="@place.Id" selected="@(Model.Profile?.PlaceId == place.Id)">@place.EnglishName · @place.ArabicName</option>
+                        <option value="@place.Id" selected="@(Model.Profile?.PlaceId == place.Id)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
                     }
                 </select>
             </label>

@@ -1,13 +1,17 @@
 @model Roamly.Web.Controllers.BillingController.Page
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Billing and receipts"; }
+<header class="workspace-page-heading">
 <h1>Billing and receipts</h1>
-@if (User.IsInRole("Agency") || User.IsInRole("Supplier")) { <p><a href="/subscriptions">Manage subscription</a></p> }
-@if (Model.Admin) { <p><a href="/refunds">Refund requests</a></p> }
+<div class="account-workspace__actions">
+@if (User.IsInRole("Agency") || User.IsInRole("Supplier")) { <a href="/subscriptions">Manage subscription</a> }
+@if (Model.Admin) { <a href="/refunds">Refund requests</a> }
 @if (Model.ApplicationId is Guid application)
 {
-    <p><a href="/agreements/application/@application">Review approval acknowledgment</a></p>
+    <a href="/agreements/application/@application">Review approval acknowledgment</a>
 }
-<form method="get" action="/billing" class="account-workspace__card account-workspace__review hosting-form">
+</div>
+</header>
+<form method="get" action="/billing" class="account-workspace__card account-workspace__review workspace-filter">
     <label>Record type
         <select name="type" class="input">
             <option value="all" selected="@(Model.Filter == "all")">All records</option>
@@ -23,8 +27,8 @@
 @if (Model.Entries.Count == 0) { <p class="account-workspace__card">No billing records yet.</p> }
 @foreach (var row in Model.Entries)
 {
-    <details class="account-workspace__card">
-        <summary><strong data-user-content>@row.Title</strong> · @((row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString($"F{row.Digits}")) @row.Currency · <span>@row.Status</span></summary>
+    <details class="account-workspace__card workspace-record">
+        <summary><strong data-user-content>@row.Title</strong> <span class="workspace-record__amount">@((row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString($"F{row.Digits}")) @row.Currency</span> <span class="account-workspace__status">@row.Status</span></summary>
         <dl class="account-workspace__request-details">
             <div><dt>Record type</dt><dd>@(row.Type switch { "payment" => "Booking payment", "subscription" => "Subscription or registration", "commission" => "Platform commission", "refund" => "Refund receipt", _ => "Transfer received" })</dd></div>
             <div><dt>Record date</dt><dd>@row.Date.ToString("yyyy-MM-dd HH:mm") UTC</dd></div>

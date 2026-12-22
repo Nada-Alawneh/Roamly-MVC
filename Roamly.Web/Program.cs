@@ -99,7 +99,18 @@ app.UseRouting();
 var contentTypes = new FileExtensionContentTypeProvider();
 contentTypes.Mappings[".vtt"] = "text/vtt";
 contentTypes.Mappings[".md"] = "text/plain; charset=utf-8";
-app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypes });
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = contentTypes,
+    OnPrepareResponse = context =>
+    {
+        if (app.Environment.IsDevelopment() && context.File.Name is
+            ("i18n.js" or "concierge.js" or "concierge-theme.css" or "concierge-map.svg"))
+        {
+            context.Context.Response.Headers.CacheControl = "no-cache";
+        }
+    }
+});
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();

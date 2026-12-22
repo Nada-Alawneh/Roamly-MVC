@@ -304,6 +304,10 @@
       .forEach((el) =>
         el.setAttribute("value", reverse.get(normalize(el.textContent)) || el.textContent),
       );
+    document.querySelectorAll("option[data-option-ar][data-option-en]").forEach(option => {
+      const label = lang === "ar" ? option.dataset.optionAr : option.dataset.optionEn;
+      if (option.textContent !== label) option.textContent = label;
+    });
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -312,7 +316,7 @@
       if (
         !parent ||
         parent.closest(
-          "script,style,textarea,[data-language]," + localizedContent,
+          "script,style,textarea,option[data-option-ar],[data-language]," + localizedContent,
         )
       )
         continue;
@@ -469,6 +473,6 @@
         document.head.appendChild(styles);
     }
     const script = document.createElement("script");
-    script.src = "/shared/js/concierge.js?v=workspace-2";
+    script.src = "/shared/js/concierge.js?v=travel-seal-1";
     document.head.appendChild(script);
 })();

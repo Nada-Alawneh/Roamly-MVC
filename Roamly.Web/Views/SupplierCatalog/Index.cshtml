@@ -3,7 +3,7 @@
     Layout = "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Supplier services and team";
 }
-<section class="account-workspace__card">
+<section class="account-workspace__card workspace-section-lead">
     <h1>Supplier services and team</h1>
     <div class="account-workspace__actions">
         <a href="/hosting">Hosting requests</a>
@@ -46,7 +46,7 @@
                     <label>Public area
                         <select name="placeId" class="input" required>
                             <option value="">Choose an area</option>
-                            @foreach (var place in Model.Places) { <option value="@place.PlaceId">@place.EnglishName · @place.ArabicName</option> }
+                            @foreach (var place in Model.Places) { <option value="@place.PlaceId" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
                         </select>
                     </label>
                     <label>Price per person (JOD) <input name="price" class="input" type="number" min=".001" max="100000" step=".001" required></label>

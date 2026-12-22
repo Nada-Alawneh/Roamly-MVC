@@ -9,7 +9,8 @@ public sealed class PagesController : Controller
 {
     [Authorize(Roles = "Agency,Supplier")]
     [HttpGet("coordination.html")]
-    public IActionResult Coordination() => View();
+    public IActionResult Coordination() => LocalRedirect(User.IsInRole("Supplier")
+        ? "/agencyDashboard/package-studio/supplier" : "/agencyDashboard/package-studio");
 
     [Authorize(Roles = "Agency")]
     [HttpGet("index.html")]

@@ -8,7 +8,7 @@
     var draft = package.Status == "Draft";
 }
 <p><a href="/agencyDashboard/package-studio">Back to Jordan packages</a> · <a href="/assistant?recordId=@package.PackageId">Review itinerary with AI</a></p>
-<section class="account-workspace__card">
+<section class="account-workspace__card workspace-section-lead">
     <div class="account-workspace__request-title"><h1 data-user-content>@package.Title</h1><span class="account-workspace__status">@package.Status</span></div>
     <p>@package.StartDate?.ToString("yyyy-MM-dd") → @package.EndDate?.ToString("yyyy-MM-dd") · @package.Capacity <span>Travelers</span></p>
     <nav class="account-workspace__actions" aria-label="Package workflow">
@@ -48,7 +48,7 @@
                         <select name="destinationId" class="input" required data-hotel-place>
                             @foreach (var place in Model.Places)
                             {
-                                <option value="@place.PlaceId" data-place="@place.EnglishName" selected="@(place.PlaceId == (existing?.DestinationId ?? package.PlaceId))">@place.EnglishName · @place.ArabicName</option>
+                                <option value="@place.PlaceId" data-place="@place.EnglishName" selected="@(place.PlaceId == (existing?.DestinationId ?? package.PlaceId))" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
                             }
                         </select>
                     </label>

@@ -1,14 +1,18 @@
 @model Roamly.Web.Controllers.TravelerJourneyController.TripPage
 @{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "My Trips"; }
-<h1>My Trips</h1>
-<p><a href="/billing">Billing and receipts</a></p>
-<p><a href="/jordan/journey">Explore Jordan your way</a></p>
+<header class="workspace-page-heading">
+    <h1>My Trips</h1>
+    <div class="account-workspace__actions">
+        <a href="/billing">Billing and receipts</a>
+        <a href="/jordan/journey">Explore Jordan your way</a>
+    </div>
+</header>
 <h2>Saved itineraries</h2>
 @if (Model.Plans.Count == 0) { <p>No saved itineraries yet.</p> }
 @foreach (var plan in Model.Plans)
 {
-    <details class="account-workspace__card">
-        <summary data-user-content>@plan.Title · @plan.StartDate?.ToString("yyyy-MM-dd") · @plan.Travelers travelers</summary>
+    <details class="account-workspace__card workspace-record">
+        <summary><strong data-user-content>@plan.Title</strong> <span>@plan.StartDate?.ToString("yyyy-MM-dd") · @plan.Travelers travelers</span></summary>
         @foreach (var day in plan.TripPlanDays.OrderBy(row => row.DayNumber))
         {
             <h3>@day.Title</h3><p data-user-content style="overflow-wrap:anywhere">@day.Details</p>
@@ -20,7 +24,7 @@
 @foreach (var booking in Model.Bookings)
 {
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
-    <article class="account-workspace__card">
+    <article class="account-workspace__card workspace-record">
         <h3 data-user-content>@booking.OfferTitle</h3>
         <p>@booking.ServiceDate.ToString("yyyy-MM-dd") · @booking.PartySize travelers · @((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</p>
         <p>@(booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status)</p>

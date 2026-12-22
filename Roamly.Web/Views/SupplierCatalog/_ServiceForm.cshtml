@@ -21,7 +21,7 @@
             <option value="">Choose an area</option>
             @foreach (var place in Model.Workspace.Places)
             {
-                <option value="@place.PlaceId" selected="@(offer?.PlaceId == place.PlaceId)">@place.EnglishName · @place.ArabicName</option>
+                <option value="@place.PlaceId" selected="@(offer?.PlaceId == place.PlaceId)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
             }
         </select>
     </label>

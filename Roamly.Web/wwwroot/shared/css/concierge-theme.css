@@ -1,0 +1,116 @@
+.roamly-ai-widget {
+    --concierge-navy:#111b30;
+    --concierge-ink:#192744;
+    --concierge-gold:#f2cc80;
+    --concierge-paper:#fff8eb;
+    --concierge-weave:
+        repeating-linear-gradient(45deg,#f2cc8027 0 1px,transparent 1px 6px),
+        repeating-linear-gradient(-45deg,#f2cc8027 0 1px,transparent 1px 6px);
+}
+.roamly-ai-widget .roamly-ai-Launcher {
+    isolation:isolate;
+    width:72px;
+    height:72px;
+    border:1px solid #ffe2a1;
+    background:
+        radial-gradient(circle at 34% 24%,#384769,var(--concierge-navy) 68%) padding-box,
+        conic-gradient(from 35deg,#b17736,#f7d38b,#9a5829,#ffe8a8,#b17736) border-box;
+    box-shadow:0 12px 28px #111b3066,inset 0 0 0 3px #362a21,inset 0 0 0 5px #deb872;
+}
+.roamly-ai-widget .roamly-ai-Launcher::before {
+    content:"";
+    position:absolute;
+    inset:9px;
+    border:1px dotted #f6d58d96;
+    border-radius:50%;
+    background:var(--concierge-weave);
+    opacity:.55;
+    pointer-events:none;
+    z-index:-1;
+}
+.roamly-ai-widget .roamly-ai-Launcher::after {
+    content:"";
+    position:absolute;
+    inset:auto 15px 8px;
+    block-size:8px;
+    background:
+        repeating-linear-gradient(45deg,#f4c982aa 0 1px,transparent 1px 5px),
+        repeating-linear-gradient(-45deg,#f4c982aa 0 1px,transparent 1px 5px),
+        #79383e;
+    clip-path:polygon(0 0,100% 0,83% 100%,17% 100%);
+    pointer-events:none;
+}
+.roamly-ai-widget .roamly-ai-jordan-map { display:block; object-fit:contain; }
+.roamly-ai-Launcher .roamly-ai-jordan-map {
+    margin-block-end:5px;
+    filter:drop-shadow(0 2px 3px #050b16) drop-shadow(0 0 5px #efbd5366);
+}
+.roamly-ai-seal-star {
+    position:absolute;
+    inset:12px 12px auto auto;
+    inline-size:14px;
+    block-size:14px;
+    background:#ffe8aa;
+    clip-path:polygon(50% 0%,61% 29%,89% 19%,81% 46%,100% 65%,69% 68%,67% 99%,50% 80%,33% 99%,31% 68%,0% 65%,19% 46%,11% 19%,39% 29%);
+    pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+    .roamly-ai-seal-star { animation:roamly-seal-glint 1.6s ease-out both; }
+    @keyframes roamly-seal-glint {
+        0% { opacity:0; transform:scale(.36) rotate(-28deg); }
+        55% { opacity:1; transform:scale(1.25); }
+        100% { opacity:1; transform:none; }
+    }
+}
+.roamly-ai-widget .roamly-ai-popup {
+    border:1px solid #d2ae70;
+    background:var(--concierge-paper);
+}
+.roamly-ai-widget .roamly-ai-header {
+    position:relative;
+    padding-block:17px 22px;
+    background:linear-gradient(115deg,#111b30fa,#111b30d9 50%,#111b307a),url("/shared/assets/img/jordan/wadi-rum.jpg") center 55% / cover;
+    border-bottom:1px solid #c09145;
+}
+.roamly-ai-widget .roamly-ai-header::after {
+    content:"";
+    position:absolute;
+    inset:auto 0 0;
+    block-size:5px;
+    background:var(--concierge-weave);
+    pointer-events:none;
+}
+.roamly-ai-widget .roamly-ai-header__avatar {
+    flex:none;
+    width:44px;
+    height:44px;
+    background:#101a2d;
+    border:1px solid #f2cc80; box-shadow:0 0 0 3px #f2cc8025;
+}
+.roamly-ai-widget .roamly-ai-header__eyebrow {
+    color:var(--concierge-gold);
+    font-size:.76rem;
+    letter-spacing:normal;
+    text-transform:none;
+}
+.roamly-ai-widget .roamly-ai-header__eyebrow::before { display:none; }
+.roamly-ai-widget .roamly-ai-header__title { font-size:1rem; }
+.roamly-ai-widget .roamly-ai-messages { background:#f7ecda; }
+.roamly-ai-widget .roamly-ai-bubble:not(.roamly-ai-bubble--me) {
+    background:#fffdf8;
+    color:var(--concierge-navy);
+    border-color:#e5d2ad;
+}
+.roamly-ai-widget .roamly-ai-bubble--me {
+    background:var(--concierge-ink);
+    color:#fff7e8;
+}
+.roamly-ai-widget .roamly-ai-chips,
+.roamly-ai-widget .roamly-ai-form { background:var(--concierge-paper); }
+.roamly-ai-widget .roamly-ai-chip { color:#53380f; border-color:#d9bc82; }
+.roamly-ai-widget .roamly-ai-send {
+    min-block-size:44px;
+    background:var(--concierge-gold);
+    color:var(--concierge-navy);
+}
+.roamly-ai-widget button:focus-visible { outline:2px solid #a46b17; outline-offset:2px; }

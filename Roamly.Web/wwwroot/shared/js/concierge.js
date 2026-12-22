@@ -8,6 +8,11 @@ function initFloatingAIChat() {
     return;
   }
 
+  const theme = document.createElement("link");
+  theme.rel = "stylesheet";
+  theme.href = "/shared/css/concierge-theme.css?v=travel-seal-1";
+  document.head.appendChild(theme);
+
   var widget = document.createElement("div");
   widget.className = "roamly-ai-widget";
   widget.id = "roamlyAiWidget";
@@ -16,10 +21,10 @@ function initFloatingAIChat() {
     '<div class="roamly-ai-popup" id="roamlyAiPopup" role="dialog" aria-label="Roamly AI Concierge Chat">' +
       '<div class="roamly-ai-header" id="roamlyAiDragHeader">' +
         '<div class="roamly-ai-header__info">' +
-          '<div class="roamly-ai-header__avatar" aria-hidden="true">AI</div>' +
+          '<div class="roamly-ai-header__avatar" aria-hidden="true"><img class="roamly-ai-jordan-map" src="/shared/assets/img/jordan/concierge-map.svg" alt="" width="22" height="25"></div>' +
           '<div>' +
-            '<p class="roamly-ai-header__eyebrow">Roamly travel assistant</p>' +
-            '<h3 class="roamly-ai-header__title">Roamly AI Concierge</h3>' +
+            '<p class="roamly-ai-header__eyebrow">Your guide to Jordan</p>' +
+            '<h3 class="roamly-ai-header__title">Roamly travel assistant</h3>' +
           '</div>' +
         '</div>' +
         '<button type="button" class="roamly-ai-close" id="roamlyAiClose" aria-label="Close chat">' +
@@ -39,22 +44,11 @@ function initFloatingAIChat() {
         '<button type="submit" class="roamly-ai-send">Send</button>' +
       '</form>' +
     '</div>' +
-    '<button type="button" class="roamly-ai-Launcher" id="roamlyAiLauncher" aria-label="Open Roamly AI Concierge">' +
-      '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-        '<line x1="32" y1="5" x2="32" y2="13" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>' +
-        '<circle cx="32" cy="4.5" r="3" fill="#38bdf8"/>' +
-        '<path d="M16 21C16 14.5 23 11 32 11C41 11 48 14.5 48 21H16Z" fill="#f8fafc" stroke="#fbbf24" stroke-width="2"/>' +
-        '<path d="M13 21H51" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>' +
-        '<circle cx="32" cy="16.5" r="2.3" fill="#f59e0b"/>' +
-        '<rect x="14" y="21" width="36" height="27" rx="12" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>' +
-        '<rect x="19" y="26" width="26" height="14" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>' +
-        '<circle class="roamly-bot-eye" cx="26.5" cy="33" r="3" fill="#38bdf8"/>' +
-        '<circle class="roamly-bot-eye" cx="37.5" cy="33" r="3" fill="#38bdf8"/>' +
-        '<path d="M28 43.5C29.5 45 34.5 45 36 43.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>' +
-        '<path d="M49 46L58 41L54 52L51.5 48.5L49 46Z" fill="#fbbf24"/>' +
-      '</svg>' +
+    '<button type="button" class="roamly-ai-Launcher" id="roamlyAiLauncher" aria-controls="roamlyAiPopup" aria-expanded="false" aria-label="Open Roamly AI Concierge">' +
+      '<img class="roamly-ai-jordan-map" src="/shared/assets/img/jordan/concierge-map.svg" alt="" width="38" height="43">' +
+      '<span class="roamly-ai-seal-star" aria-hidden="true"></span>' +
     '</button>' +
-    '<div class="roamly-ai-tooltip"><span>Roamly AI</span></div>';
+    '<div class="roamly-ai-tooltip"><span>Roamly travel assistant</span></div>';
   document.body.appendChild(widget);
 
   var launcher = document.getElementById("roamlyAiLauncher");
@@ -162,7 +156,7 @@ function initFloatingAIChat() {
       movedDuringDrag = false;
       return;
     }
-    widget.classList.toggle("is-open");
+    launcher.setAttribute("aria-expanded", String(widget.classList.toggle("is-open")));
     if (widget.classList.contains("is-open")) {
       setTimeout(function () { input.focus(); }, 180);
     }
@@ -171,6 +165,7 @@ function initFloatingAIChat() {
   closeBtn.addEventListener("click", function () {
     launcher.focus();
     widget.classList.remove("is-open");
+    launcher.setAttribute("aria-expanded", "false");
   });
 
   widget.addEventListener("keydown", function (event) {

@@ -4,6 +4,7 @@
     var agency = User.IsInRole("Agency");
     var applicant = User.Identities.Any(identity => identity.AuthenticationType == "Roamly.Applicant") && !User.IsInRole("Admin") && !supplier && !agency && !User.IsInRole("Host") && !User.IsInRole("Traveler");
     var home = User.IsInRole("Admin") ? "/adminDashboard/account-reviews" : User.IsInRole("Host") ? "/hosting" : supplier ? "/supplierDashboard/index.html" : agency ? "/agencyDashboard/index.html" : "/travelerDashboard/index.html";
+    string? Active(string path) => Context.Request.Path == path ? "page" : null;
 }
 <!doctype html>
 <html lang="en">
@@ -14,11 +15,11 @@
     <link rel="stylesheet" href="/shared/css/base.css">
     <link rel="stylesheet" href="/shared/css/components.css">
     <link rel="stylesheet" href="/shared/css/features.css">
-    <link rel="stylesheet" href="/shared/css/account-workspace.css?v=workspace-2">
+    <link rel="stylesheet" href="/shared/css/account-workspace.css?v=interior-1">
     <link rel="stylesheet" href="/shared/css/hosting.css">
     <script src="/shared/js/identity-session.js" defer></script>
-    <script src="/shared/js/translations-ar.js?v=locale-1" defer></script>
-    <script src="/shared/js/i18n.js?v=locale-1" defer></script>
+    <script src="/shared/js/translations-ar.js?v=concierge-map-1" defer></script>
+    <script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
 </head>
 <body class="account-workspace account-workspace--private">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -28,12 +29,12 @@
                 <img class="roamly-mark--dark" src="/shared/assets/img/logo.png" width="180" height="70" alt=""><span class="roamly-stitch" aria-hidden="true"></span>
             </a>
             <nav class="account-workspace__actions topbar-right" aria-label="Workspace navigation">
-                <a href="@home">My dashboard</a>
+                <a href="@home" aria-current="@Active(home)">My dashboard</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                <a href="/inbox">Inbox</a><a href="/inbox/notifications">Notifications</a>
-                @if (supplier || agency || User.IsInRole("Host")) { <a href="/earnings">My transfers</a> }
-                @if (!applicant) { <a href="/assistant">AI assistant</a><a href="/billing">Billing and receipts</a> }
+                <a href="/inbox" aria-current="@Active("/inbox")">Inbox</a><a href="/inbox/notifications" aria-current="@Active("/inbox/notifications")">Notifications</a>
+                @if (supplier || agency || User.IsInRole("Host")) { <a href="/earnings" aria-current="@Active("/earnings")">My transfers</a> }
+                @if (!applicant) { <a href="/assistant" aria-current="@Active("/assistant")">AI assistant</a><a href="/billing" aria-current="@Active("/billing")">Billing and receipts</a> }
                 @if (applicant)
                 {
                     <form method="post" action="/inbox/applicant-sign-out">
@@ -69,6 +70,6 @@
         <a href="/travelerDashboard/Contact-Us.html">Contact Us</a>
     </footer>
     @await RenderSectionAsync("Scripts", required: false)
-<script src="/shared/js/concierge.js?v=workspace-2" defer></script>
+<script src="/shared/js/concierge.js" asp-append-version="true" defer></script>
 </body>
 </html>

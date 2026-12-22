@@ -1,22 +1,83 @@
 @{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "About Roamly"; }
-@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/about.css"> }
-<section class="about-hero" aria-labelledby="about-title">
-    <div class="about-hero__media" aria-hidden="true"><img src="/shared/assets/img/jordan/petra.jpg" alt="" fetchpriority="high" style="width:100%;height:100%;object-fit:cover"></div>
-    <div class="about-hero__veil" aria-hidden="true"></div>
-    <div class="container about-hero__inner">
-        <div class="about-hero__copy">
-            <h1 id="about-title">From a love of Jordan.</h1>
-            <p>Roamly started with a question. How do we share the Jordan we love, from the first welcome to the last cup of tea?</p>
-            <div class="about-hero__actions"><a class="btn btn--primary" href="/travelerDashboard/jordan-narrative.html">Read the Jordanian Narrative</a></div>
+@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/about.css?v=story-2"> }
+
+<article class="about-story-page">
+    <header class="about-opening">
+        <div class="about-opening__inner">
+            <div class="about-opening__copy">
+                <h1>Jordan, the way we love it.</h1>
+                <p>From the first cup of coffee to the last bend in the road, we wanted to share the Jordan that feels like home to us. That’s where Roamly began.</p>
+                <a class="btn btn--primary" href="#our-story">Read our story</a>
+            </div>
+            <img src="/shared/assets/img/jordan/petra-camel.jpg" alt="Petra’s rose-coloured cliffs" fetchpriority="high" decoding="async">
         </div>
-    </div>
-</section>
-<section class="about-postcard" aria-labelledby="our-story">
-    <div class="about-postcard__visual"><img src="/shared/assets/img/jordan/salt.jpg" alt="As-Salt" loading="lazy"></div>
-    <div class="about-postcard__copy">
-        <h2 id="our-story">The Jordan we want you to meet</h2>
-        <p>A morning in Ajloun's forest, a walk through the stone lanes of As-Salt, and a meal cooked together around a family's table. These are the moments we wanted travelers to find.</p>
-        <p>Roamly brings local hosts, guides and travel offices together so you can plan in your own way and meet the people who make the journey memorable.</p>
-        <a href="/jordan/journey" class="btn btn--dark">Plan my trip</a>
-    </div>
-</section>
+    </header>
+
+    <section class="about-pair about-pair--origin" id="our-story" aria-labelledby="our-story-title">
+        <figure class="about-photo">
+            <img src="/shared/assets/img/jordan/salt.jpg" alt="Yellow-stone houses on the hills of As-Salt" loading="lazy" decoding="async">
+            <figcaption>As-Salt, Jordan</figcaption>
+        </figure>
+        <div class="about-copy">
+            <p class="about-kicker">The Jordan behind Roamly</p>
+            <h2 id="our-story-title">Some places stay with you.</h2>
+            <p>In As-Salt, the yellow stone catches the late sun. In Ajloun, the road slips between the trees. And around a family’s table, a recipe becomes a story you can take home. We built Roamly to bring those moments closer.</p>
+        </div>
+    </section>
+
+    <section class="about-films" aria-labelledby="about-films-title">
+        <div class="about-films__inner">
+            <h2 id="about-films-title">Two moments on the road</h2>
+            <p>From Ajloun’s hills to the open desert, a change of pace is part of the journey.</p>
+            <div class="about-films__grid">
+                <figure>
+                    <video controls playsinline data-about-video preload="none" poster="/shared/assets/img/jordan/chapters/ajloun.jpg" aria-label="Ajloun landscape video">
+                        <source src="/shared/assets/img/jordan/chapters/ajloun.mp4" type="video/mp4">
+                        <a href="/shared/assets/img/jordan/chapters/ajloun.mp4">Open video</a>
+                    </video>
+                    <figcaption>Among the hills of Ajloun</figcaption>
+                </figure>
+                <figure>
+                    <video controls playsinline data-about-video preload="none" poster="/shared/assets/img/jordan/chapters/wadi-rum-editorial.webp" aria-label="Wadi Rum landscape video">
+                        <source src="/shared/assets/img/jordan/chapters/wadi-rum.mp4" type="video/mp4">
+                        <a href="/shared/assets/img/jordan/chapters/wadi-rum.mp4">Open video</a>
+                    </video>
+                    <figcaption>Out into Wadi Rum</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section class="about-paths" aria-labelledby="about-paths-title">
+        <div class="about-copy">
+            <h2 id="about-paths-title">Your Jordan trip, your way.</h2>
+            <p>Roamly brings Jordanian destinations, local experiences and travel packages together. Pick the kind of trip you want, then decide what you’d like to arrange yourself.</p>
+        </div>
+        <div class="about-paths__grid">
+            <article><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><h3>Plan it yourself</h3><p>Build a day-by-day plan around the places and experiences you care about.</p><a href="/jordan/plan">Plan my trip</a></article>
+            <article><i class="fa-solid fa-compass" aria-hidden="true"></i><h3>Book a local experience</h3><p>Pick an activity and get to know the people who make it happen.</p><a href="/jordan/offers?kind=services">Browse services</a></article>
+            <article><i class="fa-solid fa-suitcase-rolling" aria-hidden="true"></i><h3>Choose a complete package</h3><p>Find an itinerary put together by a local travel agency.</p><a href="/jordan/offers?kind=packages">Browse packages</a></article>
+        </div>
+    </section>
+
+    <section class="about-people" aria-labelledby="about-people-title">
+        <div class="about-pair">
+            <div class="about-copy">
+                <p class="about-kicker">The people you’ll meet</p>
+                <h2 id="about-people-title">Jordan is also the people who welcome you.</h2>
+                <p>Local guides take you down paths they know by heart. Suppliers make experiences possible, and travel agencies bring the days together. At a local host’s table, you can learn a dish by cooking it with the person who shares it.</p>
+                <a class="btn btn--soft" href="/jordan/food">Stories from the Jordanian table</a>
+            </div>
+            <figure class="about-photo">
+                <img src="/shared/assets/img/experiences/salt-maqluba-illustration.png" alt="Traditional Jordanian meal" loading="lazy" decoding="async">
+            </figure>
+        </div>
+    </section>
+
+    <section class="about-ending" aria-labelledby="about-ending-title">
+        <h2 id="about-ending-title">Start with the place you want to see.</h2>
+        <a class="btn btn--primary" href="/travelerDashboard/jordan-narrative.html">Explore the Jordanian Narrative</a>
+    </section>
+</article>
+
+@section Scripts { <script src="/travelerDashboard/js/about-film.js" defer></script> }
