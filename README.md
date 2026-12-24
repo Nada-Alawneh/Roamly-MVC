@@ -14,8 +14,7 @@
   <a href="#about-roamly">About</a> ·
   <a href="#project-files">Project files</a> ·
   <a href="#how-it-works">How it works</a> ·
-  <a href="#run-the-project">Run the project</a> ·
-  <a href="#بالعربي">بالعربي</a>
+  <a href="#run-the-project">Run the project</a>
 </p>
 
 ## About Roamly
@@ -75,23 +74,6 @@ For the AI features, install [Ollama](https://ollama.com) and run `ollama pull g
 
 For more details, read the [project report](docs/roamly-docs/Roamly_Documentation.pdf).
 
-## بالعربي
-
-<div dir="rtl">
-
-**روملي موقع بالعربي والإنجليزي لتخطيط وحجز الرحلات في الأردن.**
-
-بيجمع المسافر والمزوّد ومكتب السياحة والمضيفة المحلية والأدمن بمكان واحد. المسافر بيختار خطة شخصية، أو خدمة محلية، أو باقة كاملة. والشات والسعر والاتفاقية والفاتورة بتضل كلها مع الحجز.
-
-- الذكاء الاصطناعي بيقترح وبيلخّص، والقرار دايمًا للشخص.
-- المضيفة بتسجّل مجانًا وبتاخد أجرها المتفق عليه كامل.
-- أي تغيير على الحجز بيحتاج موافقة المسافر.
-- الدفع حاليًا محاكاة، وما في أي مبلغ حقيقي بينخصم.
-
-للتفاصيل: [ملف التوثيق](docs/roamly-docs/Roamly_Documentation.pdf) و[البرزنتيشن](docs/roamly-docs/Roamly_Presentation.pdf).
-
-</div>
-
 ---
 
-<p align="center"><b>Roamly</b><br>From the whole world to Jordan · من كل العالم إلى الأردن</p>
+<p align="center"><b>Roamly</b><br>From the whole world to Jordan</p>
