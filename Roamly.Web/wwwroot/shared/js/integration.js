@@ -74,15 +74,15 @@
     plan.querySelector("[data-roamly-estimates]").hidden = !canPay;
     const choose = plan.querySelector(".planner-booking-option [data-review-offers]");
     choose.hidden = Boolean(payment || !offers.length);
-    choose.textContent = selection.size ? text("Change selected offers", "عدّلي العروض المختارة") : text("Choose supplier offers", "اختاري عروض المورّدين");
+    choose.textContent = selection.size ? text("Change selected offers", "عدّلي العروض المختارة") : text("Choose supplier offers", "اختاري عروض المزوّدين");
     button.textContent = payment
       ? text("Review trip payment", "راجع دفعة الرحلة")
       : text("Review Roamly payment", "راجعي الدفع عبر روملي");
     const status = plan.querySelector("[data-trip-payment-status]");
     status.textContent = payment ? "" : selection.size
       ? text("Pay for all selected experiences or split the amount with friends.", "ادفعي لكل التجارب المختارة أو قسّمي المبلغ مع أصدقائك.")
-      : offers.length ? text("Choose a supplier offer if you’d like to book an experience through Roamly.", "اختاري عرض مورّد إذا بدك تحجزي تجربة عن طريق روملي.")
-        : text("No supplier offers match this trip. You can still view your itinerary.", "ما في عروض مورّدين بتطابق هالرحلة. بتقدري تشوفي خطة الرحلة.");
+      : offers.length ? text("Choose a supplier offer if you’d like to book an experience through Roamly.", "اختاري عرض مزوّد إذا بدك تحجزي تجربة عن طريق روملي.")
+        : text("No supplier offers match this trip. You can still view your itinerary.", "ما في عروض مزوّدين بتطابق هالرحلة. بتقدري تشوفي خطة الرحلة.");
     plan.querySelector("[data-trip-estimate-label]").textContent = text("Estimated trip budget", "ميزانية الرحلة التقديرية");
     for (const day of dayList.querySelectorAll(".day-card")) {
       day.querySelector(".planner-day-experiences")?.remove();
@@ -108,7 +108,7 @@
         name.textContent = [ar() && service.titleAr ? service.titleAr : service.title, service.supplierName].filter(Boolean).join(" · ");
         const actions = document.createElement("div");
         actions.className = "planner-day-experience-actions";
-        for (const [attribute, label] of [["plannerSupplierDetails", text("Supplier details", "تفاصيل المورّد")],
+        for (const [attribute, label] of [["plannerSupplierDetails", text("Supplier details", "تفاصيل المزوّد")],
           ["plannerSupplierChat", text("Quick chat", "محادثة سريعة")]]) {
           const action = document.createElement("button");
           action.type = "button";
@@ -275,7 +275,7 @@
     const checked = selection.has(s.id);
     const title = ar() && s.titleAr ? s.titleAr : s.title;
     const visit = offerWindow(s);
-    const provider = s.supplierName || text("Local provider", "مورّد محلي");
+    const provider = s.supplierName || text("Local provider", "مزوّد محلي");
     const vendorMeta = [
       rating === null ? text("No reviews yet", "لسه ما في تقييمات") : "★ " + rating.toFixed(1) + " / 5",
       s.duration,
@@ -347,17 +347,17 @@
         ? '<div class="planner-compare-group"><label class="field"><span class="field__label">' +
           text("Service to compare", "الخدمة اللي بدك تقارنيها") + '</span><select class="input" data-offer-group>' +
           [...groups.values()].map((group) => '<option value="' + esc(group.key) + '">' + esc(I.translate(group.type) +
-          ' · ' + group.destination + (chosenStyles.length > 1 && !styleFilter ? ' · ' + I.translate(group.style) : '') + ' · ' + (group.providers.size === 1 ? text("1 provider", "مورّد واحد") :
-            group.providers.size + ' ' + text("providers", "مورّدين"))) + '</option>').join("") +
+          ' · ' + group.destination + (chosenStyles.length > 1 && !styleFilter ? ' · ' + I.translate(group.style) : '') + ' · ' + (group.providers.size === 1 ? text("1 provider", "مزوّد واحد") :
+            group.providers.size + ' ' + text("providers", "مزوّدين"))) + '</option>').join("") +
           '</select></label><p>' + text("Choose a service to compare providers for the same stop. Selections stay saved when you switch services.",
-            "اختاري خدمة عشان تقارني المورّدين بنفس المحطّة. اختياراتك بتضل محفوظة لما تغيّري الخدمة.") + '</p></div>' +
+            "اختاري خدمة عشان تقارني المزوّدين بنفس المحطّة. اختياراتك بتضل محفوظة لما تغيّري الخدمة.") + '</p></div>' +
           '<div class="planner-offers__sort planner-compare-filters"><label>'+
           text("Sort by", "رتّب حسب")+' <select class="input" data-offer-order><option value="match">'+text("Best match", "أفضل تطابق")+
           '</option><option value="price">'+text("Lowest group price", "أقل سعر للمجموعة")+'</option><option value="rating">'+
           text("Highest rating", "أعلى تقييم")+'</option></select></label><label>'+text("Minimum rating", "أقل تقييم")+
           ' <select class="input" data-offer-rating><option value="0">'+text("Any rating", "أي تقييم")+'</option><option value="4">4+</option><option value="4.5">4.5+</option></select></label>'+
-          '<label>'+text("Provider", "المورّد")+' <select class="input" data-offer-provider><option value="">'+text("All providers", "كل المورّدين")+
-          '</option><option value="saved">'+text("Saved providers", "المورّدون المحفوظون")+'</option>'+
+          '<label>'+text("Provider", "المزوّد")+' <select class="input" data-offer-provider><option value="">'+text("All providers", "كل المزوّدين")+
+          '</option><option value="saved">'+text("Saved providers", "المزوّدون المحفوظون")+'</option>'+
           [...providers].map(([key, name]) => '<option value="'+esc(key)+'">'+esc(name)+'</option>').join("")+'</select></label></div>'+
           (!comparable.length ? '<p class="planner-offers__empty">'+text("No offers in this service match your filters. Change the filters or choose another service.", "ما في عروض بهالخدمة بتطابق الفلاتر. غيّري الفلاتر أو اختاري خدمة ثانية.")+'</p>' : '')+
           (comparable.length ? '<h3 class="planner-compare-title">' + esc(I.translate(currentGroup.type) + ' · ' + currentGroup.destination) +
@@ -426,10 +426,10 @@
     const total = summary.querySelector("[data-offer-total]");
     total.textContent = selection.size
       ? selection.size + " " + text("selected", "محددة") + " · " + usd(selectedTotal())
-      : text("No supplier offers selected", "ما اخترت عروض مورّدين");
+      : text("No supplier offers selected", "ما اخترت عروض مزوّدين");
     summary.querySelector("[data-build-trip]").textContent = selection.size
       ? text("Review my itinerary", "راجعي برنامج الرحلة")
-      : text("Continue without supplier offers", "تابعي بدون عروض مورّدين");
+      : text("Continue without supplier offers", "تابعي بدون عروض مزوّدين");
     const review = summary.querySelector("[data-offer-selection-list]");
     review.innerHTML = offers.filter(({ service }) => selection.has(service.id)).map(({ service, cents }) =>
       '<div class="planner-compare-selected"><span>' + esc((ar() && service.titleAr ? service.titleAr : service.title) +
@@ -521,7 +521,7 @@
       const section = document.createElement("section");
       section.className = "planner-supplier-conversation";
       const heading = document.createElement("h3");
-      heading.textContent = text("Contact supplier", "تواصل مع المورّد");
+      heading.textContent = text("Contact supplier", "تواصل مع المزوّد");
       section.append(heading);
       content.prepend(section);
 
@@ -530,7 +530,7 @@
         const link = document.createElement("a");
         link.className = "btn btn--soft";
         link.href = "sign-in.html?next=ai-planner.html";
-        link.textContent = text("Sign in to contact the supplier", "سجّل دخولك لتتواصل مع المورّد");
+        link.textContent = text("Sign in to contact the supplier", "سجّل دخولك لتتواصل مع المزوّد");
         link.addEventListener("click", () => {
           sessionStorage.setItem("roamlyPendingPlanner", JSON.stringify(lastValues));
           sessionStorage.setItem("roamlyPlannerContact", service.id);
@@ -569,7 +569,7 @@
       function showSaved() {
         const saved = P.read(savedSuppliersKey(), []).includes(service.supplierId);
         saveProvider.setAttribute("aria-pressed", String(saved));
-        saveProvider.textContent = saved ? text("Saved provider", "مورّد محفوظ") : text("Save provider", "احفظ المورّد");
+        saveProvider.textContent = saved ? text("Saved provider", "مزوّد محفوظ") : text("Save provider", "احفظ المزوّد");
       }
       saveProvider.addEventListener("click", () => {
         const saved = new Set(P.read(savedSuppliersKey(), []));
@@ -579,7 +579,7 @@
           P.write(savedSuppliersKey(), [...saved]);
           showSaved();
         } catch {
-          status.textContent = text("Could not save the provider.", "تعذّر حفظ المورّد.");
+          status.textContent = text("Could not save the provider.", "تعذّر حفظ المزوّد.");
         }
       });
       showSaved();

@@ -19,7 +19,7 @@
         "Host" => [("★", "What is new for me?", "شو في عندي جديد؟", false), ("☺", "Who are my next guests?", "مين ضيوفي الجايين؟", false),
             ("◈", "How much did I earn?", "قديش كسبت؟", false), ("?", "How do I answer a request?", "كيف بجاوب على الطلب؟", false),
             ("✎", "Write a short polite reply to the supplier about this request", "اكتبيلي رد قصير ولطيف للمزوّد عن هالطلب", true)],
-        "Admin" => [("◈", "Summary of the platform", "ملخص حسابي", false), ("◷", "Applications awaiting review", "طلبات التسجيل المعلقة", false),
+        "Admin" => [("◈", "Summary of the platform", "ملخص المنصة", false), ("◷", "Applications awaiting review", "طلبات التسجيل المعلقة", false),
             ("↺", "Show all refund requests", "اعرض كل طلبات الاسترداد", false), ("✎", "Write a polite message asking an applicant for more information", "اكتب رسالة لطيفة تطلب توضيح من صاحب طلب", false)],
         _ => [("✈", "Plan a calm weekend near Amman for me", "خطّطلي ويكند هادي قريب من عمّان", false), ("◎", "What can I see in Petra?", "شو في أشوف بالبتراء؟", false),
             ("◈", "Which packages are currently published?", "شو الباقات المنشورة حاليًا؟", false), ("▤", "My bookings", "حجوزاتي", false)]
@@ -71,9 +71,13 @@
                 </div>
             </div>
             <ol class="chat__log" data-chat-log aria-live="polite">
+                @{ string? asked = null; }
                 @foreach (var message in Model.Messages)
                 {
-                    <li class="chat__message chat__message--@(message.FromUser ? "user" : "assistant")" data-area="@message.HotelArea"><div dir="auto" data-user-content>@message.Text</div></li>
+                    var actions = message.FromUser || asked is null ? [] : Roamly.Web.Services.AI.RoleActions.Links(Model.Role, asked);
+                    if (message.FromUser) { asked = message.Text; }
+                    <li class="chat__message chat__message--@(message.FromUser ? "user" : "assistant")" data-area="@message.HotelArea"
+                        data-actions="@(actions.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(actions, System.Text.Json.JsonSerializerOptions.Web))"><div dir="auto" data-user-content>@message.Text</div></li>
                 }
             </ol>
         </div>

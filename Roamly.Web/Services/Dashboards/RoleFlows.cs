@@ -22,11 +22,11 @@ public static class RoleFlows
 
     public static IReadOnlyList<Flow> For(string role) => role switch
     {
-        "Supplier" => [Join("Supplier"), Booking("Supplier"), AgencyActivity("Supplier"), Hosting("Supplier"), Refund("Supplier"), DateChange("Supplier")],
+        "Supplier" => [Join("Supplier"), Booking("Supplier"), AgencyActivity("Supplier"), Hosting("Supplier"), Refund("Supplier")],
         "Agency" => [Join("Agency"), Package(), Booking("Agency"), PackageChange("Agency"), Refund("Agency")],
         "Host" => [Join("Host"), Hosting("Host")],
-        "Admin" => [Review(), Suspension(), Refund("Admin"), DateChange("Admin")],
-        _ => [Start(), Booking("Traveler"), PackageChange("Traveler"), Refund("Traveler"), DateChange("Traveler")]
+        "Admin" => [Review(), Suspension(), Refund("Admin")],
+        _ => [Start(), Booking("Traveler"), PackageChange("Traveler"), Refund("Traveler")]
     };
 
     private static Flow Join(string role)
@@ -85,7 +85,7 @@ public static class RoleFlows
         };
         return new("booking", T("A booking", "الحجز"), T("Signing and payment must finish within 24 hours.", "التوقيع والدفع لازم يخلصوا خلال 24 ساعة."),
         [
-            new("Traveler", T("Reserve", "الحجز"), T("Choose the date and number of guests, then review the total.", "اختيار التاريخ وعدد الأشخاص ومراجعة المبلغ."),
+            new("Traveler", T("Reserve", "الحجز"), T("See the seats left, choose the date and number of guests, then review the total.", "معرفة المقاعد المتاحة واختيار التاريخ وعدد الأشخاص ومراجعة المبلغ."),
                 Status: T("Payment pending", "بانتظار الدفع")),
             new("Traveler", T("The traveler signs the agreement", "توقيع المسافر على الاتفاقية"), T("Read the terms and sign on screen.", "قراءة الشروط والتوقيع على الشاشة.")),
             new(seller, sellerName, T("The same agreement, signed by the other side.", "نفس الاتفاقية، بيوقعها الطرف التاني."), role == "Traveler" ? null : page.Item1, role == "Traveler" ? null : page.Item2,
@@ -135,21 +135,12 @@ public static class RoleFlows
             role == "Traveler" ? T("Package conversations", "محادثات الباقات") : null, role == "Traveler" ? "/package-changes" : null, T("Accepted", "مقبول"))
     ]);
 
-    private static Flow Refund(string role) => new("refund", T("A refund", "استرداد المبلغ"), T("Only for a confirmed and paid booking.", "بس للحجز المؤكد والمدفوع."),
+    private static Flow Refund(string role) => new("refund", T("A refund", "استرداد المبلغ"), T("When a confirmed and paid booking cannot go ahead.", "إذا تعذّر تنفيذ حجز مؤكد ومدفوع."),
     [
         new(role == "Admin" ? "Traveler" : role, T("Request the refund", "طلب الاسترداد"), T("The traveler or the provider writes the reason.", "المسافر أو مقدّم الخدمة بيكتب السبب."), Status: T("Refund requested", "طلب استرداد")),
         new("Admin", T("Decide", "القرار"), T("The admin approves or declines the request.", "الأدمن بيوافق أو بيرفض الطلب."), role == "Admin" ? T("Refund requests", "طلبات الاسترداد") : null, role == "Admin" ? "/refunds" : null,
             T("Refunded", "تم الاسترداد"), T("Declined: the booking stays confirmed.", "إذا انرفض: الحجز بيضل مؤكد.")),
-        new("Roamly", T("Cancel and record", "الإلغاء والتسجيل"), T("The booking is cancelled, the transfers are reversed and a refund receipt is issued.", "الحجز بينلغي، التحويلات بتنعكس، وبيطلع إيصال استرداد."), Status: T("Cancelled", "ملغي"))
-    ]);
-
-    private static Flow DateChange(string role) => new("date", T("Changing a confirmed booking", "تعديل حجز مؤكد"), T("The old arrangements stay until the traveler accepts.", "الترتيب القديم بيضل لحد ما المسافر يوافق."),
-    [
-        new(role == "Agency" ? "Agency" : "Supplier", T("Propose the change", "اقتراح التعديل"), role == "Agency" ? T("New arrangements, with the reason. Package dates stay fixed.", "ترتيب جديد مع السبب. تواريخ الباقة ما بتتغير.")
-            : T("The supplier or the agency sends new arrangements with the reason. Only a single service can move its date.", "المزوّد أو المكتب بيبعت ترتيب جديد مع السبب. بس الخدمة المفردة بتقدر تغيّر تاريخها."), Status: T("Waiting for the traveler", "بانتظار المسافر")),
-        new("Traveler", T("Accept or decline", "الموافقة أو الرفض"), T("The traveler decides.", "المسافر هو اللي بيقرر."), role == "Traveler" ? T("My Trips", "رحلاتي") : null, role == "Traveler" ? "/jordan/my-trips" : null,
-            T("Accepted", "مقبول"), T("Declined: the booking does not change.", "إذا رفض: الحجز ما بيتغير.")),
-        new("Admin", T("Follow up", "المتابعة"), T("Cases that are not accepted appear to the admin.", "الحالات اللي ما انقبلت بتظهر عند الأدمن."), role == "Admin" ? T("Booking cases", "حالات الحجوزات") : null, role == "Admin" ? "/booking-alternatives" : null)
+        new("Roamly", T("Cancel and record", "الإلغاء والتسجيل"), T("The booking is cancelled, the full amount is refunded, the transfers are reversed and a refund receipt is issued.", "الحجز بينلغي، المبلغ كامل بيرجع، التحويلات بتنعكس، وبيطلع إيصال استرداد."), Status: T("Cancelled", "ملغي"))
     ]);
 
     private static Flow Review() => new("review", T("A new application", "طلب تسجيل جديد"), T("For suppliers, travel agencies and local hosts.", "للمزوّدين ومكاتب السياحة والمضيفات."),

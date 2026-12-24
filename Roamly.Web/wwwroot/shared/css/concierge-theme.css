@@ -101,6 +101,18 @@
     color:var(--concierge-navy);
     border-color:#e5d2ad;
 }
+.roamly-ai-widget .roamly-ai-action {
+    display:block;
+    inline-size:fit-content;
+    margin-block-start:.5rem;
+    padding:.45rem .8rem;
+    border:1px solid var(--concierge-gold);
+    border-radius:.6rem;
+    background:#fff;
+    color:var(--concierge-navy);
+    font-weight:700;
+    text-decoration:none;
+}
 .roamly-ai-widget .roamly-ai-bubble--me {
     background:var(--concierge-ink);
     color:#fff7e8;

@@ -8,7 +8,7 @@ using Roamly.Web.Services.Hosting;
 
 namespace Roamly.Web.Services.Catalog;
 
-public sealed class PackageChangeService(RoamlyDbContext db)
+public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services.Payments.BookingAllocationService allocations)
 {
     public sealed record Terms(DateOnly Start, DateOnly End, string Pickup, string Hotel, string Transport, string Itinerary);
     public sealed record OfferCard(Guid Id, short PartySize, string Origin, long TotalMinor, string Currency,
@@ -74,7 +74,11 @@ public sealed class PackageChangeService(RoamlyDbContext db)
         if (context?.TravelerId is not Guid travelerId || context.Capacity is not short capacity || partySize > capacity ||
             (context.Audience != "Both" && context.Audience != origin) ||
             !await AgencyPackageAvailability.Published(db, now).AnyAsync(row => row.PackageId == context.PackageId, ct) ||
-            !await MatchesConfirmedActivities(context.PackageId, partySize, terms, ct))
+            !await MatchesConfirmedActivities(context.PackageId, partySize, terms, ct) ||
+            await db.CoordinationRequests.Where(row => row.PackageId == context.PackageId && row.Status == "Confirmed")
+                .SumAsync(row => row.QuotedMinor ?? 0, ct) > minor * 8 / 10 ||
+            // An offer nobody can book is never sent: the package must still have the seats.
+            await SeatAvailability.Held(db, now).Where(row => row.PackageId == context.PackageId).SumAsync(row => (int)row.PartySize, ct) + partySize > capacity)
             return false;
 
         var current = db.CustomPackageOffers.Where(row => row.ConversationId == threadId);
@@ -147,6 +151,8 @@ public sealed class PackageChangeService(RoamlyDbContext db)
             BookingSignatures.Notify(db, booking.PartnerId, booking.BookingId, "requested",
                 "A booking is waiting for your signature.", $"/agreements/booking/{booking.BookingId}");
         await db.SaveChangesAsync(ct);
+        // Same rule as a normal reservation: no signatures on a booking that checkout would refuse.
+        if (requiresPayment && await allocations.Calculate(booking, ct) is null) return null;
         await transaction.CommitAsync(ct);
         return booking.BookingId;
     }

@@ -1,4 +1,5 @@
 @model Roamly.Web.Controllers.PackageChangesController.Reservation
+@inject Roamly.Web.Services.Payments.PaymentEnvironment PaymentMode
 @{
     Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Private package reservation";
@@ -25,6 +26,6 @@
     <p data-user-content style="overflow-wrap:anywhere;white-space:pre-wrap">@Model.Terms.Itinerary</p>
     <div class="account-workspace__actions">
         @if (booking.Status is "PendingPayment" or "Confirmed") { <a class="btn @(booking.Status == "PendingPayment" ? "btn--primary" : "btn--soft")" href="/agreements/booking/@booking.BookingId">@(booking.Status == "PendingPayment" ? "Review and sign agreement" : "View booking agreement")</a> }
-        @if (booking.Status == "Confirmed") { <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a> }
+        @if (booking.ConfirmedUtc != null && booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) { <a class="btn btn--soft" href="/refunds/@booking.BookingId">Booking refund</a> }
     </div>
 </section>

@@ -218,7 +218,15 @@ function initFloatingAIChat() {
       }
       botBubble.dataset.userContent = "";
       botBubble.dir = "auto";
-      botBubble.textContent = (await reply.json()).answer;
+      const result = await reply.json();
+      botBubble.textContent = result.answer;
+      for (const action of result.actions || []) {
+        const link = document.createElement("a");
+        link.className = "roamly-ai-action";
+        link.href = action.url;
+        link.textContent = requestedLanguage === "ar" ? action.ar : action.en;
+        botBubble.append(link);
+      }
       previousQuestion = text;
     } catch (error) {
       botBubble.textContent = requestedLanguage === "ar" ? "مساعد روملي مش متاح هسا. بتقدر تكمّل يدويًا." : "The AI assistant is unavailable. You can continue manually.";

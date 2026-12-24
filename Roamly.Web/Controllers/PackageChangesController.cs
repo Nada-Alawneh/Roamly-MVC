@@ -120,7 +120,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
             input.Transport!.Trim(), input.Itinerary!.Trim());
         var sent = await changes.ProposeAsync(actor.AccountId, id, input.PartySize, input.Origin, (long)(total * 1000),
             input.ValidHours, terms, ct);
-        return Notice(id, sent ? "Private offer sent." : "An offer could not be sent. Check the package capacity and any accepted offer.", sent);
+        return Notice(id, sent ? "Private offer sent." : "The offer could not be sent. Check that the package still has enough seats. If it has confirmed activities, keep its dates and group size and a total that covers them. Also check for an offer already accepted.", sent);
     }
 
     [Authorize(Roles = "Traveler")]

@@ -15,7 +15,7 @@
 {
     <article class="account-workspace__card record">
         <div class="record__head"><h2 offer-title="@transfer.Title" offer-booking="transfer.BookingId"></h2><span class="account-workspace__status">@transfer.Status</span></div>
-        <strong class="record__actions" dir="ltr">@((transfer.Amount / (decimal)Math.Pow(10, transfer.Digits)).ToString($"F{transfer.Digits}")) @transfer.Currency</strong>
+        <strong class="record__actions"><bdi>@((transfer.Amount / (decimal)Math.Pow(10, transfer.Digits)).ToString($"F{transfer.Digits}")) @transfer.Currency</bdi></strong>
     </article>
 }
 </div>

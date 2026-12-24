@@ -171,7 +171,7 @@
       const status = document.querySelector("[data-trip-payment-status]");
       if (packageBooking && status) status.textContent = tr(
         "An offer is no longer available. Review your supplier selection and try again.",
-        "في عرض ما عاد متوفّر. راجع عروض المورّدين وجرّب مرة ثانية.",
+        "في عرض ما عاد متوفّر. راجع عروض المزوّدين وجرّب مرة ثانية.",
       );
       return;
     }
@@ -199,7 +199,7 @@
       ? '<fieldset><legend>' + t("payment") + '</legend><div class="pay-methods__options">' +
         '<label class="pay-option"><input type="radio" name="payment" value="full" checked><span class="pay-option__copy"><span class="pay-option__title">' +
         tr("Pay in Full", "الدفع الكامل") + '</span>' +
-        (packageBooking ? '<small class="pay-option__text">' + tr("Pay for all selected supplier experiences.", "ادفعي لكل تجارب المورّدين المختارة.") + '</small>' : '') + '</span></label>' +
+        (packageBooking ? '<small class="pay-option__text">' + tr("Pay for all selected supplier experiences.", "ادفعي لكل تجارب المزوّدين المختارة.") + '</small>' : '') + '</span></label>' +
         '<label class="pay-option"><input type="radio" name="payment" value="split"' + splitDisabled +
         '><span class="pay-option__copy"><span class="pay-option__title">' + t("split") + '</span>' +
         (packageBooking ? '<small class="pay-option__text">' + tr("Divide the total between travelers.", "قسّم الإجمالي بين المسافرين.") + '</small>' : '') + '</span></label></div></fieldset>'
@@ -217,7 +217,7 @@
         ${essentials.length ? `<ul class="rx-package-lines">${essentials.map((line) =>
           `<li><span>${esc(tr(line.en, line.ar))}</span><strong>${line.pending ? tr("Quote needed", "بحاجة لتسعير") : money(line.cents / 100)}</strong></li>`
         ).join("")}</ul>` : ""}
-        ${(recorded ? bookings.some((row) => !row.tripOnly) : snapshot.length) ? `<h4>${tr("Supplier experiences", "تجارب المورّدين")}</h4>` : ""}
+        ${(recorded ? bookings.some((row) => !row.tripOnly) : snapshot.length) ? `<h4>${tr("Supplier experiences", "تجارب المزوّدين")}</h4>` : ""}
         <ul class="rx-package-lines">${recorded ? bookings.filter((row) => !row.tripOnly).map((row) =>
           `<li><div><strong>${esc(row.serviceTitle || "")}</strong><small>${esc(row.supplierName || "")} · ${esc(row.date || "")}</small></div>
           <strong>${money((row.financials?.grossCents || 0) / 100)}</strong></li>`
@@ -242,7 +242,7 @@
       (packageBooking
         ? tr("Payment preview. Card payments are not connected yet. No charge will be made.", "معاينة الدفع. الدفع بالبطاقة لسه مش مربوط، وما رح ينخصم أي مبلغ.")
         : offerBooking
-        ? tr("Send a request for each selected experience. Your supplier confirms the date and final price before checkout.", "أرسل طلب لكل تجربة اخترتها. المورّد بيأكد الموعد والسعر النهائي قبل الدفع.")
+        ? tr("Send a request for each selected experience. Your supplier confirms the date and final price before checkout.", "أرسل طلب لكل تجربة اخترتها. المزوّد بيأكد الموعد والسعر النهائي قبل الدفع.")
         : tr("No card will be charged.", "لن يُخصم أي مبلغ من البطاقة.")) +
       "</p><form>" +
       (packageBooking ? packageSummary : snapshot
@@ -525,7 +525,7 @@
           ) : "")
         : packageBooking ? "" : tr(
             "The supplier still needs to confirm availability.",
-            "لا يزال على المورّد تأكيد التوافر.",
+            "لا يزال على المزوّد تأكيد التوافر.",
           );
     }
     if (!offerBooking || packageBooking) {
@@ -713,7 +713,7 @@
         form.querySelectorAll("input,select,button").forEach((el) => (el.disabled = true));
         d.querySelector("#checkout-status").textContent = tr(
           "Your requests were sent to the suppliers to confirm availability. No payment was charged.",
-          "أُرسلت طلباتك إلى المورّدين لتأكيد التوافر. لم يُخصم أي مبلغ.",
+          "أُرسلت طلباتك إلى المزوّدين لتأكيد التوافر. لم يُخصم أي مبلغ.",
         );
         const receipt = document.createElement("a");
         receipt.href = offerBooking && !packageBooking
@@ -905,8 +905,8 @@
     return postComments(id).map((comment) =>
       '<li><strong>' + esc(comment.name) + '</strong>' +
       (comment.supplierReply ? '<span class="community-supplier-badge">' + (comment.sample
-        ? tr("Sample supplier reply", "رد نموذجي من مورّد")
-        : comment.agencyReply ? tr("Agency reply", "رد المكتب") : tr("Supplier reply", "رد المورّد")) + '</span>' : '') +
+        ? tr("Sample supplier reply", "رد نموذجي من مزوّد")
+        : comment.agencyReply ? tr("Agency reply", "رد المكتب") : tr("Supplier reply", "رد المزوّد")) + '</span>' : '') +
       '<p>' + esc(comment.text) + '</p></li>',
     ).join("");
   }

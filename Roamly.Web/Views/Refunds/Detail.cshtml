@@ -6,9 +6,9 @@
     var refund = Model.Refund;
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
 }
-<p><a href="/billing">Billing and receipts</a>
-@if (User.IsInRole("Admin")) { <span> · </span><a href="/refunds">Refund requests</a> }
-</p>
+@{ var (back, backLabel) = User.IsInRole("Admin") ? ("/refunds", "Refund requests") : User.IsInRole("Traveler") ? ($"/jordan/my-trips#booking-{booking.BookingId}", "Back to My Trips")
+    : (Roamly.Web.Services.Agreements.BookingSignatures.PartnerPage(booking) + $"#booking-{booking.BookingId}", "Back to bookings"); }
+<p class="workspace-back"><a href="@back">@backLabel</a></p>
 <section class="account-workspace__card">
     <h1>Booking refund</h1>
     <h2 offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h2>

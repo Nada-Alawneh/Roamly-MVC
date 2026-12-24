@@ -83,7 +83,7 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         db.AssistantMessages.Add(new AssistantMessage { ChatId = chat.Id, FromUser = true, Text = text });
         db.AssistantMessages.Add(new AssistantMessage { ChatId = chat.Id, Text = reply, HotelArea = hotelArea });
         await db.SaveChangesAsync(ct);
-        return wantsJson ? Json(new { answer = reply, hotelArea, chatId = chat.Id, title = chat.Title })
+        return wantsJson ? Json(new { answer = reply, hotelArea, chatId = chat.Id, title = chat.Title, actions = RoleActions.Links(actor.RoleCode, text) })
             : RedirectToAction(nameof(Index), new { chat = chat.Id });
     }
 
@@ -130,11 +130,14 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         if (actor.RoleCode != "Admin" && RoleAnswers.AsksForOthers(text))
             return (arabic ? "بقدر أعرض بس سجلات حسابك. بيانات الحسابات الثانية مش متاحة إلك."
                 : "I can only show your own account's records. Other accounts' data is not available to you.", null);
+        if (ReadyTexts.Find(actor.RoleCode, text, arabic) is { } ready) return (ready, null);
+        if (actor.RoleCode == "Agency" && await direct.Program(actor.AccountId, text, arabic, ct) is { } program) return (program, null);
         // A request to write something goes to the model; a plain question about records gets the exact records.
         var writing = new[] { "write", "draft", "improve", "suggest", "plan", "describe", "اكتب", "صيغ", "حسّن", "حسن", "اقترح", "رتّب", "رتب", "خطط", "خطّط", "اوصف", "أوصف" }
             .Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
         if (!writing)
         {
+            if (RoleActions.Steps(actor.RoleCode, text, arabic) is { } steps) return (steps, null);
             if (actor.RoleCode == "Traveler" && RoleAnswers.Place(text, arabic) is { } place) return (place, null);
             if (await direct.Find(actor.RoleCode, actor.AccountId, text, recordId != null, arabic, ct) is { } exact) return (exact, null);
         }
@@ -183,6 +186,11 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
             return Json(new { answer = help, source = "guide" });
         if ((actor is null || actor.RoleCode == "Traveler") && RoleAnswers.Place(text, arabic) is { } place)
             return Json(new { answer = place, source = "guide" });
+        var actions = RoleActions.Links(actor?.RoleCode ?? "Traveler", text);
+        if (ReadyTexts.Find(actor?.RoleCode ?? "Traveler", text, arabic) is { } ready)
+            return Json(new { answer = ready, source = "guide", actions });
+        if (RoleActions.Steps(actor?.RoleCode ?? "Traveler", text, arabic) is { } steps)
+            return Json(new { answer = steps, source = "guide", actions });
         // Signed-in users get their own records; visitors get the published catalog only.
         if (await direct.Find(actor?.RoleCode ?? "Traveler", actor?.AccountId ?? Guid.Empty, text, false, arabic, ct) is { } exact)
         {
@@ -194,7 +202,7 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
                 return Json(new { answer = arabic ? "سجّل الدخول عشان أعرض حجوزاتك وفواتيرك ورحلاتك."
                     : "Sign in to see your bookings, invoices and saved trips.", source = "guide" });
             if (!namesPlace)
-                return Json(new { answer = exact, source = "records" });
+                return Json(new { answer = exact, source = "records", actions });
         }
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(TimeSpan.FromSeconds(55));
@@ -238,7 +246,7 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
             };
             var answer = await answers.Draft(new RoleAiContext.Context(
                 facts?.Task ?? "Answer questions about Jordan and how to use Roamly. For account-specific details, explain where the user can check them.",
-                guidance), text, language, budget.Token);
+                guidance), text, language, budget.Token, actor?.RoleCode);
             result = answer?.Text?.Trim();
         }
         catch (OperationCanceledException) when (budget.IsCancellationRequested && !ct.IsCancellationRequested)
@@ -248,7 +256,8 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         return Json(new
         {
             answer = result ?? RoamlyHelp.Unavailable(arabic),
-            source = result is null ? "unavailable" : "ai"
+            source = result is null ? "unavailable" : "ai",
+            actions
         });
     }
 

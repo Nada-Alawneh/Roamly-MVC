@@ -46,6 +46,8 @@
 .chat__message p { margin: 0 0 .5rem; white-space: pre-wrap; }
 .chat__message h3 { margin: .7rem 0 .25rem; font-size: 1.02rem; color: #7a5a14; }
 .chat__message :is(ul, ol) { margin: .2rem 0 .7rem; padding-inline-start: 1.4rem; }
+.chat__message ol { list-style: decimal; }
+.chat__message ul { list-style: disc; }
 .chat__message li::marker { color: #c49a49; font-weight: 700; }
 .chat__message--user { align-self: flex-end; max-inline-size: 85%; background: #101b30; color: #fff; padding: .65rem 1rem; border-radius: 1.1rem; border-end-end-radius: .3rem; white-space: pre-wrap; }
 .chat__message--assistant { align-self: stretch; position: relative; padding-inline-start: 2.6rem; color: #101b30; }
@@ -53,6 +55,9 @@
 .chat__message--waiting { opacity: .65; animation: chat-wait 1.2s ease-in-out infinite alternate; }
 @keyframes chat-wait { to { opacity: .3; } }
 .chat__message .hotel-map { margin-block-start: .75rem; }
+.chat__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .3rem 0 .6rem; }
+.chat__actions .btn { font-size: .9rem; }
+.chat--simple .chat__actions .btn { min-block-size: 52px; font-size: 1.1rem; }
 .chat__copy { background: transparent; border: 1px solid #e2d6bd; border-radius: .5rem; font: inherit; font-size: .78rem; color: #62573e; cursor: pointer; padding: .15rem .6rem; }
 .chat__composer { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; inline-size: min(48rem, 100% - 2rem); margin: 0 auto; padding: .7rem 0 .8rem; }
 .chat__record { display: flex; align-items: center; gap: .5rem; min-inline-size: 0; font-size: .85rem; }

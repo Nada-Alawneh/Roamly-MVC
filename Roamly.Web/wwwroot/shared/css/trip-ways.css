@@ -18,6 +18,9 @@
 .reserve-grid > .account-workspace__card { margin: 0; }
 .reserve-grid h1 { margin: 0 0 .5rem; font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.3; }
 .reserve-grid img { display: block; inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .75rem; margin-block-end: 1rem; }
+.reserve-seats { margin: 0; padding: .6rem .8rem; border-radius: .6rem; background: #fbf4e7; font-weight: 700; }
+.reserve-seats.is-full { background: #f7e1dc; color: #8a2b1a; }
+.reserve-grid .btn:disabled { background: #d8d2c5; border-color: #d8d2c5; color: #4a4a4a; cursor: not-allowed; box-shadow: none; transform: none; }
 .reserve-price { font-size: 1.2rem; font-weight: 750; }
 .reserve-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .8rem 1rem; border-radius: .7rem; background: #101b30; color: #f5ce76; font-size: 1.15rem; font-weight: 750; }
 @media (max-width: 48rem) { .reserve-grid { grid-template-columns: minmax(0, 1fr); } }

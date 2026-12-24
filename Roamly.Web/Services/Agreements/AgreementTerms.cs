@@ -51,7 +51,6 @@ public sealed class AgreementTerms(RoamlyDbContext db)
                 // Packages booked before both signatures came first can still be signed after payment.
                 var canSign = beforePayment || (booking.Status == "Confirmed" && (booking.ServiceId == null || !BookingSignatures.Required(booking)));
                 var snapshot = BookingContent.Read(booking.TermsSnapshotJson);
-                // An accepted alternative may move the booking. Its own agreement records that, so these terms keep the original date.
                 var agreedDate = snapshot.Date ?? booking.ServiceDate;
                 var title = (await BookingContent.ArabicTitlesAsync(db, [id], ct)).GetValueOrDefault(id, booking.OfferTitle);
                 return new Document("Booking agreement", booking.TravelerId, booking.PartnerId,
@@ -67,20 +66,6 @@ public sealed class AgreementTerms(RoamlyDbContext db)
                 return new Document("Private offer agreement", item.offer.TravelerId, item.AgencyId,
                     $"{item.Title}\nGuests: {item.offer.PartySize}\nGroup total: {item.offer.TotalMinor / 1000m:F3} {item.offer.CurrencyCode}\n{BookingDetails(item.offer.ProposedTermsJson)}", $"/package-changes/{item.offer.ConversationId}",
                     TermsArabic: $"{item.TitleArabic ?? item.Title}\nعدد المسافرين: {item.offer.PartySize}\nإجمالي المجموعة: {item.offer.TotalMinor / 1000m:F3} {ArabicCurrency(item.offer.CurrencyCode)}\n{BookingDetails(item.offer.ProposedTermsJson)}");
-            case "replacement":
-                var revision = await db.BookingRevisions.AsNoTracking().Where(row => row.Id == id && row.Status == "Accepted")
-                    .Join(db.Bookings, row => row.BookingId, booking => booking.BookingId, (row, booking) => new { row, booking })
-                    .SingleOrDefaultAsync(pair => pair.booking.TravelerId == actor || pair.booking.PartnerId == actor, ct);
-                if (revision is null) return null;
-                var terms = Roamly.Web.Controllers.BookingAlternativesController.Read(revision.row.TermsJson);
-                if (terms is null) return null;
-                var bookingTitle = (await BookingContent.ArabicTitlesAsync(db, [revision.booking.BookingId], ct))
-                    .GetValueOrDefault(revision.booking.BookingId, revision.booking.OfferTitle);
-                var details = $"{terms.After}\n{revision.row.Reason}";
-                return new Document("Replacement agreement", revision.booking.TravelerId, revision.booking.PartnerId,
-                    $"{revision.booking.OfferTitle}\n{(terms.AfterDate is DateOnly date ? $"New date: {date:yyyy-MM-dd} (instead of {terms.BeforeDate:yyyy-MM-dd})\n" : "")}{details}",
-                    $"/booking-alternatives/{revision.booking.BookingId}",
-                    TermsArabic: $"{bookingTitle}\n{(terms.AfterDate is DateOnly moved ? $"التاريخ الجديد: {moved:yyyy-MM-dd} (بدل {terms.BeforeDate:yyyy-MM-dd})\n" : "")}{details}");
             case "application":
                 var application = await db.AccountReviews.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id && row.Status == "Approved" &&
                     row.ReviewerId != null && (row.AccountId == actor || row.ReviewerId == actor), ct);

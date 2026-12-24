@@ -65,10 +65,12 @@ public sealed class TravelerAiPlanner(RoamlyDbContext db, SupplierCatalogService
             ((row.ServiceId != null && serviceIds.Contains(row.ServiceId.Value) && row.ServiceDate >= start && row.ServiceDate <= end) ||
              (row.PackageId != null && packageIds.Contains(row.PackageId.Value))))
             .Select(row => new { row.ServiceId, row.PackageId, row.ServiceDate, row.PartySize }).ToListAsync(ct);
+        var full = await SeatAvailability.FullOffers(db, ct);
         List<Offer> offers = [];
         var suggested = days.ToDictionary(day => day.Number, _ => 0);
         foreach (var service in services.OrderBy(row => row.PriceMinor).ThenBy(row => row.Id))
         {
+            if (full.Contains(service.Id)) continue;
             var fixedDate = service.StartsUtc is DateTime slot
                 ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(slot, HostingService.JordanTime)) : (DateOnly?)null;
             if (fixedDate is DateOnly day && (day < start || day > end)) continue;
@@ -88,7 +90,7 @@ public sealed class TravelerAiPlanner(RoamlyDbContext db, SupplierCatalogService
         }
         foreach (var package in packages)
         {
-            if (booked.Where(row => row.PackageId == package.PackageId).Sum(row => (int)row.PartySize) + travelers > package.Capacity) continue;
+            if (full.Contains(package.PackageId) || booked.Where(row => row.PackageId == package.PackageId).Sum(row => (int)row.PartySize) + travelers > package.Capacity) continue;
             var total = package.PriceMinor / (decimal)Math.Pow(10, package.MinorUnitDigits) * travelers;
             if (budget is null || (package.CurrencyCode == "JOD" && total <= budget))
                 offers.Add(new Offer("package", package.PackageId, package.Title, package.StartDate, total, package.CurrencyCode, package.TitleArabic,

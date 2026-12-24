@@ -428,8 +428,6 @@ html:not([lang="ar"]) .guide-ar, html[lang="ar"] .guide-en { display: none; }
 .account-workspace__card > .btn { margin-block-start: .5rem; }
 .account-workspace__card > :last-child { margin-block-end: 0; }
 .agreement-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
-.arrangement-comparison > div { flex: 1 1 16rem; min-inline-size: 0; }
-.arrangement-comparison dd.agreement-terms { font-weight: 500; line-height: 1.6; }
 .account-workspace:not(.role-workspace) { display: flex; flex-direction: column; }
 .account-workspace:not(.role-workspace) > main { flex: 1 0 auto; }
 .hosting-form > :is(label:has(textarea), p, div:has(> .btn)) { grid-column: 1 / -1; }

@@ -242,6 +242,9 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
             return Feedback("Check the cooking experience description, price and image link.");
         if (!await db.HostingRequests.AnyAsync(row => row.Id == requestId && row.SupplierId == id && row.Status == "Accepted"
             && row.ServiceId == null && row.StartsUtc > DateTime.UtcNow, ct)) return NotFound();
+        // The traveler's payment must cover the host's full fee after Roamly's 20%.
+        if (await db.HostingRequests.AnyAsync(row => row.Id == requestId && row.FeeMinor > amount * row.PartySize * 8 / 10, ct))
+            return Feedback("This price does not cover the host's fee and Roamly's 20% commission. Raise the price per person.");
         var sourceArabic = ServiceOfferTranslator.IsArabic(description);
         var source = new ServiceOfferTranslator.Text(cleanTitle, description, null);
         var manualTitle = sourceArabic ? titleEnglish : titleArabic;

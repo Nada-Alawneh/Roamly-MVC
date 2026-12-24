@@ -11,7 +11,11 @@
     var returnPath = choice.ReturnTo ?? (package ? "/jordan/offers?kind=packages" : "/jordan/offers?kind=services");
     var paying = PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context);
     var steps = !paying ? new[] { "Reservation", "Confirmation" } : new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" };
-    var review = choice.ReviewedTotal != null;
+    var seats = Model.Seats;
+    var left = Model.LeftOn(choice.Date);
+    // The day can fill up between choosing it and confirming it.
+    var filled = choice.ReviewedTotal != null && !seats.Full && left < choice.Party;
+    var review = choice.ReviewedTotal != null && !filled;
 }
 @section Styles {
     <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
@@ -25,8 +29,22 @@
         <p class="reserve-price"><bdi>@((listing.Price / unit).ToString($"F{listing.Digits}")) @listing.Currency</bdi> <span>@(listing.PerPerson ? "per traveler" : "per group")</span></p>
         <p data-text-en="@listing.Details" data-text-ar="@(listing.DetailsArabic ?? "الوصف العربي قيد الإعداد.")" style="overflow-wrap:anywhere;white-space:pre-wrap">@listing.Details</p>
     </section>
+    @if (seats.Full)
+    {
+        <section class="account-workspace__card">
+            <h2 data-text-en="@seats.English" data-text-ar="@seats.Arabic">@seats.English</h2>
+            <p>@(seats.Mine ? "You already have a booking here. Open it to sign or pay." : seats.Closed ? "This offer no longer takes bookings. Choose another one." : "All seats are booked. Choose another offer.")</p>
+            <div class="account-workspace__actions reservation-actions">
+                @if (seats.Mine) { <a class="btn btn--primary" href="/jordan/my-trips">Open my booking</a> }
+                <a class="btn @(seats.Mine ? "btn--soft" : "btn--primary")" href="@(package ? "/jordan/offers?kind=packages" : "/jordan/offers?kind=services")">See other offers</a>
+            </div>
+        </section>
+    }
+    else
+    {
     <section class="account-workspace__card">
-        <form method="post" action="/jordan/reserve" class="account-workspace__review">
+        <form method="post" action="/jordan/reserve" class="account-workspace__review"
+              data-day-seats="@(seats.Daily && !review ? System.Text.Json.JsonSerializer.Serialize(Model.Taken.ToDictionary(row => row.Key.ToString("yyyy-MM-dd"), row => row.Value)) : null)" data-capacity="@seats.Capacity">
             @Html.AntiForgeryToken()
             <input type="hidden" name="kind" value="@choice.Kind">
             <input type="hidden" name="id" value="@choice.Id">
@@ -53,15 +71,23 @@
             else
             {
                 <h2>Choose the date and group</h2>
-                <label>Date <input class="input" type="date" name="date" required value="@choice.Date.ToString("yyyy-MM-dd")" readonly="@(listing.FixedDate != null)"></label>
+                <label>Date <input class="input" type="date" name="date" required min="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")" value="@choice.Date.ToString("yyyy-MM-dd")" readonly="@(listing.FixedDate != null)"></label>
                 @if (listing.FixedDate != null) { <p>The date is set by the offer.</p> }
-                <label>Travelers <input class="input" type="number" name="party" required min="@(listing.FixedPartySize ?? 1)" max="@listing.Capacity" value="@choice.Party" readonly="@(listing.FixedPartySize != null)"></label>
+                <label>Travelers <input class="input" type="number" name="party" required min="@(listing.FixedPartySize ?? 1)" max="@(listing.FixedPartySize ?? (seats.Daily ? listing.Capacity : left))" value="@(seats.Daily ? choice.Party : Math.Min(choice.Party, (short)left))" readonly="@(listing.FixedPartySize != null)"></label>
                 @if (listing.FixedPartySize != null)
                 {
-                    <p data-text-en="Included activities are arranged for this group size." data-text-ar="الأنشطة المشمولة مرتّبة لهذا العدد من المسافرين.">Included activities are arranged for this group size.</p>
+                    if (package) { <p data-text-en="Included activities are arranged for this group size." data-text-ar="الأنشطة المشمولة مرتّبة لهذا العدد من المسافرين.">Included activities are arranged for this group size.</p> }
+                    else { <p data-text-en="The host is preparing for this group size." data-text-ar="المضيفة مجهّزة لهالعدد من الضيوف.">The host is preparing for this group size.</p> }
                 }
-                <div class="account-workspace__actions reservation-actions"><button class="btn btn--primary">Review reservation</button></div>
+                @if (listing.FixedPartySize == null)
+                {
+                    <p class="reserve-seats @(left < choice.Party ? "is-full" : null)" role="status" data-seats-status data-text-en="Seats left: @left" data-text-ar="المقاعد المتاحة: @left">Seats left: @left</p>
+                    <button type="button" class="btn btn--soft" data-next-day hidden></button>
+                }
+                <div class="account-workspace__actions reservation-actions"><button class="btn btn--primary" data-reserve-submit>Review reservation</button></div>
             }
         </form>
     </section>
+    }
 </div>
+@section Scripts { <script src="/shared/js/reserve.js" asp-append-version="true" defer></script> }

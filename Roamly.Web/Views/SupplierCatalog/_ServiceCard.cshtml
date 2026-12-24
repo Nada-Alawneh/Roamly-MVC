@@ -8,7 +8,7 @@
 }
 <article class="account-workspace__card record" id="service-@service.Id" data-search-record>
     <div class="record__head">
-        <h3 data-text-en="@service.Title" data-text-ar="@service.TitleArabic" data-search-text>@service.Title</h3>
+        <h3 data-text-en="@service.Title" data-text-ar="@(service.TitleArabic ?? service.Title)" data-search-text>@service.Title</h3>
         @if (service.Status is not ("Published" or "Draft")) { <span class="account-workspace__status">@service.Status</span> }
     </div>
     <dl class="account-workspace__request-details">

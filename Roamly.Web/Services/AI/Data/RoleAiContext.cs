@@ -32,12 +32,14 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
 
     private async Task<PublicOffer[]> Offers(int[] ids, bool arabic, CancellationToken ct)
     {
-        var services = (await catalog.PublicAsync(ct)).Where(row => row.PriceMinor > 0 && row.Capacity > 0 &&
+        // Sold-out offers are never recommended.
+        var full = await SeatAvailability.FullOffers(db, ct);
+        var services = (await catalog.PublicAsync(ct)).Where(row => row.PriceMinor > 0 && row.Capacity > 0 && !full.Contains(row.Id) &&
             (ids.Length == 0 || ids.Contains(row.PlaceId))).Take(4)
             .Select(row => new PublicOffer(arabic ? row.TitleArabic ?? row.Title : row.Title, arabic ? row.ArabicPlace : row.Place, "Service", row.PriceMinor / (decimal)Math.Pow(10, row.Digits),
                 row.Currency, row.PricingUnit));
         var packages = await AgencyPackageAvailability.Published(db, DateTime.UtcNow)
-            .Where(row => ids.Length == 0 || ids.Contains(row.PlaceId))
+            .Where(row => (ids.Length == 0 || ids.Contains(row.PlaceId)) && !full.Contains(row.PackageId))
             .OrderBy(row => row.StartDate).Take(4).Select(row => new { Title = arabic ? row.TitleArabic ?? row.Title : row.Title,
                 Destination = arabic ? row.Place.ArabicName : row.Place.EnglishName, row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits }).ToListAsync(ct);
         return services.Concat(packages.Select(row => new PublicOffer(row.Title, row.Destination, "Package",
@@ -121,8 +123,9 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
                 bool Match(string value) => terms.Length == 0 ||
                     terms.Any(term => Normalize(value).Contains(Normalize(term), StringComparison.OrdinalIgnoreCase));
 
+                var full = lookup.Source is "catalog" or "overview" ? await SeatAvailability.FullOffers(db, ct) : [];
                 var services = lookup.Source is "catalog" or "overview"
-                    ? (await catalog.PublicAsync(ct)).Where(row => Match($"{row.Title} {row.TitleArabic} {row.Place} {row.ArabicPlace} {row.Branch} {row.ArabicBranch}")).Take(8)
+                    ? (await catalog.PublicAsync(ct)).Where(row => !full.Contains(row.Id) && Match($"{row.Title} {row.TitleArabic} {row.Place} {row.ArabicPlace} {row.Branch} {row.ArabicBranch}")).Take(8)
                         .Select(row => new { Title = arabic ? row.TitleArabic ?? row.Title : row.Title,
                             Place = arabic ? row.ArabicPlace : row.Place, Branch = arabic ? row.ArabicBranch : row.Branch,
                             Price = row.PriceMinor / (decimal)Math.Pow(10, row.Digits),
@@ -133,7 +136,7 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
                         .Select(row => new { row.EnglishName, row.ArabicName, row.Governorate }).ToListAsync(ct)
                     : [];
                 var published = lookup.Source is "catalog" or "overview"
-                    ? await AgencyPackageAvailability.Published(db, DateTime.UtcNow).OrderBy(row => row.StartDate)
+                    ? await AgencyPackageAvailability.Published(db, DateTime.UtcNow).Where(row => !full.Contains(row.PackageId)).OrderBy(row => row.StartDate)
                         .Select(row => new { row.Title, row.TitleArabic, Destination = row.Place.EnglishName, Arabic = row.Place.ArabicName,
                             row.StartDate, row.EndDate, row.Audience, row.Capacity, row.CurrencyCode,
                             PriceMinorPerPerson = row.PriceMinor, Digits = row.CurrencyCodeNavigation.MinorUnitDigits }).ToListAsync(ct)

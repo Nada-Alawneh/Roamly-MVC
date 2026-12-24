@@ -1,4 +1,5 @@
 @model IReadOnlyList<Roamly.Web.Services.Agreements.PartnerBookings.Row>
+@inject Roamly.Web.Services.Payments.PaymentEnvironment PaymentMode
 @* The same page for a supplier and a travel agency: sign, wait for payment, confirmed. *@
 <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
 @{
@@ -36,7 +37,7 @@
                 </dl>
                 <div class="record__actions">
                     <a class="btn @(sign ? "btn--primary" : "btn--soft")" href="/agreements/booking/@booking.Id">@(sign ? "Review and sign agreement" : "View booking agreement")</a>
-                    @if (booking.Status == "Confirmed") { <a class="btn btn--soft" href="/booking-alternatives/@booking.Id">Change arrangements</a> }
+                    @if (!pending && booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) { <a class="btn btn--soft" href="/refunds/@booking.Id">Booking refund</a> }
                 </div>
                 @if (pending)
                 {

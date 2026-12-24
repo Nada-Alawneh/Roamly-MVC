@@ -302,6 +302,11 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
             return Notice("Complete every day, including transport and confirmed hotels for overnight stays.", id);
         if (await db.CoordinationRequests.AnyAsync(row => row.PackageId == id && row.Status != "Confirmed" && row.Status != "Cancelled", ct))
             return Notice("Confirm every activity price or remove activities you will not include.", id);
+        // The package price must pay every agreed activity after Roamly's 20%, or travelers could sign and then fail to pay.
+        var activities = await db.CoordinationRequests.Where(row => row.PackageId == id && row.Status == "Confirmed")
+            .Select(row => new { row.QuotedMinor, row.GroupSize }).ToListAsync(ct);
+        if (activities.Count > 0 && activities.Sum(row => row.QuotedMinor ?? 0) > package.PriceMinor * activities.Min(row => row.GroupSize) * 8 / 10)
+            return Notice("The package price does not cover its activities and Roamly's 20% commission. Raise the price per person.", id);
         if (!await AgencyPackageAvailability.ActiveAgencies(db, DateTime.UtcNow).AnyAsync(row => row.AccountId == actor.AccountId, ct))
             return Notice("Publishing requires an active agency subscription.", id);
         package.Status = "Published"; package.UpdatedUtc = DateTime.UtcNow;
@@ -442,21 +447,29 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         if (package is Guid packageId)
             catalog = catalog.Where(row => row.PackageId == packageId);
         ViewData["Kind"] = kind;
+        var traveler = User.IsInRole("Traveler") ? (await users.GetUserAsync(User))?.AccountId : null;
+        var seats = new Dictionary<Guid, SeatAvailability.Seats>();
         if (kind != "packages")
         {
             var branchIds = category is null ? null : await db.ServiceBranches.Where(row => row.CategoryId == category)
                 .Select(row => row.BranchId).ToListAsync(ct);
-            ViewData["Services"] = (await services.PublicAsync(ct))
+            var list = (await services.PublicAsync(ct))
                 .Where(item => ideas is null || ideas.CatalogPlaces.Contains(item.Place))
                 .Where(item => branchIds == null || branchIds.Contains(item.BranchId))
                 .Where(item => string.IsNullOrWhiteSpace(search) || search.Length > 120 ||
                     (item.Title + " " + item.TitleArabic + " " + item.Place + " " + item.ArabicPlace + " " + item.Supplier).Contains(search, StringComparison.OrdinalIgnoreCase))
                 .ToList();
+            foreach (var (id, row) in await SeatAvailability.Services(db, list.Select(item => item.Id).ToArray(), traveler, ct)) seats[id] = row;
+            ViewData["Services"] = list.OrderBy(item => seats.GetValueOrDefault(item.Id)?.Full == true).ToList();
         }
         if (kind == "services")
             catalog = catalog.Where(_ => false);
         ViewData["Categories"] = await db.Categories.AsNoTracking().OrderBy(row => row.CategoryId).ToListAsync(ct);
-        return View(await PublishedPackageCatalog.LoadAsync(db, catalog, ct));
+        var packages = await PublishedPackageCatalog.LoadAsync(db, catalog, ct);
+        foreach (var (id, row) in await SeatAvailability.Packages(db, packages.Select(item => item.Id).ToArray(), traveler, ct)) seats[id] = row;
+        ViewData["Seats"] = seats;
+        // What can still be booked comes first; a full offer stays visible after it.
+        return View(packages.OrderBy(item => seats.GetValueOrDefault(item.Id)?.Full == true).ToList());
     }
 
     private Task<AgencyPackage?> Draft(Guid id, Guid owner, CancellationToken ct) =>

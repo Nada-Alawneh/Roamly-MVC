@@ -3,7 +3,7 @@ namespace Roamly.Web.Services.Email;
 internal static class WorkflowEmail
 {
     public static bool Covers(string key) => key.Split(':', 2)[0] is
-        "hosting" or "activity" or "booking" or "replacement" or "offer" or "payout";
+        "hosting" or "activity" or "booking" or "offer" or "payout";
 
     public static (string Subject, string Body) Render(string key, bool arabic)
     {
@@ -24,9 +24,6 @@ internal static class WorkflowEmail
             ("booking", "Confirmed") => ("Booking confirmed", "تم تأكيد الحجز"),
             ("booking", "Expired") => ("Reservation expired", "انتهت صلاحية الحجز"),
             ("booking", "Cancelled") => ("Booking cancelled", "تم إلغاء الحجز"),
-            ("replacement", "Pending") => ("Booking alternative ready for your decision", "بديل الحجز بانتظار قرارك"),
-            ("replacement", "Accepted") => ("Booking alternative accepted", "تم قبول بديل الحجز"),
-            ("replacement", "Declined") => ("Booking alternative declined", "تم رفض بديل الحجز"),
             ("offer", "Offered") => ("A private package offer is ready", "وصلك عرض خاص للباقة"),
             ("offer", "Accepted") => ("Private package offer accepted", "تم قبول العرض الخاص للباقة"),
             ("payout", _) => ("Payout status updated", "تغيّرت حالة المستحقات"),

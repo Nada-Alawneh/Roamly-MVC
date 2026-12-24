@@ -20,7 +20,7 @@ namespace Roamly.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("jordan")]
 public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
-    SupplierCatalogService catalog, TravelerAiPlanner ai, PaymentEnvironment payments) : Controller
+    SupplierCatalogService catalog, TravelerAiPlanner ai, PaymentEnvironment payments, BookingAllocationService allocations) : Controller
 {
     private const string PlanKey = "SavePlan";
     private const string ReserveKey = "Reservation";
@@ -57,7 +57,11 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
     public sealed record Listing(string Title, string Details, Guid Partner, string Currency, byte Digits,
         long Price, short Capacity, DateOnly? FixedDate, bool PerPerson, string? TitleArabic = null, string? DetailsArabic = null,
         short? FixedPartySize = null);
-    public sealed record Review(Selection Selection, Listing Listing);
+    /// <summary>Taken holds the seats already held on each coming day, only for a service that counts by day.</summary>
+    public sealed record Review(Selection Selection, Listing Listing, SeatAvailability.Seats Seats, IReadOnlyDictionary<DateOnly, int> Taken)
+    {
+        public int LeftOn(DateOnly day) => Seats.Daily ? Math.Max(0, Seats.Capacity - Taken.GetValueOrDefault(day)) : Seats.Full ? 0 : Seats.Left;
+    }
     private sealed record ReservationDraft(Selection Selection, Listing Listing);
     public sealed record TripPage(List<TripPlan> Plans, List<Booking> Bookings, IReadOnlyDictionary<Guid, HashSet<Guid>> Signatures);
     private static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime));
@@ -129,6 +133,9 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         var services = serviceIds.Length == 0 ? [] : await catalog.PublicAsync(ct, serviceIds);
         var packages = packageIds.Length == 0 ? [] : await PublishedPackageCatalog.LoadAsync(db,
             AgencyPackageAvailability.Published(db, DateTime.UtcNow).Where(row => packageIds.Contains(row.PackageId)), ct);
+        var seats = await SeatAvailability.Packages(db, packageIds, null, ct);
+        foreach (var (id, row) in await SeatAvailability.Services(db, serviceIds, null, ct)) seats[id] = row;
+        ViewData["Seats"] = seats;
         var selections = offers.ToDictionary(offer => offer.Id, offer =>
             new PlanOfferSelection(offer.Kind, offer.Id, offer.Date, travelers, offer.Total, offer.Currency, returnTo));
         return new OfferCards(
@@ -277,7 +284,20 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         if (listing is null) return NotFound();
         var selectedDate = listing.FixedDate ?? (date is DateOnly requested && requested >= Today ? requested : Today);
         var selectedParty = listing.FixedPartySize ?? (party is > 0 && party <= listing.Capacity ? party.Value : (short)1);
-        return View(new Review(new Selection(kind, id, selectedDate, selectedParty, null, OfferReturnPath(returnTo)), listing));
+        var page = await WithSeats(new Selection(kind, id, selectedDate, selectedParty, null, OfferReturnPath(returnTo)), listing, ct);
+        // Without a chosen date, the page opens on the first day that has room.
+        if (page.Seats.Daily && date is null)
+            for (var step = 0; step < 366 && page.LeftOn(page.Selection.Date) < selectedParty; step++)
+                page = page with { Selection = page.Selection with { Date = page.Selection.Date.AddDays(1) } };
+        return View(page);
+    }
+
+    private async Task<Review> WithSeats(Selection selection, Listing listing, CancellationToken ct)
+    {
+        var traveler = await Traveler(ct);
+        var seats = (selection.Kind == "package" ? await SeatAvailability.Packages(db, [selection.Id], traveler, ct)
+            : await SeatAvailability.Services(db, [selection.Id], traveler, ct))[selection.Id];
+        return new Review(selection, listing, seats, seats.Daily ? await SeatAvailability.TakenByDay(db, selection.Id, ct) : new Dictionary<DateOnly, int>());
     }
 
     private string? OfferReturnPath(string? path)
@@ -300,7 +320,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         if (listing != draft.Listing)
             return Error("Reserve", "The price or arrangements changed. Review the listing again.",
                 new { selection.Kind, selection.Id, date = selection.Date.ToString("yyyy-MM-dd"), selection.Party, selection.ReturnTo });
-        return View("Reserve", new Review(selection, listing));
+        return View("Reserve", await WithSeats(selection, listing, ct));
     }
 
     [HttpPost("reserve")]
@@ -364,6 +384,12 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
             BookingSignatures.Notify(db, listing.Partner, booking.BookingId, "requested",
                 "A booking is waiting for your signature.", $"/agreements/booking/{booking.BookingId}");
         await db.SaveChangesAsync(ct);
+        // Nobody signs a booking that checkout would refuse: the split between provider, host and Roamly must work first.
+        if (requiresPayment && await allocations.Calculate(booking, ct) is null)
+        {
+            await transaction.RollbackAsync(ct);
+            return Error("Resume", "This offer cannot be booked right now. Message the provider or choose another offer.");
+        }
         await transaction.CommitAsync(ct);
         Clear(ReserveKey);
         if (!requiresPayment) TempData["HostingNotice"] = "Booking confirmed. No payment was collected.";
@@ -503,8 +529,11 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         if (item?.Capacity is not short capacity || item.PriceMinor <= 0) return null;
         var partner = await db.SupplierServices.Where(row => row.ServiceId == id).Select(row => row.SupplierId).SingleAsync(ct);
         var date = item.StartsUtc is DateTime start ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(start, HostingService.JordanTime)) : (DateOnly?)null;
+        // A host agreed to cook for one group size, so the booking keeps it.
+        var hostedGroup = await db.HostingRequests.Where(row => row.ServiceId == id && row.Status == "Accepted")
+            .Select(row => (short?)row.PartySize).FirstOrDefaultAsync(ct);
         return new Listing(item.Title, item.Description, partner, item.Currency, item.Digits, item.PriceMinor, capacity, date,
-            item.PricingUnit == "Person", item.TitleArabic, item.DescriptionArabic);
+            item.PricingUnit == "Person", item.TitleArabic, item.DescriptionArabic, hostedGroup);
     }
 
     private async Task<Guid?> Traveler(CancellationToken ct)

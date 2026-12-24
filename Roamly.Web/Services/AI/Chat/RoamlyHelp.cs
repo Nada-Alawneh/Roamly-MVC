@@ -10,9 +10,9 @@ public static class RoamlyHelp
         ("Agency", true) => "من «الباقات» أنشئ باقة وعبّي أيامها مع النقل والفنادق، واتفق مع المزوّدين على أسعار الأنشطة، وبعدها انشرها. وقّع الحجوزات الجديدة من «حجوزات الباقات»، واستفسارات المسافرين بمحادثات الباقات.",
         ("Host", false) => "Open My requests to see the dish, date, guests and your fee. Accept it, decline it, or ask the supplier a question on the same page.",
         ("Host", true) => "افتحي «طلباتي» لتشوفي الطبخة والموعد وعدد الضيوف وأجرك. من نفس الصفحة بتوافقي أو بتعتذري أو بتسألي المزوّد.",
-        ("Admin", false) => "Open Accounts and approvals to review applications, or Booking cases to follow up on unresolved booking changes. Use Billing and receipts for payment records.",
-        ("Admin", true) => "افتح الحسابات والموافقات لمراجعة الطلبات، أو حالات الحجز لمتابعة التغييرات المعلّقة، والفواتير والإيصالات للاطّلاع على سجلات الدفع.",
-        (_, true) => "من «خطّط لرحلتي» تقدري تجهّزي خطة، ومن «الخدمات والباقات» تتصفّحي العروض. افتحي «رحلاتي» بعد تسجيل الدخول لتشوفي الخطط والحجوزات، و«الحكاية الأردنية» لتتعرّفي على الأماكن.",
+        ("Admin", false) => "Open Accounts and approvals to review applications, or Refund requests to decide on refunds for confirmed bookings. Use Billing and receipts for payment records.",
+        ("Admin", true) => "افتح الحسابات والموافقات لمراجعة الطلبات، أو «طلبات الاسترداد» لتوافق عليها أو ترفضها، والفواتير والإيصالات للاطّلاع على سجلات الدفع.",
+        (_, true) => "من «خطّط رحلتي» بتجهّز خطتك مجانًا، ومن «الخدمات والباقات» بتتصفّح العروض وبتحجز. بعد تسجيل الدخول بتلاقي خططك وحجوزاتك في «رحلاتي»، و«الحكاية الأردنية» بتعرّفك على الأماكن.",
         _ => "Open Plan My Trip to build an itinerary, or Services and Packages to browse offers. Sign in to open My Trips for saved plans and bookings. The Jordanian Narrative introduces places to visit."
     };
 

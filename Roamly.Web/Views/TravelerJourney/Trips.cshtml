@@ -93,14 +93,13 @@
         {
             @await Html.PartialAsync("_CheckoutSteps", (new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }, bothSigned ? 2 : 1))
         }
-        @if (signing || booking.ConfirmedUtc != null || booking.CustomOfferId != null)
+        @if (signing || (booking.ConfirmedUtc != null && booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) || booking.CustomOfferId != null)
         {
         <div class="record__more">
             <details>
-                <summary>Change, cancel or refund</summary>
+                <summary>Cancel or refund</summary>
                 <div class="account-workspace__actions">
                     @if (canPay) { <a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a> }
-                    @if (booking.Status == "Confirmed") { <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a> }
                     @if (booking.ConfirmedUtc != null && booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) { <a class="btn btn--soft" href="/refunds/@booking.BookingId">Booking refund</a> }
                     @if (booking.CustomOfferId != null) { <a class="btn btn--soft" href="/package-changes/reservation/@booking.BookingId">View private package reservation</a> }
                     @if (signing) { @await Html.PartialAsync("_CancelReservation", (booking.BookingId, false)) }

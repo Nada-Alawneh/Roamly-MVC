@@ -113,7 +113,7 @@
     ],
     analyzing: [
       "Analyzing your route and matching published supplier experiences…",
-      "جارٍ تحليل مسارك ومطابقة تجارب المورّدين المنشورة…",
+      "جارٍ تحليل مسارك ومطابقة تجارب المزوّدين المنشورة…",
     ],
     day: ["Day", "اليوم"],
     add: ["Confirm & Add to Trip", "تأكيد وإضافة إلى الرحلة"],
@@ -138,7 +138,7 @@
     submit: ["Confirm booking request", "تأكيد طلب الحجز"],
     pending: [
       "Requests sent. Suppliers will confirm availability and final pricing in their dashboard. No money has been charged.",
-      "أُرسلت الطلبات. سيؤكد المورّدون التوافر والسعر النهائي من لوحاتهم. لم يُخصم أي مبلغ.",
+      "أُرسلت الطلبات. سيؤكد المزوّدون التوافر والسعر النهائي من لوحاتهم. لم يُخصم أي مبلغ.",
     ],
     close: ["Close", "إغلاق"],
     copy: ["Copy this Itinerary", "انسخ هذه الرحلة"],
@@ -162,7 +162,7 @@
     save: ["Save itinerary", "احفظ الرحلة"],
     demoData: [
       "Demo supplier · availability requires confirmation",
-      "مورّد تجريبي · التوافر يحتاج تأكيداً",
+      "مزوّد تجريبي · التوافر يحتاج تأكيداً",
     ],
   };
   Object.assign(pairs, {

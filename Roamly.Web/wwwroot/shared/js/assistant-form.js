@@ -62,6 +62,22 @@ document.querySelectorAll("[data-ai-language]").forEach(field => {
         });
         item.append(button);
     }
+    // Pages where this role can act on the answer. They come from the server, never from the model's text.
+    function addActions(item, actions) {
+        if (!actions?.length) return;
+        const row = document.createElement("div");
+        row.className = "chat__actions";
+        for (const action of actions) {
+            const link = document.createElement("a");
+            link.className = "btn btn--soft";
+            link.href = action.url;
+            link.dataset.textEn = action.en;
+            link.dataset.textAr = action.ar;
+            link.textContent = arabic() ? action.ar : action.en;
+            row.append(link);
+        }
+        item.append(row);
+    }
     function bubble(from, text) {
         const item = document.createElement("li");
         item.className = `chat__message chat__message--${from}`;
@@ -79,6 +95,7 @@ document.querySelectorAll("[data-ai-language]").forEach(field => {
         if (!item.classList.contains("chat__message--assistant")) return;
         const text = box.textContent;
         render(box, text);
+        if (item.dataset.actions) addActions(item, JSON.parse(item.dataset.actions));
         copyButton(item, text);
         if (item.dataset.area) addMap(item, item.dataset.area);
     });
@@ -212,13 +229,14 @@ document.querySelectorAll("[data-ai-language]").forEach(field => {
         const waiting = bubble("assistant", say("Preparing the answer…"));
         waiting.classList.add("chat__message--waiting");
         scrollToEnd();
-        let answer, area;
+        let answer, area, actions;
         try {
             const response = await fetch(form.action, { method: "POST", body: fields, headers: { Accept: "application/json" } });
             const payload = response.headers.get("content-type")?.includes("application/json") ? await response.json() : {};
             if (response.ok && payload.answer) {
                 answer = payload.answer;
                 area = payload.hotelArea;
+                actions = payload.actions;
                 chatId.value = payload.chatId;
                 listChat(payload.chatId, payload.title);
                 history.replaceState(null, "", `/assistant?chat=${payload.chatId}`);
@@ -232,6 +250,7 @@ document.querySelectorAll("[data-ai-language]").forEach(field => {
         }
         waiting.remove();
         const item = bubble("assistant", answer);
+        addActions(item, actions);
         copyButton(item, answer);
         if (area) addMap(item, area);
         busy = false;

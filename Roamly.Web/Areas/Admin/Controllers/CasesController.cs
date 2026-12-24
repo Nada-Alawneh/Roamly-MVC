@@ -26,6 +26,7 @@ public sealed class CasesController(RoamlyDbContext db, UserManager<RoamlyIdenti
         status = status?.Trim();
         if (status?.Length > 30) return BadRequest();
 
+        var now = DateTime.UtcNow;
         IQueryable<Case> query = kind switch
         {
             "Applications" => from review in db.AccountReviews
@@ -44,7 +45,11 @@ public sealed class CasesController(RoamlyDbContext db, UserManager<RoamlyIdenti
                 select new Case(payout.Id, booking.OfferTitle, payout.Status, payout.ProviderReference, "/adminDashboard/cases?kind=Bookings",
                     booking.AgencyPackage != null && booking.AgencyPackage.Title == booking.OfferTitle ? booking.AgencyPackage.TitleArabic
                         : booking.SupplierService != null && booking.SupplierService.Title == booking.OfferTitle ? booking.SupplierService.TitleArabic : null),
-            _ => db.Bookings.Where(row => string.IsNullOrEmpty(status) || row.Status == status).OrderByDescending(row => row.CreatedUtc).Select(row => new Case(row.BookingId, row.OfferTitle, row.Status, row.PayoutReference, "/booking-alternatives",
+            // A booking whose time to sign and pay has passed is shown as expired, like everywhere else.
+            _ => db.Bookings.Where(row => string.IsNullOrEmpty(status) ||
+                    (row.Status == "PendingPayment" && row.PaymentExpiresUtc <= now ? "Expired" : row.Status) == status)
+                .OrderByDescending(row => row.CreatedUtc).Select(row => new Case(row.BookingId, row.OfferTitle,
+                    row.Status == "PendingPayment" && row.PaymentExpiresUtc <= now ? "Expired" : row.Status, row.PayoutReference, "/refunds/" + row.BookingId,
                 row.AgencyPackage != null && row.AgencyPackage.Title == row.OfferTitle ? row.AgencyPackage.TitleArabic
                     : row.SupplierService != null && row.SupplierService.Title == row.OfferTitle ? row.SupplierService.TitleArabic : null))
         };

@@ -19,6 +19,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
         ["Confirmed"] = "مؤكد", ["Cancelled"] = "ملغي", ["Expired"] = "منتهي", ["Accepted"] = "مقبول", ["Rejected"] = "مرفوض",
         ["Declined"] = "مرفوض", ["Approved"] = "مقبول", ["Quoted"] = "وصل عرض سعر", ["NeedsDetails"] = "بحاجة لتوضيح",
         ["Settled"] = "تم التحويل", ["Failed"] = "تعذّر التحويل", ["Reversed"] = "معكوس", ["Refunded"] = "تم الاسترداد",
+        ["Monthly"] = "اشتراك شهري", ["Annual"] = "اشتراك سنوي", ["Registration"] = "رسوم التسجيل",
         ["Paid"] = "مدفوع", ["Requested"] = "بانتظار المراجعة"
     };
 
@@ -78,7 +79,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
             var all = new List<string>();
             foreach (var part in parts)
                 if (await Section(part, role, owner, arabic, 3, ct) is { } section) all.Add(section);
-            return string.Join("\n\n", all);
+            return await Waiting(role, owner, arabic, ct) + "\n\n" + string.Join("\n\n", all);
         }
         return await Section(topic, role, owner, arabic, Shown, ct);
     }
@@ -92,13 +93,14 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
         string Money(long minor, string currency) =>
             (minor / (decimal)Math.Pow(10, digits.GetValueOrDefault(currency, (byte)3))).ToString("0.###", CultureInfo.InvariantCulture)
             + " " + (arabic && currency == "JOD" ? "د.أ." : currency);
-        static string Day(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-";
+        var culture = CultureInfo.GetCultureInfo(arabic ? "ar-JO" : "en-GB");
+        string Day(DateOnly? date) => date?.ToString("d MMMM yyyy", culture) ?? "-";
         string List(string title, int total, IEnumerable<string> lines)
         {
             var result = new StringBuilder($"{title}: {total}");
             var shown = 0;
             foreach (var line in lines.Take(take)) { result.Append("\n• ").Append(line); shown++; }
-            if (total > shown && shown > 0) result.Append('\n').Append(T($"and {total - shown} more", $"و{total - shown} غيرها"));
+            if (total > shown && shown > 0) result.Append('\n').Append(T($"and {total - shown} more", $"وكمان {total - shown}"));
             return result.ToString();
         }
 
@@ -117,20 +119,24 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
                 var rows = db.Bookings.AsNoTracking().Where(row => role == "Admin" ||
                     (role == "Traveler" ? row.TravelerId == owner : row.PartnerId == owner));
                 var items = await rows.OrderByDescending(row => row.CreatedUtc).Take(take)
-                    .Select(row => new { row.OfferTitle, row.ServiceDate, row.Status, row.GrossMinor, row.CurrencyCode }).ToListAsync(ct);
+                    .Select(row => new { row.BookingId, row.OfferTitle, row.ServiceDate, row.GrossMinor, row.CurrencyCode,
+                        Status = row.Status == "PendingPayment" && row.PaymentExpiresUtc <= DateTime.UtcNow ? "Expired" : row.Status }).ToListAsync(ct);
+                var titles = await Titles(items.Select(row => row.BookingId));
                 return List(T("Bookings", "الحجوزات"), await rows.CountAsync(ct),
-                    items.Select(row => $"{row.OfferTitle} · {Day(row.ServiceDate)} · {S(row.Status)} · {Money(row.GrossMinor, row.CurrencyCode)}"));
+                    items.Select(row => $"{titles.GetValueOrDefault(row.BookingId, row.OfferTitle)} · {Day(row.ServiceDate)} · {S(row.Status)} · {Money(row.GrossMinor, row.CurrencyCode)}"));
             }
             case "packages":
             {
                 var rows = role == "Agency" ? db.AgencyPackages.AsNoTracking().Where(row => row.AgencyId == owner)
                     : AgencyPackageAvailability.Published(db, DateTime.UtcNow).AsNoTracking();
                 var items = await rows.OrderBy(row => row.StartDate).Take(take).Select(row => new
-                    { row.Title, row.TitleArabic, row.StartDate, row.Status, row.PriceMinor, row.CurrencyCode }).ToListAsync(ct);
+                    { row.PackageId, row.Title, row.TitleArabic, row.StartDate, row.Status, row.PriceMinor, row.CurrencyCode }).ToListAsync(ct);
+                var seats = await SeatAvailability.Packages(db, items.Select(row => row.PackageId).ToArray(), null, ct);
+                string Room(Guid id) => seats.GetValueOrDefault(id) is not { } room ? "" : room.Full ? " · " + T(room.English, room.Arabic) : $" · {T("seats", "المقاعد")}: {T(room.English, room.Arabic)}";
                 return List(role == "Agency" ? T("Your packages", "باقاتك") : T("Published packages", "الباقات المنشورة"),
                     await rows.CountAsync(ct), items.Select(row =>
                         $"{(arabic ? row.TitleArabic ?? row.Title : row.Title)} · {Day(row.StartDate)}" +
-                        (role == "Agency" ? $" · {S(row.Status)}" : "") + $" · {Money(row.PriceMinor, row.CurrencyCode)}"));
+                        (role == "Agency" ? $" · {S(row.Status)}" : "") + $" · {Money(row.PriceMinor, row.CurrencyCode)}" + (role == "Traveler" || row.Status == "Published" ? Room(row.PackageId) : "")));
             }
             case "services" when role == "Supplier":
             {
@@ -152,7 +158,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
                 var items = await rows.OrderByDescending(row => row.StartsUtc).Take(take).Select(row => new
                     { row.Dish, row.StartsUtc, row.PartySize, row.Status, row.FeeMinor, row.CurrencyCode }).ToListAsync(ct);
                 var hosting = List(T("Hosting requests", "طلبات الاستضافة"), await rows.CountAsync(ct), items.Select(row =>
-                    $"{row.Dish} · {TimeZoneInfo.ConvertTimeFromUtc(row.StartsUtc, HostingService.JordanTime):yyyy-MM-dd HH:mm} · {T("guests", "ضيوف")}: {row.PartySize} · {S(row.Status)} · {Money(row.FeeMinor, row.CurrencyCode)}"));
+                    $"{(arabic ? HostDetails.Find(row.Dish)?.Arabic ?? row.Dish : row.Dish)} · {Time(TimeZoneInfo.ConvertTimeFromUtc(row.StartsUtc, HostingService.JordanTime))} · {T("guests", "ضيوف")}: {row.PartySize} · {S(row.Status)} · {Money(row.FeeMinor, row.CurrencyCode)}"));
                 return role == "Host" ? hosting : hosting + "\n\n" + await Activities(row => row.SupplierId == owner);
             }
             case "requests" when role == "Agency":
@@ -164,20 +170,22 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
                 {
                     var paid = db.PaymentShares.AsNoTracking().Where(row => row.PaidUtc != null && (role == "Admin" || row.PayerId == owner));
                     var items = await paid.OrderByDescending(row => row.PaidUtc).Take(take)
-                        .Select(row => new { row.Booking.OfferTitle, row.AmountMinor, row.Booking.CurrencyCode, row.PaidUtc }).ToListAsync(ct);
+                        .Select(row => new { row.BookingId, row.Booking.OfferTitle, row.AmountMinor, row.Booking.CurrencyCode, row.PaidUtc }).ToListAsync(ct);
+                    var titles = await Titles(items.Select(row => row.BookingId));
                     lines.Add(List(T("Paid booking invoices", "فواتير الحجوزات المدفوعة"), await paid.CountAsync(ct), items.Select(row =>
-                        $"{row.OfferTitle} · {row.PaidUtc:yyyy-MM-dd} · {Money(row.AmountMinor, row.CurrencyCode)}")));
+                        $"{titles.GetValueOrDefault(row.BookingId, row.OfferTitle)} · {Day(DateOnly.FromDateTime(row.PaidUtc!.Value))} · {Money(row.AmountMinor, row.CurrencyCode)}")));
                 }
                 if (role is "Supplier" or "Agency" or "Host")
                 {
                     var payouts = await db.BookingPayouts.AsNoTracking().Where(row => row.BeneficiaryId == owner)
                         .Join(db.Bookings, payout => payout.BookingId, booking => booking.BookingId,
-                            (payout, booking) => new { booking.OfferTitle, payout.AmountMinor, payout.CurrencyCode, payout.Status, payout.CreatedUtc })
+                            (payout, booking) => new { booking.BookingId, booking.OfferTitle, payout.AmountMinor, payout.CurrencyCode, payout.Status, payout.CreatedUtc })
                         .OrderByDescending(row => row.CreatedUtc).ToListAsync(ct);
+                    var titles = await Titles(payouts.Take(take).Select(row => row.BookingId));
                     var received = payouts.Where(row => row.Status == "Settled").GroupBy(row => row.CurrencyCode)
                         .Select(group => Money(group.Sum(row => row.AmountMinor), group.Key)).ToArray();
                     lines.Add(List(T("Transfers to you", "التحويلات إلك"), payouts.Count, payouts.Select(row =>
-                        $"{row.OfferTitle} · {Money(row.AmountMinor, row.CurrencyCode)} · {S(row.Status)}"))
+                        $"{titles.GetValueOrDefault(row.BookingId, row.OfferTitle)} · {Money(row.AmountMinor, row.CurrencyCode)} · {S(row.Status)}"))
                         + (received.Length == 0 ? "" : "\n" + T("Total received: ", "مجموع المستلم: ") + string.Join(" + ", received)));
                 }
                 if (role is "Admin")
@@ -201,17 +209,18 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
                 // Travelers have no subscription. Purchases made before planning became free still have invoices.
                 if (role == "Traveler" && items.Count == 0) return RoamlyHelp.TravelerPricing(arabic);
                 return List(T("Plan and subscription invoices", "فواتير الاشتراك والخطط"), await rows.CountAsync(ct), items.Select(row =>
-                    $"{row.DisplayName} · {Money(row.AmountMinor, row.CurrencyCode)}" +
-                    (row.EndsUtc is DateTime end ? $" · {T("until", "لغاية")} {end:yyyy-MM-dd}" : "")));
+                    $"{S(row.DisplayName)} · {Money(row.AmountMinor, row.CurrencyCode)}" +
+                    (row.EndsUtc is DateTime end ? $" · {T("until", "لغاية")} {Day(DateOnly.FromDateTime(end))}" : "")));
             }
             case "refunds" when role is "Traveler" or "Admin" or "Supplier" or "Agency":
             {
                 var rows = db.BookingRefunds.AsNoTracking().Where(row => role == "Admin" ||
                     (role == "Traveler" ? row.Booking.TravelerId == owner : row.Booking.PartnerId == owner));
                 var items = await rows.OrderByDescending(row => row.RequestedUtc).Take(take)
-                    .Select(row => new { row.Booking.OfferTitle, row.AmountMinor, row.Booking.CurrencyCode, row.Status }).ToListAsync(ct);
+                    .Select(row => new { row.BookingId, row.Booking.OfferTitle, row.AmountMinor, row.Booking.CurrencyCode, row.Status }).ToListAsync(ct);
+                var titles = await Titles(items.Select(row => row.BookingId));
                 return List(T("Refund requests", "طلبات الاسترداد"), await rows.CountAsync(ct), items.Select(row =>
-                    $"{row.OfferTitle} · {Money(row.AmountMinor, row.CurrencyCode)} · {S(row.Status)}"));
+                    $"{titles.GetValueOrDefault(row.BookingId, row.OfferTitle)} · {Money(row.AmountMinor, row.CurrencyCode)} · {S(row.Status)}"));
             }
             case "messages":
             {
@@ -244,18 +253,76 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
             default: return null;
         }
 
+        string Time(DateTime local) => local.ToString("d MMMM yyyy", culture) + T(" at ", " الساعة ") + local.ToString("HH:mm", CultureInfo.InvariantCulture);
+        async Task<Dictionary<Guid, string>> Titles(IEnumerable<Guid> bookings) => arabic ? await BookingContent.ArabicTitlesAsync(db, bookings, ct) : [];
         async Task<string> Activities(System.Linq.Expressions.Expression<Func<Data.Entities.CoordinationRequest, bool>> mine)
         {
             var rows = db.CoordinationRequests.AsNoTracking().Where(mine);
             var items = await rows.OrderByDescending(row => row.ActivityLocalTime).Take(take)
-                .Select(row => new { row.Activity, row.ActivityLocalTime, row.GroupSize, row.Status }).ToListAsync(ct);
+                .Select(row => new { Activity = arabic ? row.ActivityArabic ?? row.Activity : row.Activity, row.ActivityLocalTime, row.GroupSize, row.Status }).ToListAsync(ct);
             return List(T("Agency activity requests", "طلبات أنشطة المكاتب"), await rows.CountAsync(ct), items.Select(row =>
-                $"{row.Activity} · {row.ActivityLocalTime:yyyy-MM-dd HH:mm} · {T("group", "المجموعة")}: {row.GroupSize} · {S(row.Status)}"));
+                $"{row.Activity} · {Time(row.ActivityLocalTime)} · {T("group", "المجموعة")}: {row.GroupSize} · {S(row.Status)}"));
         }
+    }
+
+    /// <summary>A program from the agency's own packages: the package closest to the words of the question, day by day, exactly as saved.</summary>
+    public async Task<string?> Program(Guid owner, string question, bool arabic, CancellationToken ct)
+    {
+        var q = Normalize(question);
+        if (!Has(q, "program", "itinerary", "برنامج")) return null;
+        static string Stem(string word) => word.Length > 4 && word[0] is 'ب' or 'و' ? Trim(word[1..]) : Trim(word);
+        static string Trim(string word) => word.StartsWith("ال", StringComparison.Ordinal) ? word[2..] : word;
+        static HashSet<string> Words(string text) => Normalize(text).Split([' ', ':', ',', '،', '-', '.', '?', '؟'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(Stem).Where(word => word.Length > 2).ToHashSet();
+        var wanted = Words(question);
+        wanted.ExceptWith(["برنامج", "باقاتي", "اقترح", "program", "package", "packages", "suggest", "from", "the", "day"]);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime));
+        var packages = await db.AgencyPackages.AsNoTracking().Where(row => row.AgencyId == owner && row.StartDate >= today)
+            .Select(row => new { row.PackageId, row.Title, row.TitleArabic, row.StartDate, row.EndDate, row.PriceMinor, row.CurrencyCode }).ToListAsync(ct);
+        var best = packages.Select(row => (Row: row, Score: Words(row.Title + " " + row.TitleArabic).Intersect(wanted).Count()))
+            .OrderByDescending(row => row.Score).ThenBy(row => row.Row.StartDate).FirstOrDefault();
+        if (best.Score < 2) return null;
+        var days = await db.PackageDays.AsNoTracking().Where(row => row.PackageId == best.Row.PackageId).OrderBy(row => row.DayNumber).ToListAsync(ct);
+        if (days.Count == 0) return null;
+        var culture = CultureInfo.GetCultureInfo(arabic ? "ar-JO" : "en-GB");
+        var title = arabic ? best.Row.TitleArabic ?? best.Row.Title : best.Row.Title;
+        var lines = days.Select(day => arabic
+            ? $"اليوم {day.DayNumber}: {day.TitleArabic ?? day.Title}\n{day.DetailsArabic ?? day.Details}"
+            : $"Day {day.DayNumber}: {day.Title}\n{day.Details}");
+        return (arabic ? $"أقرب باقة عندك لطلبك هي «{title}»، من {best.Row.StartDate?.ToString("d MMMM", culture)} لـ {best.Row.EndDate?.ToString("d MMMM yyyy", culture)}، بسعر {best.Row.PriceMinor / 1000m:0.###} د.أ. للشخص.\n"
+            : $"Your closest package is “{title}”, {best.Row.StartDate?.ToString("d MMMM", culture)} to {best.Row.EndDate?.ToString("d MMMM yyyy", culture)}, {best.Row.PriceMinor / 1000m:0.###} {best.Row.CurrencyCode} per person.\n")
+            + string.Join('\n', lines);
+    }
+
+    /// <summary>The first line of a summary: what needs this person now.</summary>
+    private async Task<string> Waiting(string role, Guid owner, bool arabic, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var open = db.Bookings.AsNoTracking().Where(row => row.Status == "PendingPayment" && row.PaymentExpiresUtc > now);
+        var items = new List<string>();
+        void Add(int count, string english, string translated) { if (count > 0) items.Add($"• {(arabic ? translated : english)}: {count}"); }
+        if (role == "Traveler")
+            Add(await open.CountAsync(row => row.TravelerId == owner, ct), "Bookings to sign or pay", "حجوزات بدها توقيع أو دفع");
+        if (role is "Supplier" or "Agency")
+            Add(await open.CountAsync(row => row.PartnerId == owner && !db.AgreementSignatures.Any(sign =>
+                sign.AgreementKind == "booking" && sign.AgreementId == row.BookingId && sign.SignerId == owner), ct), "Bookings to sign", "حجوزات بانتظار توقيعك");
+        if (role == "Supplier")
+            Add(await db.CoordinationRequests.CountAsync(row => row.SupplierId == owner && (row.Status == "Pending" || row.Status == "NeedsDetails"), ct), "Agency requests to price", "طلبات مكاتب بانتظار سعرك");
+        if (role == "Agency")
+            Add(await db.CoordinationRequests.CountAsync(row => row.AgencyId == owner && row.Status == "Quoted", ct), "Supplier prices to review", "أسعار مزوّدين بانتظار موافقتك");
+        if (role == "Host")
+            Add(await db.HostingRequests.CountAsync(row => row.HostId == owner && row.Status == "Pending" && row.StartsUtc > now, ct), "Requests to answer", "طلبات بانتظار ردّك");
+        if (role == "Admin")
+        {
+            Add(await db.AccountReviews.CountAsync(row => row.Status == "Pending", ct), "Applications to review", "طلبات تسجيل بانتظار قرارك");
+            Add(await db.BookingRefunds.CountAsync(row => row.Status == "Requested", ct), "Refunds to decide", "طلبات استرداد بانتظار قرارك");
+        }
+        return items.Count == 0 ? arabic ? "أمورك تمام، ما في إشي بانتظارك هسا. هاد ملخصك:" : "All clear, nothing is waiting for you now. Here is your summary:"
+            : (arabic ? "بانتظارك هسا:\n" : "Waiting for you now:\n") + string.Join('\n', items);
     }
 
     private static bool Has(string text, params string[] words) => words.Any(word => text.Contains(Normalize(word), StringComparison.Ordinal));
 
-    private static string Normalize(string value) => value.ToLowerInvariant()
+    internal static string Normalize(string value) => string.Concat(value.ToLowerInvariant().Where(ch => ch is not (>= '\u064B' and <= '\u0652') and not '\u0640'))
         .Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا').Replace('ة', 'ه').Replace('ى', 'ي');
 }

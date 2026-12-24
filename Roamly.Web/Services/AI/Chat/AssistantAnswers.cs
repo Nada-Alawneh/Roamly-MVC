@@ -36,15 +36,17 @@ public sealed class AssistantAnswers(OllamaClient ollama, IConfiguration setting
             Keep a simple question to one or two sentences. Writing requests may be up to twelve short lines.
             You may use general knowledge about Jordan's places, food and customs when writing or giving advice, but every
             price, date, count and status must come from the facts. Never say something is included (transport, meals,
-            insurance, a guide, tickets) unless a record's own description states it. Records are listed as "title | details | price | status", sometimes followed by a description.
+            insurance, a guide, tickets) unless a record's own description states it. Never promise safety, supervision, suitability for children,
+            discounts or free changes that the records do not state; offer to check them instead. Never use placeholders in square brackets.
+            When asked to write a message or a text, output only that finished text; never ask the user questions back and never mention counts or statuses in it. Records are listed as "title | details | price | status", sometimes followed by a description.
             """;
         instructions += role switch
         {
-            "Supplier" => "\nThe user is an experience provider. Help write attractive, honest offer texts, replies to travelers and agencies, and practical next steps.",
-            "Agency" => "\nThe user is a travel agency. Help design day-by-day programs from the recorded packages, write package texts and replies to travelers. When one recorded package already has the requested number of days and area, present that package day by day instead of mixing others.",
-            "Host" => "\nThe user is a local host, an older woman who cooks for guests. Use very simple warm words and short lines.",
-            "Admin" => "\nThe user runs the platform. Give clear summaries with numbers and draft polite decision messages. Never decide for them.",
-            _ => "\nThe user is a traveler. Recommend from the published offers when they fit, and give warm practical travel advice. Call a place near Amman only if it is As-Salt, Jerash, Madaba, the Dead Sea or Ajloun; Petra, Dana, Wadi Rum and Aqaba are hours away."
+            "Supplier" => "\nThe user is an experience provider. Help write attractive, honest offer texts, replies to travelers and agencies, and practical next steps. An offer text sells the experience with two or three vivid true details; never mention statuses such as published or draft in it. When asked for improvements, give three short concrete points based on their own services.",
+            "Agency" => "\nThe user is a travel agency. Help design day-by-day programs from the recorded packages, write package texts and replies to travelers. When one recorded package already has the requested number of days and area, present that package day by day, one line for each day, instead of mixing others. Messages to travelers sound warm and personal, and never mention records or internal data.",
+            "Host" => "\nThe user is a local host, an older woman who cooks for guests. Use very simple warm words and short lines, never records or systems. When she asks for a message to the supplier, write only that message, two short lines in her own voice, thanking the supplier. Answer cooking questions directly with one or two Jordanian dishes, and with an allergy remind her to check every ingredient and to ask the guest.",
+            "Admin" => "\nThe user runs the platform. Give clear summaries with numbers and draft polite decision messages that say exactly what is needed and what happens next. Never decide for them.",
+            _ => "\nThe user is a traveler. When asked for a plan, open with the plan itself, day by day, morning to evening, never ask questions first, and never begin by reporting that bookings or records are missing. Use well-known places near the requested area and add a matching published offer only if it fits. Recommend from the published offers when they fit, and give warm practical travel advice. Call a place near Amman only if it is As-Salt, Jerash, Madaba, the Dead Sea or Ajloun; Petra, Dana, Wadi Rum and Aqaba are hours away."
         };
         var arabicAnswer = language == "ar";
         var recorded = facts.Facts;
@@ -53,7 +55,10 @@ public sealed class AssistantAnswers(OllamaClient ollama, IConfiguration setting
             recorded = JsonSerializer.Deserialize<JsonElement>(
                 JsonSerializer.Serialize(facts.Facts, FactsJson).Replace("\"JOD\"", "\"دينار أردني\"", StringComparison.Ordinal));
         Task<Answer?> Ask(string reminder) => ollama.GenerateAsync<Answer>(instructions + reminder + (arabicAnswer
-            ? "\nاكتب قيمة الحقل text باللغة العربية كاملة. ترجم الحالات والمسميات، حتى لو كانت البيانات الأصلية بالإنجليزية."
+            ? "\nاكتب قيمة الحقل text باللغة العربية كاملة. ترجم الحالات والمسميات، حتى لو كانت البيانات الأصلية بالإنجليزية." +
+              "\nاكتب بعربية فصحى بسيطة ودافئة، بجمل قصيرة وصحيحة. لا تستعمل أي لهجة عامية، ولا كلمة سجلات أو بيانات." +
+              "\nإذا طلب نص لعرض أو رسالة، اكتبه بعربي واضح ودافئ وجاهز للإرسال كما هو، بدون مقدمة ولا أسئلة. إذا نقصت التفاصيل فاكتب نصًا عامًا مناسبًا." +
+              (role == "Host" ? "\nخاطبها بالمؤنث." : "\nخاطب المستخدم بصيغة المذكر العامة: يمكنك، افتح، اختر.")
             : "\nWrite the text field entirely in English, even if the source records or question are in Arabic."),
             new { facts.Task, Facts = recorded, Question = text, Language = arabicAnswer ? "Arabic" : "English" }, 700, ct,
             settings["Ollama:AssistantModel"] ?? ollama.Model, AnswerSchema,
@@ -62,7 +67,9 @@ public sealed class AssistantAnswers(OllamaClient ollama, IConfiguration setting
         // The model sometimes closes its text early, leaving half a sentence. Ask once more before showing that.
         if (EndsEarly(answer?.Text) && await Ask("\nYour last answer stopped in the middle of a sentence. Finish every sentence.") is { } second &&
             (!EndsEarly(second.Text) || second.Text!.Length > answer!.Text!.Length)) answer = second;
-        if (answer?.Text?.Replace("**", "", StringComparison.Ordinal).Trim() is not { Length: > 0 and <= 4000 } result) return null;
+        if (answer?.Text?.Replace("**", "", StringComparison.Ordinal).Trim() .TrimEnd('}', '{').Trim() is not { Length: > 0 and <= 4000 } result) return null;
+        result = string.Join('\n', result.Split('\n').Where(line => !line.TrimStart(' ', '-', '•').StartsWith("الحالة:", StringComparison.Ordinal) &&
+            !line.TrimStart(' ', '-', '•').StartsWith("Status:", StringComparison.OrdinalIgnoreCase))).Trim();
         var arabic = result.Count(ch => ch is >= '\u0621' and <= '\u064a');
         var latin = result.Count(char.IsAsciiLetter);
         return language == "ar" ? (arabic >= 5 && arabic > latin ? new Answer(result) : null)
