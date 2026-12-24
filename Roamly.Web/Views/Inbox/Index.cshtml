@@ -1,25 +1,21 @@
 @model Roamly.Web.Controllers.InboxController.InboxPage
-@{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Inbox"; }
+@{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = User.IsInRole("Host") ? "My messages" : "Inbox"; }
 @if (User.IsInRole("Traveler")) { @await Html.PartialAsync("_TravelerAccountNav", "inbox") }
 <header class="workspace-page-heading">
-<h1>Inbox</h1>
-<nav class="account-workspace__actions" aria-label="Inbox navigation">
-    <a class="btn" href="/inbox/notifications">Notifications <span aria-label="Unread notifications">@Model.NoticeCount</span></a>
-</nav>
+    <h1>@ViewData["Title"]</h1>
+    <a class="btn btn--soft" href="/inbox/notifications"><span>Notifications</span> <bdi aria-label="Unread notifications">@Model.NoticeCount</bdi></a>
 </header>
-<form method="get" action="/inbox" class="account-workspace__card hosting-form account-workspace__review">
-    <label>Conversation partner
-        <select name="role" class="input">
-            <option value="">Everyone</option>
-            @foreach (var role in Model.PartnerRoles)
-            {
-                <option value="@role" selected="@(Model.RoleFilter == role)">@(role == "Agency" ? "Travel agency" : role == "Host" ? "Local host" : role)</option>
-            }
-        </select>
-    </label>
-    <label class="hosting-profile-toggle"><input type="checkbox" name="unreadOnly" value="true" checked="@Model.UnreadOnly"> Unread only</label>
-    <div class="account-workspace__actions"><button type="submit" class="btn btn--primary">Apply filters</button>@if (Context.Request.Query.Count > 0) { <a class="btn btn--soft" href="/inbox">Clear filters</a> }</div>
-</form>
+@if (Model.PartnerRoles.Count > 1 || Model.UnreadOnly)
+{
+    <nav class="page-tabs" aria-label="Conversation partner">
+        <a href="/inbox" aria-current="@(Model.RoleFilter is null && !Model.UnreadOnly ? "page" : null)">Everyone</a>
+        @foreach (var role in Model.PartnerRoles)
+        {
+            <a href="/inbox?role=@role" aria-current="@(Model.RoleFilter == role ? "page" : null)">@(role switch { "Agency" => "Travel agencies", "Host" => "Local hosts", "Supplier" => "Suppliers", "Traveler" => "Travelers", _ => "Roamly team" })</a>
+        }
+        <a href="/inbox?unreadOnly=true" aria-current="@(Model.UnreadOnly ? "page" : null)">Unread only</a>
+    </nav>
+}
 @if (Model.ApplicationId is Guid application)
 {
     <form method="post" action="/inbox/application/@application" class="account-workspace__card">
@@ -28,20 +24,20 @@
     </form>
 }
 @if (Model.Threads.Count == 0) { <p class="account-workspace__card">No conversations yet.</p> }
-@await Html.PartialAsync("_WorkspaceSearch", "inbox-thread-list")
-<div class="workspace-card-list" id="inbox-thread-list">
+@if (Model.Threads.Count > 6) { @await Html.PartialAsync("_WorkspaceSearch", "inbox-thread-list") }
+<div class="inbox-list" id="inbox-thread-list" data-list-pager="8">
 @foreach (var thread in Model.Threads)
 {
-    <article class="account-workspace__card workspace-record workspace-conversation" data-search-record>
-        <h2><a href="/inbox/@thread.Id" data-user-content data-search-text>@thread.Other</a></h2>
-        @if (thread.Role is not null) { <span class="account-workspace__status" data-search-text>@thread.Role</span> }
-        <p data-search-text>@(thread.Kind switch { "ServiceInquiry" => "Service inquiry", "PackageInquiry" => "Package inquiry",
-            "Coordination" => "Supplier activity request", "HostRequest" => "Hosting request", _ => "Account application" })</p>
-        @if (thread.Preview is not null) { <p class="workspace-conversation-preview" dir="auto" data-user-content data-search-text>@thread.Preview</p> }
-        <p><time datetime="@thread.Updated.ToString("O")">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(thread.Updated, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time>
-            @if (thread.Unread > 0) { <span class="account-workspace__status"><span data-unread>@thread.Unread</span> <span>unread messages</span></span> }
-        </p>
-        <a class="btn btn--soft" href="/inbox/@thread.Id">Open conversation</a>
-    </article>
+    <a class="inbox-row @(thread.Unread > 0 ? "is-unread" : null)" href="/inbox/@thread.Id" data-search-record>
+        @await Html.PartialAsync("_Avatar", (thread.Other, thread.Photo, (string?)null))
+        <span class="inbox-row__text">
+            <strong data-user-content data-search-text dir="auto">@thread.Other</strong>
+            <span>@(thread.Kind switch { "ServiceInquiry" => "Service inquiry", "PackageInquiry" => "Package inquiry",
+                "Coordination" => "Supplier activity request", "HostRequest" => "Hosting request", _ => "Account application" })</span>
+            @if (thread.Preview is not null) { <span class="inbox-row__preview" dir="auto" data-user-content data-search-text>@thread.Preview</span> }
+        </span>
+        <span class="inbox-row__side"><time dir="ltr">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(thread.Updated, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time>
+            @if (thread.Unread > 0) { <b data-unread aria-label="unread messages">@thread.Unread</b> }</span>
+    </a>
 }
 </div>

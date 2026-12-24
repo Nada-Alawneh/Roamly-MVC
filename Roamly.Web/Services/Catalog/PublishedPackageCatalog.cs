@@ -12,7 +12,7 @@ public static class PublishedPackageCatalog
         string? DetailsArabic, string? TransportArabic, string? MealsArabic);
     public sealed record PublicPackage(Guid Id, string Title, string Description, string Agency, string Place, string ArabicPlace, DateOnly Start, DateOnly End,
         short Capacity, string Audience, long PriceMinor, string Currency, byte Digits, string Pickup, string Dropoff, IReadOnlyList<PublicDay> Days, IReadOnlyList<PackageMedia> Media,
-        string? TitleArabic, string? DescriptionArabic, string? PickupArabic, string? DropoffArabic);
+        string? TitleArabic, string? DescriptionArabic, string? PickupArabic, string? DropoffArabic, string? Governorate);
     public sealed record PackageMedia(string Kind, string Url);
 
     public static async Task<List<PublicPackage>> LoadAsync(RoamlyDbContext db, IQueryable<AgencyPackage> catalog, CancellationToken ct)
@@ -21,7 +21,7 @@ public static class PublishedPackageCatalog
             .Select(row => new { row.PackageId, row.Title, row.Description, Agency = row.Agency.BusinessName, Place = row.Place.EnglishName, ArabicPlace = row.Place.ArabicName,
                 row.StartDate, row.EndDate, row.Capacity, row.Audience, row.PriceMinor, row.CurrencyCode,
                 Digits = row.CurrencyCodeNavigation.MinorUnitDigits, row.MeetingPoint, row.EndPoint,
-                row.TitleArabic, row.DescriptionArabic, row.PickupArabic, row.DropoffArabic }).ToListAsync(ct);
+                row.TitleArabic, row.DescriptionArabic, row.PickupArabic, row.DropoffArabic, row.Place.Governorate }).ToListAsync(ct);
         if (packages.Count == 0) return [];
         var ids = packages.Select(row => row.PackageId).ToArray();
         var days = await (from day in db.PackageDays.AsNoTracking()
@@ -44,6 +44,6 @@ public static class PublishedPackageCatalog
                         .Select(activity => new ActivityText(activity.Activity, activity.ActivityArabic)).ToList(),
                     day.TitleArabic, day.DetailsArabic, day.TransportArabic, day.MealsArabic)).ToList(),
             media.Where(item => item.PackageId == row.PackageId).Select(item => new PackageMedia(item.MediaKind, item.StorageKey)).ToList(),
-            row.TitleArabic, row.DescriptionArabic, row.PickupArabic, row.DropoffArabic)).ToList();
+            row.TitleArabic, row.DescriptionArabic, row.PickupArabic, row.DropoffArabic, row.Governorate)).ToList();
     }
 }

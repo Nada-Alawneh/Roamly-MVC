@@ -1,0 +1,59 @@
+@using Roamly.Web.Services.Dashboards
+@model string
+@{
+    Layout = Model == "Traveler" ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Flow chart";
+    var flows = RoleFlows.For(Model);
+}
+@section Styles { <link rel="stylesheet" href="/shared/css/flow-chart.css" asp-append-version="true"> }
+<header class="workspace-page-heading">
+    <div>
+        <h1>Flow chart</h1>
+        <p data-text-en="Every path in your account: who acts, on which page, and the status that follows." data-text-ar="كل مسار بحسابك: مين بيعمل الخطوة، ومن أي صفحة، وشو بتصير الحالة بعدها.">Every path in your account: who acts, on which page, and the status that follows.</p>
+    </div>
+</header>
+<nav class="page-tabs" aria-label="Flows" data-tabs>
+    @foreach (var flow in flows)
+    {
+        <a href="#flow-@flow.Id"><span data-text-en="@flow.Title.En" data-text-ar="@flow.Title.Ar">@flow.Title.En</span></a>
+    }
+</nav>
+@foreach (var flow in flows)
+{
+    <section class="account-workspace__card flow" id="flow-@flow.Id">
+        <h2 data-text-en="@flow.Title.En" data-text-ar="@flow.Title.Ar">@flow.Title.En</h2>
+        <p class="flow__ends" data-text-en="@flow.Ends.En" data-text-ar="@flow.Ends.Ar">@flow.Ends.En</p>
+        <ol class="flow__chart">
+            @for (var index = 0; index < flow.Steps.Count; index++)
+            {
+                var step = flow.Steps[index];
+                var mine = step.Who == Model;
+                var who = RoleFlows.Actors[step.Who];
+                <li class="flow__step flow__step--@step.Who.ToLowerInvariant() @(mine ? "is-mine" : null)">
+                    <div class="flow__box">
+                        <div class="flow__head">
+                            <span class="flow__number" dir="ltr" data-user-content>@(index + 1)</span>
+                            <span class="flow__who"><span data-text-en="@who.En" data-text-ar="@who.Ar">@who.En</span>@if (mine) { <b data-text-en="You" data-text-ar="إنت">You</b> }</span>
+                        </div>
+                        <h3 data-text-en="@step.Name.En" data-text-ar="@step.Name.Ar">@step.Name.En</h3>
+                        <p data-text-en="@step.Detail.En" data-text-ar="@step.Detail.Ar">@step.Detail.En</p>
+                        <dl>
+                            @if (step.Page is { } spot)
+                            {
+                                <div><dt data-text-en="Page" data-text-ar="الصفحة">Page</dt><dd>@if (mine && step.Link is not null) { <a href="@step.Link" data-text-en="@spot.En" data-text-ar="@spot.Ar">@spot.En</a> } else { <span data-text-en="@spot.En" data-text-ar="@spot.Ar">@spot.En</span> }</dd></div>
+                            }
+                            @if (step.Status is { } status)
+                            {
+                                <div><dt data-text-en="Status after it" data-text-ar="الحالة بعدها">Status after it</dt><dd><span class="flow__status" data-text-en="@status.En" data-text-ar="@status.Ar">@status.En</span></dd></div>
+                            }
+                        </dl>
+                    </div>
+                    @if (step.Otherwise is { } otherwise)
+                    {
+                        <p class="flow__otherwise" data-text-en="@otherwise.En" data-text-ar="@otherwise.Ar">@otherwise.En</p>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+}

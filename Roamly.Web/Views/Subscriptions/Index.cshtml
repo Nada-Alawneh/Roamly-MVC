@@ -12,7 +12,7 @@
 @section Styles { <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true"> }
 @if (activeUntil is null)
 {
-    @await Html.PartialAsync("_CheckoutSteps", (new[] { "New password", "Choose a plan", "Payment", "Workspace" }, 1))
+    @await Html.PartialAsync("_CheckoutSteps", (new[] { "Email confirmed", "Application approved", "New password", "Registration fee", "Monthly or annual plan", "Workspace" }, Model.Registered ? 4 : 3))
 }
 @if (TempData["PaidInvoice"] is object invoice)
 {
@@ -44,21 +44,41 @@
         <p>Roamly will activate your workspace. Sign in again after your access is granted.</p>
         <p><a class="btn btn--soft" href="/travelerDashboard/sign-in.html">Back to sign in</a></p>
     }
-    else { <p>Choose a plan to open your workspace.</p> }
+    else { <p>@(Model.Registered ? "Choose a plan to open your workspace." : "Two payments open your workspace: the one-time registration fee, then a monthly or annual plan.")</p> }
 </section>
-@if (Model.Simulation)
+@if (Model.Simulation && !Model.Registered && Model.RegistrationCode is not null)
+{
+    var fee = Money(Model.RegistrationFee, Model.RegistrationDigits, Model.RegistrationCurrency);
+    <h2>Registration fee</h2>
+    <div class="plan-choices">
+        <section class="account-workspace__card">
+            <h3>One-time registration fee</h3>
+            <p>You pay it once. Next you choose a monthly or annual plan.</p>
+            <dl class="plan-lines"><div class="is-total"><dt>Total today</dt><dd dir="auto">@fee</dd></div></dl>
+            <form method="post" action="/subscriptions" class="jopacc-checkout" data-checkout data-item="@Model.RegistrationName" data-amount="@fee">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="planCode" value="@Model.RegistrationCode">
+                <input type="hidden" name="intent" value="@Model.Intent">
+                <input type="hidden" name="reviewedTotal" value="@Model.RegistrationFee">
+                <input type="hidden" name="scenario" value="Success">
+                <button class="btn btn--primary jopacc-checkout__button" type="submit">Pay registration fee</button>
+            </form>
+        </section>
+    </div>
+    @await Html.PartialAsync("_PayDialog")
+}
+else if (Model.Simulation)
 {
     <h2>@(activeUntil is null ? "Choose a plan" : "Renew your plan")</h2>
     <div class="plan-choices">
         @foreach (var plan in Model.Plans)
         {
-            var total = plan.Price + (Model.Registered ? 0 : Model.RegistrationFee);
+            var total = plan.Price;
             <section class="account-workspace__card">
                 <h3>@plan.Name</h3>
                 <dl class="plan-lines">
                     <div><dt>Plan</dt><dd dir="auto">@Money(plan.Price, plan.Digits, plan.Currency)</dd></div>
                     <div><dt>Months</dt><dd>@plan.Months</dd></div>
-                    @if (!Model.Registered) { <div><dt>One-time registration fee</dt><dd dir="auto">@Money(Model.RegistrationFee, plan.Digits, plan.Currency)</dd></div> }
                     <div class="is-total"><dt>Total today</dt><dd dir="auto">@Money(total, plan.Digits, plan.Currency)</dd></div>
                 </dl>
                 <form method="post" action="/subscriptions" class="jopacc-checkout" data-checkout data-item="@plan.Name" data-amount="@Money(total, plan.Digits, plan.Currency)">

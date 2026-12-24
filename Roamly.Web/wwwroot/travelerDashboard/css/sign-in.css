@@ -211,3 +211,55 @@ body.auth-page:has(.auth-recovery) { height: auto; min-height: 100dvh; overflow:
   .auth-sign-in[data-auth-mode="login"] .auth-note { display: none; }
   .auth-sign-in[data-auth-mode="login"] .auth-brand { width: 112px; margin-bottom: 8px; }
 }
+
+/* Account steps, email code and the quieter second choice under the main button. */
+.auth-steps { display: grid; gap: 7px; margin: 0; padding: 12px 14px; border: 1px solid #eadfc9; border-radius: 13px; background: #fbf8f1; color: #344258; font-size: 12px; list-style: none; counter-reset: auth-step; }
+.auth-steps li { display: flex; align-items: center; gap: 9px; counter-increment: auth-step; }
+.auth-steps li::before { display: grid; width: 22px; height: 22px; flex: none; place-items: center; border: 1px solid #c7a45e; border-radius: 50%; color: #765a26; font-size: 11px; font-weight: 800; content: counter(auth-step); }
+.auth-steps li.is-done::before { background: #386046; border-color: #386046; color: #fff; content: "✓"; }
+.auth-steps li[aria-current] { font-weight: 800; }
+.auth-steps li[aria-current]::before { background: #e5ac4e; color: #101a2d; }
+.auth-message p { margin: 6px 0 0; font-weight: 700; }
+.auth-field .auth-code { height: 52px; padding-block: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: .4em; text-align: center; }
+.auth-alternative { min-height: 44px; border: 1px solid #dfe4eb; border-radius: 13px; background: transparent; color: #765a26; font-size: 13px; font-weight: 700; }
+.auth-alternative:hover { border-color: #c7a45e; }
+.auth-alternative:disabled { cursor: default; color: #6b7587; }
+#application-inbox-link a { color: #765a26; font-weight: 700; text-decoration: underline; }
+
+/* Readable sizes everywhere, then registration in short parts: who you are, your details, and what your role needs. */
+.auth-page :is(.auth-field, .auth-options, .auth-terms, .auth-message, .auth-switch, .auth-steps, .auth-price) { font-size: .95rem; }
+.auth-page :is(.auth-input-wrap .input, .auth-field .input, .auth-submit, .auth-alternative) { font-size: 1rem; }
+.auth-page .auth-intro { font-size: 1.05rem; }
+.auth-page .auth-kicker { font-size: .75rem; }
+.auth-page :is(.auth-note, .auth-field__hint) { font-size: .85rem; }
+.auth-page .auth-field > .input { min-height: 52px; padding: 12px 14px; border: 1px solid #dfe4eb; border-radius: 13px; background: #fff; color: #17243b; font-weight: 600; }
+.auth-page .auth-field > .input:focus { border-color: #c7a45e; box-shadow: 0 0 0 4px rgba(199,164,94,.13); outline: 0; }
+.auth-page .auth-field > .auth-code { font-size: 1.5rem; }
+.auth-page textarea.input { line-height: 1.6; resize: vertical; }
+.auth-part { display: grid; gap: 1rem; }
+.auth-part[data-part="account"] { gap: clamp(.65rem, 1.6vh, 1rem); }
+.auth-sign-in[data-auth-mode="register"] .auth-panel__inner { width: min(100%, 560px); }
+.auth-sign-in[data-auth-mode="register"] :is(.auth-kicker, .auth-note) { display: none; }
+.auth-sign-in[data-auth-mode="register"] .auth-heading h1 { font-size: clamp(30px, 3.4vw, 42px); }
+.auth-progress { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+.auth-progress li { display: flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; border: 2px solid #dccba4; border-radius: 50%; background: #fff; color: #765a26; font-weight: 800; }
+.auth-progress li + li { position: relative; margin-inline-start: clamp(18px, 5vw, 44px); }
+.auth-progress li + li::before { position: absolute; inset-inline-end: calc(100% + 6px); top: 50%; width: calc(clamp(18px, 5vw, 44px) - 12px); height: 2px; background: #dccba4; content: ""; }
+.auth-progress .is-done { border-color: #1d6b45; background: #1d6b45; color: #fff; }
+.auth-progress [aria-current] { border-color: #101b30; background: #101b30; color: #f5ce76; }
+.role-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.role-cards label { position: relative; display: grid; align-content: start; gap: .3rem; padding: 1.1rem 1rem; border: 2px solid #e6dcc6; border-radius: 1.1rem; background: #fff; color: #101b30; cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease; }
+.role-cards label:hover { border-color: #c49a49; }
+.role-cards label:has(:checked) { border-color: #101b30; background: #fffaf0; box-shadow: 0 12px 26px rgba(16,27,48,.12); }
+.role-cards label:focus-within { outline: 3px solid #c49a49; outline-offset: 2px; }
+.role-cards input { position: absolute; inset-block-start: 1rem; inset-inline-end: 1rem; width: 1.15rem; height: 1.15rem; accent-color: #101b30; }
+.role-cards i { width: 2.7rem; height: 2.7rem; display: grid; place-items: center; border-radius: .9rem; background: #101b30; color: #f5ce76; font-size: 1.15rem; }
+.role-cards strong { font-size: 1.08rem; }
+.role-cards span { color: #5a6272; font-size: .92rem; line-height: 1.5; }
+.auth-price { margin: 0; padding: .8rem 1rem; border-radius: .9rem; background: #fbf6ea; color: #344258; line-height: 1.7; }
+.auth-photo { display: grid; gap: .6rem; }
+#host-photo { grid-template-columns: 8rem; justify-content: center; }
+#host-photo img { border: 3px solid #c49a49; border-radius: 50%; }
+.auth-next { display: grid; gap: .5rem; color: #101b30; }
+@media (max-width: 430px) { .role-cards { gap: .55rem; } .role-cards label { padding: .85rem .8rem; } }
+[dir="rtl"] .auth-submit i { transform: scaleX(-1); }

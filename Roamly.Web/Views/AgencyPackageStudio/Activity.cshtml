@@ -1,22 +1,25 @@
 @model Roamly.Web.Controllers.AgencyPackageStudioController.ActivityThread
-@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Activity messages"; }
-<a href="@(Model.IsAgency ? $"/agencyDashboard/package-studio/{Model.Request.PackageId}" : "/agencyDashboard/package-studio/supplier")">Back to activity requests</a>
-<section class="account-workspace__card">
-    <h1>Activity messages</h1>
-    @if (Model.Request.Status == "Confirmed") { <p><a href="/agreements/activity/@Model.Request.RequestId">Review and sign agreement</a></p> }
-    <p><strong data-user-content>@Model.Request.Activity</strong> · @Model.Request.Status</p>
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Activity messages"; var request = Model.Request; }
+<p class="workspace-back"><a href="@(Model.IsAgency ? $"/agencyDashboard/package-studio/{request.PackageId}#activities" : "/agencyDashboard/package-studio/supplier")">@(Model.IsAgency ? "Back to the package" : "Back to activity requests")</a></p>
+<section class="account-workspace__card conversation" aria-labelledby="activity-title">
+    <header class="conversation__head">
+        <div><h1 id="activity-title" data-text-en="@request.Activity" data-text-ar="@(request.ActivityArabic ?? request.Activity)">@request.Activity</h1><p>Activity messages</p></div>
+        <span class="account-workspace__status">@request.Status</span>
+        @if (request.Status == "Confirmed") { <a class="btn btn--primary" href="/agreements/activity/@request.RequestId">Open the agreement</a> }
+    </header>
     @if (Model.Messages.Count == 0) { <p>Ask about the activity, timing or group arrangements here.</p> }
     <ol class="hosting-messages">
         @foreach (var message in Model.Messages)
         {
             <li class="@(message.IsMine ? "hosting-message hosting-message--mine" : "hosting-message")">
-                <strong data-user-content>@message.Sender</strong><p data-user-content>@message.Body</p>
+                @if (!message.IsMine) { <strong data-user-content>@message.Sender</strong> }<p dir="auto" data-user-content>@message.Body</p>
             </li>
         }
     </ol>
+    <form method="post" action="/agencyDashboard/package-studio/activity/@request.RequestId/messages" class="hosting-compose">
+        @Html.AntiForgeryToken()
+        <label for="activity-compose">Your message</label>
+        <textarea class="input" id="activity-compose" name="body" maxlength="2000" rows="2" dir="auto" required></textarea>
+        <button class="btn btn--primary" type="submit">Send</button>
+    </form>
 </section>
-<form method="post" action="/agencyDashboard/package-studio/activity/@Model.Request.RequestId/messages" class="account-workspace__card account-workspace__review">
-    @Html.AntiForgeryToken()
-    <label>Your message <textarea class="input" name="body" maxlength="2000" rows="3" required></textarea></label>
-    <div><button class="btn btn--primary" type="submit">Send message</button></div>
-</form>

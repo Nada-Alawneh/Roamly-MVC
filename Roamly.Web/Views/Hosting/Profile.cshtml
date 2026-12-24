@@ -1,0 +1,52 @@
+@model Roamly.Web.Controllers.HostingController.ProfilePage
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "My profile";
+}
+<header class="workspace-page-heading"><div><h1>My profile</h1><p>Suppliers see this page when they choose a host.</p></div></header>
+<nav class="page-tabs" aria-label="My profile" data-tabs data-tabs-start="about-me">
+    <a href="#about-me">About me and my dishes</a><a href="#food-photos"><span>Photos</span> <b dir="ltr">@Model.Photos.Count</b></a>
+</nav>
+<section class="page-panel" id="about-me" aria-labelledby="about-me-title">
+    <h2 id="about-me-title">About me and my dishes</h2>
+    <form class="account-workspace__card host-form" method="post" action="/hosting/profile">
+        @Html.AntiForgeryToken()
+        <label class="host-switch"><input type="checkbox" name="accepting" value="true" checked="@(Model.Profile?.AcceptingRequests != false)"><span><strong>I am ready for new requests</strong><small>Turn this off when you need a rest. Suppliers will not find you until you turn it on.</small></span></label>
+        <div class="host-form__pair">
+            <label class="auth-field"><span>Full name</span><input class="input" name="name" maxlength="120" minlength="2" required autocomplete="name" value="@Model.Account.DisplayName"></label>
+            <label class="auth-field"><span>Phone number</span><input class="input" name="phone" type="tel" maxlength="32" required autocomplete="tel" value="@Model.Account.Phone"></label>
+            <label class="auth-field"><span>Where is your home?</span><select class="input" name="placeId" required>
+                <option value="" data-option-en="Choose your area" data-option-ar="اختاري منطقتك">Choose your area</option>
+                @foreach (var place in Model.Places) { <option value="@place.Id" selected="@(Model.Profile?.PlaceId == place.Id)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
+            </select></label>
+            <label class="auth-field"><span>Town or neighborhood</span><input class="input" name="town" maxlength="120" dir="auto" value="@Model.Account.HomeLocation"></label>
+        </div>
+        @await Html.PartialAsync("_DishPicker", (Model.Details.Dishes, ""))
+        @await Html.PartialAsync("_HostDays", (Model.Details, ""))
+        <label class="auth-field"><span>A few words about you (optional)</span><textarea class="input" name="about" rows="3" maxlength="600" dir="auto">@Model.Details.About</textarea></label>
+        <button class="btn btn--primary" type="submit">Save my profile</button>
+    </form>
+</section>
+<section class="page-panel" id="food-photos" aria-labelledby="food-photos-title">
+    <h2 id="food-photos-title">Photos</h2>
+    @await Html.PartialAsync("_MyPhoto")
+    <div class="account-workspace__card host-form">
+        <h2>Photos of my food</h2>
+        <ul class="photo-strip">
+            @foreach (var photo in Model.Photos)
+            {
+                <li><img src="@photo" alt="Food photo" loading="lazy">
+                    <form method="post" action="/hosting/profile/photos/remove">@Html.AntiForgeryToken()<input type="hidden" name="name" value="@System.IO.Path.GetFileName(photo)"><button type="submit" aria-label="Remove photo">×</button></form></li>
+            }
+        </ul>
+        @if (Model.Photos.Count < Roamly.Web.Services.Media.PhotoStore.MaxFoodPhotos)
+        {
+            <form method="post" action="/hosting/profile/photos" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <label class="photo-drop"><span>Add photos of your food</span><small>Up to 6 photos in all.</small>
+                    <input class="sr-only" type="file" name="foodPhotos" multiple required accept="image/jpeg,image/png,image/webp" data-photo-input data-photo-submit data-photo-limit="@(Roamly.Web.Services.Media.PhotoStore.MaxFoodPhotos - Model.Photos.Count)"></label>
+                <noscript><button class="btn btn--primary" type="submit">Save</button></noscript>
+            </form>
+        }
+    </div>
+</section>

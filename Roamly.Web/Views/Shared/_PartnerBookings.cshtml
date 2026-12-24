@@ -1,0 +1,49 @@
+@model IReadOnlyList<Roamly.Web.Services.Agreements.PartnerBookings.Row>
+@* The same page for a supplier and a travel agency: sign, wait for payment, confirmed. *@
+<link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+@{
+    var open = Model.Where(row => row.Status == "PendingPayment").ToList();
+    var rest = Model.Where(row => row.Status != "PendingPayment").ToList();
+}
+<nav class="page-tabs" aria-label="Bookings" data-tabs data-tabs-start="@(open.Count == 0 && rest.Count > 0 ? "confirmed-bookings" : "new-bookings")">
+    <a href="#new-bookings"><span>New requests</span> <b dir="ltr">@open.Count</b></a>
+    <a href="#confirmed-bookings"><span>Confirmed bookings</span> <b dir="ltr">@rest.Count</b></a>
+</nav>
+@foreach (var (id, title, empty, rows) in new[] {
+    ("new-bookings", "New requests", "No new requests. They appear here as soon as a traveler books.", open),
+    ("confirmed-bookings", "Confirmed bookings", "Paid bookings appear here.", rest) })
+{
+    <section class="page-panel" id="@id" aria-labelledby="@id-title">
+        <h2 id="@id-title">@title</h2>
+        @if (rows.Count == 0) { <p class="account-workspace__card">@empty</p> }
+        @if (rows.Count > 5) { @await Html.PartialAsync("_WorkspaceSearch", id + "-list") }
+        <div id="@id-list" class="workspace-card-list" data-list-pager="5">
+        @foreach (var booking in rows)
+        {
+            var pending = booking.Status == "PendingPayment";
+            var sign = pending && !booking.PartnerSigned;
+            <article class="account-workspace__card record" id="booking-@booking.Id" data-search-record>
+                <div class="record__head">
+                    <h3 offer-title="@booking.Title" offer-booking="booking.Id" data-search-text></h3>
+                    <span class="account-workspace__status" data-search-text>@(!pending ? booking.Status
+                        : sign ? "Your signature is needed"
+                        : !booking.TravelerSigned ? "Waiting for traveler signature" : "Waiting for traveler payment")</span>
+                </div>
+                <dl class="account-workspace__request-details">
+                    <div><dt>Traveler</dt><dd data-user-content data-search-text>@booking.Traveler</dd></div>
+                    <div><dt>Date</dt><dd dir="ltr" data-search-text>@booking.Date.ToString("yyyy-MM-dd")</dd></div>
+                    <div><dt>Guests</dt><dd>@booking.PartySize</dd></div>
+                </dl>
+                <div class="record__actions">
+                    <a class="btn @(sign ? "btn--primary" : "btn--soft")" href="/agreements/booking/@booking.Id">@(sign ? "Review and sign agreement" : "View booking agreement")</a>
+                    @if (booking.Status == "Confirmed") { <a class="btn btn--soft" href="/booking-alternatives/@booking.Id">Change arrangements</a> }
+                </div>
+                @if (pending)
+                {
+                    @await Html.PartialAsync("_CheckoutSteps", (new[] { "Booking request", "Both signatures", "Traveler payment", "Confirmation" }, booking.PartnerSigned && booking.TravelerSigned ? 2 : 1))
+                }
+            </article>
+        }
+        </div>
+    </section>
+}

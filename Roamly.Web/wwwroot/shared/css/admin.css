@@ -1,0 +1,28 @@
+.admin-table { padding: 0; overflow: hidden; }
+.admin-table table { width: 100%; border-collapse: collapse; }
+.admin-table th { background: #101b30; color: #fffdf8; text-align: start; padding: .85rem 1rem; font-size: .85rem; font-weight: 600; }
+.admin-table td { padding: .75rem 1rem; border-bottom: 1px solid #efe4cf; vertical-align: middle; }
+.admin-table tbody tr:hover { background: #fbf6ea; }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table__who { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.admin-table__who div { display: grid; min-width: 0; }
+.admin-table__who small { color: #6b7280; overflow-wrap: anywhere; }
+.chip { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 700; background: #efe4cf; color: #5c4510; white-space: nowrap; }
+.chip--approved, .chip--active, .chip--confirmed, .chip--published, .chip--accepted, .chip--paid { background: #dcefe4; color: #12633f; }
+.chip--pending, .chip--pendingpayment, .chip--quoted { background: #fbe7bd; color: #7a5200; }
+.chip--suspended, .chip--rejected, .chip--declined, .chip--cancelled, .chip--failed { background: #f7dcd6; color: #8f2d1c; }
+.account-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.account-head > div { flex: 1; min-width: 12rem; }
+.account-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: 1rem; align-items: start; }
+.account-decision { position: sticky; top: 1rem; }
+.account-decision textarea { width: 100%; resize: vertical; }
+.btn--danger { background: #9f3320; color: #fff; border-color: #9f3320; }
+@media (max-width: 900px) {
+  .account-page { grid-template-columns: minmax(0, 1fr); }
+  .account-decision { position: static; }
+  .admin-table thead { display: none; }
+  .admin-table table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; }
+  .admin-table tr { padding: .5rem 0; border-bottom: 1px solid #efe4cf; }
+  .admin-table td { border: 0; padding: .3rem 1rem; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+  .admin-table td[data-label="Account"] { display: block; }
+}

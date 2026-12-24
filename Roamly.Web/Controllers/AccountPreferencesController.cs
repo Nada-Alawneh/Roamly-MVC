@@ -7,7 +7,7 @@ using Roamly.Web.Data.Entities;
 
 namespace Roamly.Web.Controllers;
 
-[Authorize(Roles = "Traveler")]
+[Authorize(Roles = "Traveler,Admin")]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("account/preferences")]
@@ -50,6 +50,6 @@ public sealed class AccountPreferencesController(RoamlyDbContext db, UserManager
     {
         var user = await users.GetUserAsync(User);
         return user is null ? null : await db.Accounts.SingleOrDefaultAsync(row =>
-            row.AccountId == user.AccountId && row.RoleCode == "Traveler" && !row.IsSuspended, ct);
+            row.AccountId == user.AccountId && (row.RoleCode == "Traveler" || row.RoleCode == "Admin") && !row.IsSuspended, ct);
     }
 }

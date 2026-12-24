@@ -1,23 +1,17 @@
 @model Roamly.Web.Controllers.PackageChangesController.Reservation
-@inject Roamly.Web.Services.Payments.PaymentEnvironment PaymentMode
 @{
     Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Private package reservation";
     var booking = Model.Booking;
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
-    var showPayment = false;
     var price = booking.GrossMinor / (decimal)Math.Pow(10, digits);
 }
 <p><a href="/package-changes/@booking.CustomPackageOffer?.ConversationId">Back to conversation</a></p>
 <section class="account-workspace__card">
     <h1>Private package reservation</h1>
     @if (booking.PaymentMode == "None") { <p>No payment was collected.</p> }
-    else if (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context))
-    {
-        showPayment = true;
-    }
     <h2 offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h2>
-    <p>@(booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status)</p>
+    <p>@(booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Waiting for signatures and payment" : booking.Status)</p>
     <dl class="account-workspace__request-details">
         <div><dt>Reservation reference</dt><dd style="overflow-wrap:anywhere">@booking.BookingId</dd></div>
         <div><dt>Total</dt><dd>@price.ToString($"F{digits}") @booking.CurrencyCode</dd></div>
@@ -30,7 +24,7 @@
     <h3>Revised itinerary</h3>
     <p data-user-content style="overflow-wrap:anywhere;white-space:pre-wrap">@Model.Terms.Itinerary</p>
     <div class="account-workspace__actions">
-        @if (showPayment) { <a class="btn @(booking.Status == "PendingPayment" ? "btn--primary" : "btn--soft")" href="/checkout/bookings/@booking.BookingId">Booking payment</a> }
-        <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review current booking arrangements</a>
+        @if (booking.Status is "PendingPayment" or "Confirmed") { <a class="btn @(booking.Status == "PendingPayment" ? "btn--primary" : "btn--soft")" href="/agreements/booking/@booking.BookingId">@(booking.Status == "PendingPayment" ? "Review and sign agreement" : "View booking agreement")</a> }
+        @if (booking.Status == "Confirmed") { <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a> }
     </div>
 </section>

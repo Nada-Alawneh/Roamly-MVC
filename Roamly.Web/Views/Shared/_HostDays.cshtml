@@ -1,0 +1,13 @@
+@using Roamly.Web.Services.Hosting
+@model (HostDetails Details, string Prefix)
+<fieldset class="day-picker">
+    <legend>Which days suit you?</legend>
+    <div>
+        @foreach (var (code, english, arabic) in HostDetails.Week)
+        {
+            <label><input type="checkbox" name="@(Model.Prefix)days" value="@code" checked="@Model.Details.Days.Contains(code)"><span data-text-en="@english" data-text-ar="@arabic">@english</span></label>
+        }
+    </div>
+</fieldset>
+<label class="auth-field"><span>How many guests can you welcome at most?</span>
+    <input class="input" name="@(Model.Prefix)guests" type="number" inputmode="numeric" min="1" max="@HostDetails.MaxGuests" value="@(Model.Details.Guests ?? 6)" required></label>

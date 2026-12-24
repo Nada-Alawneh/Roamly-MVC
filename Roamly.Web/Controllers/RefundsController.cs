@@ -111,7 +111,7 @@ public sealed class RefundsController(RoamlyDbContext db, UserManager<RoamlyIden
             refund.Status = "Refunded";
             refund.Reference = $"demo-refund-{refund.Id:N}";
             Notify(refund, [booking.TravelerId, booking.PartnerId], "Refund completed");
-            await InvoiceMail.QueueAsync(db, booking.TravelerId, "refund", refund.Id, booking.OfferTitle, refund.AmountMinor, booking.CurrencyCode, ct);
+            await InvoiceMail.QueueAsync(db, booking.TravelerId, "refund", refund.Id, booking.OfferTitle, refund.AmountMinor, booking.CurrencyCode, ct, booking);
         }
         else
         {

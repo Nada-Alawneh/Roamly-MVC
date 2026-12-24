@@ -470,7 +470,7 @@
 })();
 
 (function loadConcierge() {
-    if (document.body?.classList.contains("auth-page") || document.querySelector('script[src*="/concierge.js"]')) return;
+    if (document.body?.classList.contains("auth-page") || document.body?.classList.contains("no-concierge") || document.querySelector('script[src*="/concierge.js"]')) return;
     if (!document.querySelector('link[href$="/shared/css/components.css"]')) {
         const styles = document.createElement("link");
         styles.rel = "stylesheet";

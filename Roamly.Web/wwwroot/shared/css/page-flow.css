@@ -1,0 +1,99 @@
+/* Short pages: one section, one form step or one page of a list at a time. Works with page-flow.js. */
+.is-closed-section, .is-other-page, .is-other-step { display: none !important; }
+
+.page-tabs { display: flex; flex-wrap: wrap; gap: .5rem; scroll-margin-block-start: 6rem; }
+.page-tabs a { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; padding: .5rem 1.1rem; border: 1px solid #d9c8ab; border-radius: 999px; background: #fffdf8; color: #101b30; font-weight: 700; text-decoration: none; }
+.page-tabs a:hover { background: #f5dfb4; }
+.page-tabs a[aria-current] { border-color: #101b30; background: #101b30; color: #ffe2a2; }
+.page-tabs b { display: inline-grid; place-items: center; min-inline-size: 1.6rem; padding: .05rem .4rem; border-radius: 1rem; background: #f0e3c8; color: #101b30; font-size: .85rem; }
+.page-tabs i { color: #8a6424; }
+.page-tabs a[aria-current] i { color: inherit; }
+.page-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .85rem; scroll-margin-block-start: 11rem; }
+.page-panel > :is(h2, p) { margin: 0; }
+/* The open tab already names the section. */
+.page-tabs.is-ready ~ .page-panel > h2:first-child { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.tab-steps, .list-pager { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.list-pager { justify-content: center; }
+.list-pager > span { min-inline-size: 5.5rem; text-align: center; font-weight: 700; }
+.list-pager[hidden] { display: none; }
+:is(.list-pager, .tab-steps) .btn:disabled { opacity: .45; cursor: default; }
+
+/* Agency package steps: the same look as the checkout steps, but each one opens. */
+.step-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; scroll-margin-block-start: 6rem; }
+.step-links a { display: flex; align-items: center; gap: .55rem; min-block-size: 48px; padding: .5rem .75rem; border: 1px solid #e3d9c2; border-radius: .75rem; background: #fff; color: #4d5565; font-size: .92rem; font-weight: 650; line-height: 1.3; text-decoration: none; }
+.step-links a:hover { border-color: #c59a47; }
+.step-links a[aria-current] { border-color: #101b30; background: #101b30; color: #ffe2a2; }
+.step-links__mark, .step-bar__mark { display: grid; place-items: center; flex: none; inline-size: 1.6rem; block-size: 1.6rem; border-radius: 50%; background: #eee8da; color: #101b30; font-size: .85rem; font-weight: 800; }
+:is(.step-links .is-done .step-links__mark, .step-bar .is-done .step-bar__mark) { background: #1d6b45; color: #fff; }
+
+/* Step forms */
+.step-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; margin: 0; padding: 0 0 .5rem; border-block-end: 1px solid #e3d9c2; list-style: none; scroll-margin-block-start: 6rem; }
+.step-bar__step { display: flex; align-items: center; gap: .5rem; min-block-size: 44px; padding: 0; border: 0; background: none; color: #5a6272; font: inherit; font-weight: 650; text-align: start; cursor: pointer; }
+.step-bar__step[aria-current] { color: #101b30; font-weight: 800; }
+.step-bar__step[aria-current] .step-bar__mark { background: #101b30; color: #f5ce76; }
+.step-bar--edit { gap: .5rem; border: 0; padding: 0; }
+.step-bar--edit .step-bar__step { padding: .35rem .95rem; border: 1px solid #d9c8ab; border-radius: 999px; background: #fffdf8; }
+.step-bar--edit .step-bar__step[aria-current] { border-color: #101b30; background: #101b30; color: #ffe2a2; }
+.is-stepped > fieldset { border: 0; box-shadow: none; }
+.is-stepped > .form-part { padding: 0; }
+.is-stepped > fieldset:focus { outline: none; }
+.is-stepped > fieldset > legend { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; float: none; }
+[data-step-submit] { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .75rem; }
+.is-stepped [hidden] { display: none !important; }
+
+/* One record, one short card: name and state, the facts, then what can be done. */
+.account-workspace__content .record { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .35rem 1.25rem; padding: .85rem 1.1rem; }
+.record > * { grid-column: 1 / -1; margin: 0 !important; }
+.record > .record__head { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; }
+.record__head > :is(h2, h3, strong) { margin: 0 !important; font-size: 1.1rem; }
+.record > dl.account-workspace__request-details { grid-column: 1; }
+.record > .record__actions { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
+.record__actions form { margin: 0; }
+.record > .checkout-steps { margin-block: .35rem !important; }
+.record__more { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.record__more > details[open] { flex-basis: 100%; }
+.record__more summary, .record-toggle > summary { cursor: pointer; }
+.record__more > details > summary { min-block-size: 40px; padding-block: .45rem; color: #74490c; font-weight: 700; }
+.record__more > details > .account-workspace__actions { padding-block-end: .5rem; }
+.record-toggle > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; padding-block: .1rem !important; }
+.record-toggle > summary::before { content: "+"; flex: none; inline-size: 1rem; color: #8a6424; font-size: 1.3rem; line-height: 1; text-align: center; }
+.record-toggle[open] > summary::before { content: "−"; }
+.record-toggle > summary > .account-workspace__status { margin-inline-start: auto; }
+.record-toggle > summary { list-style: none; }
+.record-toggle > summary::-webkit-details-marker { display: none; }
+.record-toggle > summary > span:not(.account-workspace__status) { color: #5a6272; font-weight: 500; }
+.record-toggle > :not(summary) { margin-block: .75rem 0; }
+
+/* Filters on one line */
+.account-workspace__content .filter-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem .85rem; margin: 0; padding: .8rem 1rem; }
+.filter-row > label { display: grid; gap: .25rem; flex: 1 1 11rem; max-inline-size: 20rem; font-weight: 650; }
+.filter-row > label.hosting-profile-toggle { flex: 0 1 auto; display: flex; align-items: center; min-block-size: 44px; }
+
+.host-choices { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .65rem; max-block-size: 22rem; padding: 3px; overflow-y: auto; }
+.account-workspace__review .host-choices label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .15rem .7rem; padding: .75rem .9rem; border: 1px solid #d9c8ab; border-radius: .75rem; background: #fffdf8; font-weight: 400; cursor: pointer; }
+.account-workspace__review .host-choices input { inline-size: 1.15rem; min-block-size: 0; margin-block-start: .25rem; grid-row: 1 / span 3; accent-color: #101b30; }
+.host-choices label:has(:checked) { border-color: #101b30; box-shadow: 0 0 0 1px #101b30; }
+.host-choices small { color: #5a6272; font-size: .9rem; }
+
+/* Agreement: terms on one side, signature on the other. */
+.agreement-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; gap: 1rem; }
+.agreement-layout > section { margin: 0; min-inline-size: 0; }
+.agreement-layout .signature-pad:not(.signature-pad--preview) { block-size: auto; aspect-ratio: 10 / 4; }
+.agreement-layout .agreement-terms { max-block-size: 24rem; overflow-y: auto; }
+
+@media (max-width: 44rem) {
+    .account-workspace__content .record { grid-template-columns: minmax(0, 1fr); }
+    .record > .record__actions { grid-column: 1; grid-row: auto; justify-content: flex-start; margin-block-start: .3rem !important; }
+    .page-tabs a { padding-inline: .9rem; }
+    .step-bar:not(.step-bar--edit) { justify-content: flex-start; gap: .5rem .75rem; }
+    .step-bar:not(.step-bar--edit) .step-bar__step:not([aria-current]) .step-bar__label { display: none; }
+    .step-links { grid-template-columns: repeat(5, auto); justify-content: start; }
+    .step-links a { padding: .4rem .6rem; }
+    .step-links a:not([aria-current]) span:not(.step-links__mark) { display: none; }
+}
+@media print { .is-closed-section, .is-other-page { display: revert !important; } .list-pager, .tab-steps { display: none; } }
+.account-workspace__content .filter-row--plain { padding: 0; }
+.record__more > details > summary { margin: 0; }
+.account-workspace__content .agreement-layout form { display: grid; justify-items: start; gap: .75rem; }
+.agreement-layout form > * { margin: 0; }

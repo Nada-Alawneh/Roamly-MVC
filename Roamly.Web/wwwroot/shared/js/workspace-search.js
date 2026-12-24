@@ -8,7 +8,7 @@
         if (!records.length) return;
         search.hidden = false;
 
-        const filter = () => {
+        const filter = event => {
             const terms = normalize(input.value).split(/\s+/).filter(Boolean);
             let found = false;
             for (const record of records) {
@@ -17,6 +17,7 @@
                 found ||= !record.hidden;
             }
             empty.hidden = found;
+            list.dispatchEvent(new CustomEvent("roamly:filtered", { detail: event?.type === "input" }));
         };
 
         input.addEventListener("input", filter);

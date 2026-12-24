@@ -4,54 +4,66 @@
     var pending = ViewData["SupplierOfferDraft"] as Roamly.Web.Controllers.SupplierCatalogController.OfferInput;
     if (pending?.Id != offer?.Id) pending = null;
 }
-<form method="post" action="/supplierDashboard/catalog/service" class="account-workspace__review hosting-form" data-service-editor>
+<form method="post" action="/supplierDashboard/catalog/service" class="account-workspace__review hosting-form" data-service-editor data-step-form="@(offer is null ? "new" : "edit")">
     @Html.AntiForgeryToken()
     @if (offer is not null) { <input type="hidden" name="id" value="@offer.Id"> }
-    <label class="hosting-form__wide">Service name <input name="title" class="input" dir="auto" value="@(pending?.Title ?? offer?.Title)" data-service-ar="@(pending is null ? offer?.TitleArabic : null)" required maxlength="160"></label>
-    <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" data-service-ar="@(pending is null ? offer?.DescriptionArabic : null)" required rows="4" maxlength="2000">@(pending?.Description ?? offer?.Description)</textarea></label>
-    <p class="hosting-form__wide">Write in Arabic or English. Roamly prepares the other language for you.</p>
-    <label>Service branch
-        @if (offer is not null) { <input type="hidden" name="branchId" value="@offer.BranchId"> }
-        <select name="branchId" class="input" disabled="@(offer is not null)" required>
-            <option value="">Choose a service branch</option>
-            @foreach (var branch in Model.Workspace.Branches)
-            {
-                <option value="@branch.BranchId" selected="@((pending?.BranchId ?? offer?.BranchId) == branch.BranchId)" data-option-en="@branch.Category.EnglishName · @branch.EnglishName"
-                        data-option-ar="@branch.Category.ArabicName · @branch.ArabicName">@branch.Category.EnglishName · @branch.EnglishName</option>
-            }
-        </select>
-    </label>
-    <label>Public area
-        <select name="placeId" class="input" required>
-            <option value="">Choose an area</option>
-            @foreach (var place in Model.Workspace.Places)
-            {
-                <option value="@place.PlaceId" selected="@((pending?.PlaceId ?? offer?.PlaceId) == place.PlaceId)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
-            }
-        </select>
-    </label>
-    <label>Capacity <input name="capacity" class="input" type="number" min="1" max="100" value="@(pending?.Capacity ?? offer?.Capacity)" required></label>
-    <label>Price (JOD) <input name="price" class="input" type="number" min=".001" max="100000" step=".001"
-        value="@(pending?.Price ?? (offer is null ? null : (offer.PriceMinor / 1000m).ToString(System.Globalization.CultureInfo.InvariantCulture)))" required></label>
-    <label>Pricing unit
-        <select class="input" name="pricingUnit">
-            @foreach (var unit in new[] { "Person", "Group", "Vehicle" })
-            {
-                <option value="@unit" selected="@((pending?.PricingUnit ?? offer?.PricingUnit) == unit)">@unit</option>
-            }
-        </select>
-    </label>
-    <label class="hosting-form__wide">Availability notes <textarea name="availability" class="input" dir="auto" data-service-ar="@(pending is null ? offer?.AvailabilityArabic : null)" rows="2" maxlength="500">@(pending?.Availability ?? offer?.Availability)</textarea></label>
-    <label>Media link <input name="mediaUrl" class="input" type="url" value="@(pending?.MediaUrl ?? offer?.MediaUrl)" maxlength="450"></label>
-    <label>Media type <select name="mediaKind" class="input"><option value="Image">Photo</option><option value="Video" selected="@((pending?.MediaKind ?? offer?.MediaKind) == "Video")">Video</option></select></label>
-    <details class="hosting-form__wide">
-        <summary>Write the Arabic text yourself (optional)</summary>
-        <p>If you wrote the service in English, you can add your own Arabic text instead of the automatic translation.</p>
-        <div class="account-workspace__review">
-            <label>Service name in Arabic <input name="titleArabic" class="input" lang="ar" dir="rtl" maxlength="160"></label>
-            <label>Service description in Arabic <textarea name="descriptionArabic" class="input" lang="ar" dir="rtl" maxlength="2000" rows="3"></textarea></label>
-            <label>Availability notes in Arabic <textarea name="availabilityArabic" class="input" lang="ar" dir="rtl" maxlength="500" rows="2"></textarea></label>
-        </div>
-    </details>
-    <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Save service</button></div>
+    <fieldset class="form-part hosting-form__wide">
+        <legend><span class="form-part__number" dir="ltr" data-user-content>1</span> <span>What you offer</span></legend>
+        <label class="hosting-form__wide">Service branch
+            @if (offer is not null) { <input type="hidden" name="branchId" value="@offer.BranchId"> }
+            <select name="branchId" class="input" disabled="@(offer is not null)" required>
+                <option value="">Choose a service branch</option>
+                @foreach (var branch in Model.Workspace.Branches)
+                {
+                    <option value="@branch.BranchId" selected="@((pending?.BranchId ?? offer?.BranchId) == branch.BranchId)" data-option-en="@branch.Category.EnglishName · @branch.EnglishName"
+                            data-option-ar="@branch.Category.ArabicName · @branch.ArabicName">@branch.Category.EnglishName · @branch.EnglishName</option>
+                }
+            </select>
+        </label>
+        <label class="hosting-form__wide">Service name <input name="title" class="input" dir="auto" value="@(pending?.Title ?? offer?.Title)" data-service-ar="@(pending is null ? offer?.TitleArabic : null)" required maxlength="160"></label>
+        <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" data-service-ar="@(pending is null ? offer?.DescriptionArabic : null)" required rows="4" maxlength="2000">@(pending?.Description ?? offer?.Description)</textarea></label>
+        <p class="hosting-form__wide">Write in Arabic or English. Roamly prepares the other language for you.</p>
+        <details class="hosting-form__wide">
+            <summary>Write the Arabic text yourself (optional)</summary>
+            <p>If you wrote the service in English, you can add your own Arabic text instead of the automatic translation.</p>
+            <div class="account-workspace__review">
+                <label>Service name in Arabic <input name="titleArabic" class="input" lang="ar" dir="rtl" maxlength="160"></label>
+                <label>Service description in Arabic <textarea name="descriptionArabic" class="input" lang="ar" dir="rtl" maxlength="2000" rows="3"></textarea></label>
+                <label>Availability notes in Arabic <textarea name="availabilityArabic" class="input" lang="ar" dir="rtl" maxlength="500" rows="2"></textarea></label>
+            </div>
+        </details>
+    </fieldset>
+    <fieldset class="form-part hosting-form__wide">
+        <legend><span class="form-part__number" dir="ltr" data-user-content>2</span> <span>Where and when</span></legend>
+        <label>Public area
+            <select name="placeId" class="input" required>
+                <option value="">Choose an area</option>
+                @foreach (var place in Model.Workspace.Places)
+                {
+                    <option value="@place.PlaceId" selected="@((pending?.PlaceId ?? offer?.PlaceId) == place.PlaceId)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
+                }
+            </select>
+        </label>
+        <label>Largest group <input name="capacity" class="input" type="number" min="1" max="100" value="@(pending?.Capacity ?? offer?.Capacity)" required></label>
+        <label class="hosting-form__wide">Availability notes <textarea name="availability" class="input" dir="auto" data-service-ar="@(pending is null ? offer?.AvailabilityArabic : null)" rows="2" maxlength="500">@(pending?.Availability ?? offer?.Availability)</textarea></label>
+    </fieldset>
+    <fieldset class="form-part hosting-form__wide">
+        <legend><span class="form-part__number" dir="ltr" data-user-content>3</span> <span>Price</span></legend>
+        <label>Price (JOD) <input name="price" class="input" type="number" min=".001" max="100000" step=".001"
+            value="@(pending?.Price ?? (offer is null ? null : (offer.PriceMinor / 1000m).ToString(System.Globalization.CultureInfo.InvariantCulture)))" required></label>
+        <label>Pricing unit
+            <select class="input" name="pricingUnit">
+                @foreach (var unit in new[] { "Person", "Group", "Vehicle" })
+                {
+                    <option value="@unit" selected="@((pending?.PricingUnit ?? offer?.PricingUnit) == unit)">@unit</option>
+                }
+            </select>
+        </label>
+    </fieldset>
+    <fieldset class="form-part hosting-form__wide">
+        <legend><span class="form-part__number" dir="ltr" data-user-content>4</span> <span>Photo or video (optional)</span></legend>
+        <label>Media link <input name="mediaUrl" class="input" type="url" value="@(pending?.MediaUrl ?? offer?.MediaUrl)" maxlength="450"></label>
+        <label>Media type <select name="mediaKind" class="input"><option value="Image">Photo</option><option value="Video" selected="@((pending?.MediaKind ?? offer?.MediaKind) == "Video")">Video</option></select></label>
+    </fieldset>
+    <div class="hosting-form__wide" data-step-submit><button type="submit" class="btn btn--primary">@(offer is null ? "Save as draft" : "Save changes")</button></div>
 </form>

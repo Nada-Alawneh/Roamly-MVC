@@ -89,3 +89,26 @@
     .role-workspace__links { display: flex; flex-wrap: wrap; }
     .role-workspace__utility { display: flex; flex-wrap: wrap; margin: 0; padding: 0; border: 0; }
 }
+
+.role-workspace__group { margin: .9rem 0 .1rem; padding-inline: .75rem; color: #d9b56b; font-size: .82rem; font-weight: 700; }
+
+/* Partner dashboards: what waits for the owner first, then the numbers, each opening its own page. */
+.work-queue { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.work-queue li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; padding: .9rem 1rem; border: 1px solid #ead9b6; border-inline-start: 4px solid #c49a49; border-radius: .75rem; background: #fff9ed; }
+.work-queue p { margin: .2rem 0 0; }
+
+/* Long forms split into short numbered parts. */
+.form-part { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1rem; margin: 0; padding: 1rem; border: 1px solid #e3d9c2; border-radius: .9rem; min-inline-size: 0; }
+.form-part > legend { display: flex; align-items: center; gap: .55rem; padding-inline: .4rem; font-size: 1.05rem; font-weight: 750; }
+.form-part__number { display: inline-grid; place-items: center; flex: none; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%; background: #101b30; color: #f5ce76; font-size: .9rem; font-weight: 800; }
+.form-part > .hosting-form__wide { grid-column: 1 / -1; }
+.numbered-title { display: flex; align-items: center; gap: .6rem; }
+.missing-list { display: grid; gap: .4rem; margin: .75rem 0; padding-inline-start: 1.25rem; }
+.package-section { display: grid; gap: .8rem; scroll-margin-block-start: 5rem; }
+.package-section > :is(h2, p) { margin: 0; }
+@media (max-width: 48rem) {
+    .role-workspace__group { flex-basis: 100%; margin-block-start: .4rem; }
+    .form-part { grid-template-columns: minmax(0, 1fr); padding: .85rem; }
+}
+.missing-list a { color: #6b4d17; text-decoration: underline; }
+@media (min-width: 48.01rem) { .role-workspace__links { padding-block-end: 6rem; } }

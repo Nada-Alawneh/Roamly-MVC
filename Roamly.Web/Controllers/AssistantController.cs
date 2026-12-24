@@ -17,40 +17,100 @@ namespace Roamly.Web.Controllers;
 public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
     RoleAiContext context, AssistantAnswers answers, IAntiforgery csrf, RoleAnswers direct) : Controller
 {
-    public sealed record Page(string Role, IReadOnlyList<RoleAiContext.Record> Records, Guid? Selected, string? Question,
-        string? Answer, Guid Account);
+    public sealed record Page(string Role, string Name, IReadOnlyList<RoleAiContext.Record> Records, Guid? Selected,
+        IReadOnlyList<ChatRow> Chats, Guid? Chat, IReadOnlyList<AssistantMessage> Messages);
+    public sealed record ChatRow(Guid Id, string Title, DateTime UpdatedUtc);
+    private const int KeptChats = 60;
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(Guid? recordId, CancellationToken ct)
+    public async Task<IActionResult> Index(Guid? recordId, Guid? chat, CancellationToken ct)
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
         var records = await context.Records(actor.RoleCode, actor.AccountId, ct);
         if (recordId != null && records.All(row => row.Id != recordId)) return NotFound();
-        return View(new Page(actor.RoleCode, records, recordId, null, null, actor.AccountId));
+        if (chat != null && !await db.AssistantChats.AnyAsync(row => row.Id == chat && row.AccountId == actor.AccountId, ct)) return NotFound();
+        var chats = await db.AssistantChats.AsNoTracking().Where(row => row.AccountId == actor.AccountId)
+            .OrderByDescending(row => row.UpdatedUtc).Take(KeptChats).Select(row => new ChatRow(row.Id, row.Title, row.UpdatedUtc)).ToListAsync(ct);
+        var messages = chat == null ? [] : await db.AssistantMessages.AsNoTracking().Where(row => row.ChatId == chat)
+            .OrderBy(row => row.Id).ToListAsync(ct);
+        return View(new Page(actor.RoleCode, actor.DisplayName, records, recordId, chats, chat, messages));
     }
 
     [HttpPost("")]
     [EnableRateLimiting("roamly-ai")]
-    public async Task<IActionResult> Ask(Guid? recordId, string? question, string? language, CancellationToken ct, string? previousQuestion = null)
+    public async Task<IActionResult> Ask(Guid? recordId, string? question, string? language, Guid? chatId, CancellationToken ct)
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
         var records = await context.Records(actor.RoleCode, actor.AccountId, ct);
         if (recordId != null && records.All(row => row.Id != recordId)) return NotFound();
         var wantsJson = Request.GetTypedHeaders().Accept?.Any(value => value.MediaType == "application/json") == true;
-        IActionResult Page(string? asked, string? answered) =>
-            View("Index", new Page(actor.RoleCode, records, recordId, asked, answered, actor.AccountId));
         if (question?.Trim() is not { Length: > 0 and <= 700 } text)
         {
             const string error = "Enter a question of up to 700 characters.";
             if (wantsJson) return BadRequest(new { error });
             TempData["HostingError"] = error;
-            return Page(null, null);
+            return RedirectToAction(nameof(Index), new { chat = chatId });
         }
-        var arabic = language == "ar";
-        var earlier = previousQuestion?.Trim() is { Length: > 0 and <= 700 } valid ? valid : null;
+        AssistantChat? chat = null;
+        if (chatId != null)
+        {
+            chat = await db.AssistantChats.SingleOrDefaultAsync(row => row.Id == chatId && row.AccountId == actor.AccountId, ct);
+            if (chat is null) return NotFound();
+        }
+        var history = chat is null ? [] : (await db.AssistantMessages.AsNoTracking().Where(row => row.ChatId == chat.Id)
+            .OrderByDescending(row => row.Id).Take(6).ToListAsync(ct)).OrderBy(row => row.Id).ToList();
+        var (reply, hotelArea) = await Reply(actor, text, recordId, language == "ar", history, ct);
+        if (reply is null)
+        {
+            const string unavailable = "The AI assistant is unavailable. You can continue manually.";
+            if (wantsJson) return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = unavailable });
+            TempData["HostingError"] = unavailable;
+            return RedirectToAction(nameof(Index), new { chat = chatId });
+        }
+        if (chat is null)
+        {
+            // The oldest conversations make room, so an account never grows without limit.
+            var old = await db.AssistantChats.Where(row => row.AccountId == actor.AccountId)
+                .OrderByDescending(row => row.UpdatedUtc).Skip(KeptChats - 1).ToListAsync(ct);
+            db.AssistantChats.RemoveRange(old);
+            var title = text.ReplaceLineEndings(" ");
+            chat = new AssistantChat { Id = Guid.NewGuid(), AccountId = actor.AccountId, Title = title.Length > 60 ? title[..60] + "…" : title };
+            db.AssistantChats.Add(chat);
+        }
+        chat.UpdatedUtc = DateTime.UtcNow;
+        db.AssistantMessages.Add(new AssistantMessage { ChatId = chat.Id, FromUser = true, Text = text });
+        db.AssistantMessages.Add(new AssistantMessage { ChatId = chat.Id, Text = reply, HotelArea = hotelArea });
+        await db.SaveChangesAsync(ct);
+        return wantsJson ? Json(new { answer = reply, hotelArea, chatId = chat.Id, title = chat.Title })
+            : RedirectToAction(nameof(Index), new { chat = chat.Id });
+    }
 
+    [HttpPost("chats/{id:guid}/rename")]
+    public async Task<IActionResult> Rename(Guid id, string? title, CancellationToken ct)
+    {
+        var actor = await Actor(ct);
+        if (actor is null) return Forbid();
+        if (title?.Trim() is not { Length: > 0 and <= 80 } name) return BadRequest();
+        return await db.AssistantChats.Where(row => row.Id == id && row.AccountId == actor.AccountId)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Title, name), ct) == 1 ? NoContent() : NotFound();
+    }
+
+    [HttpPost("chats/{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        var actor = await Actor(ct);
+        if (actor is null) return Forbid();
+        return await db.AssistantChats.Where(row => row.Id == id && row.AccountId == actor.AccountId)
+            .ExecuteDeleteAsync(ct) == 1 ? NoContent() : NotFound();
+    }
+
+    private async Task<(string? Text, string? HotelArea)> Reply(Account actor, string text, Guid? recordId, bool arabic,
+        IReadOnlyList<AssistantMessage> history, CancellationToken ct)
+    {
+        var language = arabic ? "ar" : "en";
+        var earlier = history.LastOrDefault(row => row.FromUser)?.Text;
         if (actor.RoleCode == "Agency" && RoleAnswers.IsHotelQuestion(text))
         {
             var area = JordanGuideController.Stops.FirstOrDefault(stop => text.Contains(stop.Name, StringComparison.OrdinalIgnoreCase) ||
@@ -61,48 +121,45 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
                 .Select(row => new { row.EnglishName, row.ArabicName }).ToListAsync(ct);
             area ??= places.OrderByDescending(row => row.EnglishName.Length).FirstOrDefault(row =>
                 text.Contains(row.EnglishName, StringComparison.OrdinalIgnoreCase) || text.Contains(row.ArabicName, StringComparison.Ordinal))?.EnglishName;
-            var reply = area is null
+            return (area is null
                 ? (arabic ? "اكتب اسم المكان، مثل: فنادق قريبة من البتراء." : "Name the place, for example: hotels near Petra.")
                 : (arabic ? "هاي الفنادق القريبة على الخريطة. الأسعار بتفتح من Google للعرض بس، وتأكيد الغرف مع الفندق." :
-                    "These are the nearby hotels on the map. Google shows their prices for reference; confirm rooms with the hotel.");
-            return wantsJson ? Json(new { answer = reply, hotelArea = area }) : Page(text, reply);
+                    "These are the nearby hotels on the map. Google shows their prices for reference; confirm rooms with the hotel."), area);
         }
 
-        string? fixedReply = actor.RoleCode != "Admin" && RoleAnswers.AsksForOthers(text)
-            ? (arabic ? "بقدر أعرض بس سجلات حسابك. بيانات الحسابات الثانية مش متاحة إلك."
-                : "I can only show your own account's records. Other accounts' data is not available to you.")
-            : actor.RoleCode == "Traveler" ? RoleAnswers.Place(text, arabic) : null;
-        if (fixedReply is not null) return wantsJson ? Json(new { answer = fixedReply }) : Page(text, fixedReply);
-        if (await direct.Find(actor.RoleCode, actor.AccountId, text, recordId != null, arabic, ct) is { } exact)
-            return wantsJson ? Json(new { answer = exact, source = "records" }) : Page(text, exact);
-
-        var facts = await context.For(actor.RoleCode, actor.AccountId, recordId, text, ct, earlier, language);
-        if (facts is null)
+        if (actor.RoleCode != "Admin" && RoleAnswers.AsksForOthers(text))
+            return (arabic ? "بقدر أعرض بس سجلات حسابك. بيانات الحسابات الثانية مش متاحة إلك."
+                : "I can only show your own account's records. Other accounts' data is not available to you.", null);
+        // A request to write something goes to the model; a plain question about records gets the exact records.
+        var writing = new[] { "write", "draft", "improve", "suggest", "plan", "describe", "اكتب", "صيغ", "حسّن", "حسن", "اقترح", "رتّب", "رتب", "خطط", "خطّط", "اوصف", "أوصف" }
+            .Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
+        if (!writing)
         {
-            var overview = await direct.Find(actor.RoleCode, actor.AccountId, "summary", false, arabic, ct);
-            facts = new RoleAiContext.Context("Answer from this account overview. If the question needs one particular record, ask the user to choose it.",
-                new { AccountOverview = overview, Guide = RoamlyHelp.Workspace(actor.RoleCode, arabic) });
+            if (actor.RoleCode == "Traveler" && RoleAnswers.Place(text, arabic) is { } place) return (place, null);
+            if (await direct.Find(actor.RoleCode, actor.AccountId, text, recordId != null, arabic, ct) is { } exact) return (exact, null);
         }
+
+        var record = recordId != null || actor.RoleCode == "Traveler"
+            ? await context.For(actor.RoleCode, actor.AccountId, recordId, text, ct, earlier, language) : null;
+        var facts = new RoleAiContext.Context(record?.Task ?? "Help with the question using the workspace records below.",
+            new
+            {
+                Record = record?.Facts,
+                Workspace = await context.Snapshot(actor.RoleCode, actor.AccountId, arabic, ct),
+                Menu = RoamlyHelp.Workspace(actor.RoleCode, arabic),
+                Conversation = history.Select(row => new { Who = row.FromUser ? "user" : "assistant", Text = row.Text.Length > 500 ? row.Text[..500] : row.Text })
+            }, record?.RecordSummary);
 
         AssistantAnswers.Answer? answer = null;
         using (var answerTime = CancellationTokenSource.CreateLinkedTokenSource(ct))
         {
-            answerTime.CancelAfter(TimeSpan.FromSeconds(55));
-            try { answer = await answers.Draft(facts, text, language, answerTime.Token); }
+            answerTime.CancelAfter(TimeSpan.FromSeconds(100));
+            try { answer = await answers.Draft(facts, text, language, answerTime.Token, actor.RoleCode); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested && answerTime.IsCancellationRequested) { }
         }
         if (answer is null && facts.RecordSummary is { } summary)
-            answer = new AssistantAnswers.Answer(arabic
-                ? $"ملخّص السجل عند تعذّر ردّ المساعد: {summary}"
-                : $"Record summary while the assistant is unavailable: {summary}");
-        var result = answer?.Text?.Trim() is { Length: > 0 and <= 3200 } value ? value : null;
-        if (result is null)
-        {
-            const string unavailable = "The AI assistant is unavailable. You can continue manually.";
-            if (wantsJson) return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = unavailable });
-            TempData["HostingError"] = unavailable;
-        }
-        return wantsJson ? Json(new { answer = result }) : Page(text, result);
+            return (arabic ? $"ملخّص السجل عند تعذّر ردّ المساعد: {summary}" : $"Record summary while the assistant is unavailable: {summary}", null);
+        return (answer?.Text?.Trim() is { Length: > 0 and <= 4000 } value ? value : null, null);
     }
 
     [HttpGet("concierge-token")]

@@ -1,77 +1,89 @@
 @model Roamly.Web.Controllers.AssistantController.Page
 @{
     Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
-    ViewData["Title"] = "Roamly AI assistant";
+    ViewData["Title"] = Model.Role == "Host" ? "Roamly helper" : "Roamly AI assistant";
     var scope = Model.Role switch {
-        "Supplier" => "Answers from your services, bookings, hosting and activity requests, transfers and subscription.",
-        "Agency" => "Answers from your packages, bookings, activity requests, transfers and subscription. It can also show hotels near a destination.",
-        "Host" => "Answers from your hosting requests, agreed fees, transfers and messages.",
-        "Admin" => "Answers from applications, accounts, booking cases, refunds and platform records.",
-        _ => "Answers from your saved trips, bookings and invoices, the published offers and Jordan places."
+        "Supplier" => "I know your services, bookings and requests. I can also write offer texts and replies.",
+        "Agency" => "I know your packages, reservations and activity requests. I can plan days and write package texts.",
+        "Host" => "Press a question and I will answer you.",
+        "Admin" => "I know the accounts, applications, bookings and refunds. I can summarise and draft messages.",
+        _ => "I know the published offers, Jordan's places and your trips."
     };
-    // English, Arabic, whether it needs one chosen record.
-    (string, string, bool)[] suggestions = Model.Role switch
+    // Icon, English, Arabic, whether it needs one chosen record.
+    (string, string, string, bool)[] suggestions = Model.Role switch
     {
-        "Supplier" => [("Summary of my account", "ملخص حسابي", false), ("Show my services", "اعرض خدماتي", false), ("My bookings", "حجوزاتي", false),
-            ("My transfers and invoices", "تحويلاتي وفواتيري", false), ("Describe this experience", "اوصف هاي التجربة", true)],
-        "Agency" => [("Summary of my account", "ملخص حسابي", false), ("Show my packages", "اعرض باقاتي", false), ("My bookings", "حجوزاتي", false),
-            ("Hotels near Petra", "فنادق قريبة من البتراء", false), ("Summarize the recorded itinerary", "لخّص برنامج الباقة المسجّل", true)],
-        "Host" => [("Summary of my account", "ملخص حسابي", false), ("My hosting requests", "طلبات الاستضافة عندي", false),
-            ("My fees and transfers", "مستحقاتي وتحويلاتي", false), ("Draft a short reply about this request", "اكتبلي مسودة رد قصيرة عن هالطلب", true)],
-        "Admin" => [("Summary of the platform", "ملخص حسابي", false), ("Applications awaiting review", "طلبات التسجيل المعلقة", false),
-            ("Show all refund requests", "اعرض كل طلبات الاسترداد", false), ("Show all payments and commission", "اعرض كل الدفعات والعمولة", false),
-            ("What is the application role and status?", "شو نوع الحساب وحالة الطلب؟", true)],
-        _ => [("How many saved trips do I have?", "كم رحلة محفوظة عندي؟", false), ("My bookings", "حجوزاتي", false),
-            ("My invoices", "فواتيري", false), ("Which packages are currently published?", "شو الباقات المنشورة حاليًا؟", false),
-            ("What can I see in Petra?", "شو في أشوف بالبتراء؟", false)]
+        "Supplier" => [("◈", "Summary of my account", "ملخص حسابي", false), ("✎", "Write an attractive description for my Petra experience", "اكتب وصف جذاب لتجربة البترا عندي", false),
+            ("◎", "Suggest what to improve to get more bookings", "اقترح شو أحسّن عشان تزيد حجوزاتي", false), ("✉", "Write a polite reply to a traveler asking about children", "اكتب رد لطيف لمسافر بيسأل عن الأطفال", false)],
+        "Agency" => [("◈", "Summary of my account", "ملخص حسابي", false), ("✎", "Suggest a three-day program in the north from my packages", "اقترح برنامج ثلاث أيام بالشمال من باقاتي", false),
+            ("⌂", "Hotels near Petra", "فنادق قريبة من البتراء", false), ("✉", "Write a welcome message for confirmed travelers", "اكتب رسالة ترحيب للمسافرين المؤكدين", false)],
+        "Host" => [("★", "What is new for me?", "شو في عندي جديد؟", false), ("☺", "Who are my next guests?", "مين ضيوفي الجايين؟", false),
+            ("◈", "How much did I earn?", "قديش كسبت؟", false), ("?", "How do I answer a request?", "كيف بجاوب على الطلب؟", false),
+            ("✎", "Write a short polite reply to the supplier about this request", "اكتبيلي رد قصير ولطيف للمزوّد عن هالطلب", true)],
+        "Admin" => [("◈", "Summary of the platform", "ملخص حسابي", false), ("◷", "Applications awaiting review", "طلبات التسجيل المعلقة", false),
+            ("↺", "Show all refund requests", "اعرض كل طلبات الاسترداد", false), ("✎", "Write a polite message asking an applicant for more information", "اكتب رسالة لطيفة تطلب توضيح من صاحب طلب", false)],
+        _ => [("✈", "Plan a calm weekend near Amman for me", "خطّطلي ويكند هادي قريب من عمّان", false), ("◎", "What can I see in Petra?", "شو في أشوف بالبتراء؟", false),
+            ("◈", "Which packages are currently published?", "شو الباقات المنشورة حاليًا؟", false), ("▤", "My bookings", "حجوزاتي", false)]
     };
-    var manual = Model.Role switch
-    {
-        "Supplier" => ("/supplierDashboard/service-assistant", "Draft a new service"),
-        "Agency" => ("/agencyDashboard/package-studio", "Open my packages"),
-        "Host" => ("/hosting", "Open hosting requests"),
-        "Admin" => ("/adminDashboard/account-reviews", "Open accounts and approvals"),
-        _ => ("/jordan/plan", "Plan a trip")
-    };
+    var today = DateTime.UtcNow.Date;
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/roamly-assistant.css" asp-append-version="true"> }
-<div class="chat" data-chat="@Model.Account">
+<div class="chat @(Model.Role == "Host" ? "chat--simple" : null)" data-chat>
     <aside class="chat__side">
-        <button type="button" class="btn btn--primary" data-chat-new>New chat</button>
-        <h2>Try asking</h2>
-        <div class="chat__suggestions">
-            @foreach (var (english, arabic, needsRecord) in suggestions)
+        <button type="button" class="chat__new" data-chat-new><span aria-hidden="true">＋</span> <span>New chat</span></button>
+        <button type="button" class="chat__toggle" data-chat-toggle aria-expanded="false">Recent chats</button>
+        <div class="chat__recent" data-chat-recent>
+            <p class="chat__empty" data-chat-none hidden="@(Model.Chats.Count > 0)">Your conversations are saved here.</p>
+            @foreach (var (title, group) in new[] { ("Today", Model.Chats.Where(row => row.UpdatedUtc >= today)), ("Earlier", Model.Chats.Where(row => row.UpdatedUtc < today)) })
             {
-                if (needsRecord && Model.Records.Count == 0) { continue; }
-                <button type="button" data-assistant-prompt data-needs-record="@(needsRecord ? "true" : null)" data-text-en="@english" data-text-ar="@arabic">@english</button>
+                <section data-chat-group="@title" hidden="@(!group.Any())">
+                    <h2>@title</h2>
+                    <ul>
+                        @foreach (var row in group)
+                        {
+                            <li data-chat-row="@row.Id" class="@(row.Id == Model.Chat ? "is-current" : null)">
+                                <a href="/assistant?chat=@row.Id" dir="auto" data-user-content>@row.Title</a>
+                                <button type="button" data-chat-rename aria-label="Rename chat" title="Rename chat">✎</button>
+                                <button type="button" data-chat-delete aria-label="Delete chat" title="Delete chat">✕</button>
+                            </li>
+                        }
+                    </ul>
+                </section>
             }
         </div>
-        <a class="chat__link" href="@manual.Item1">@manual.Item2</a>
-        <a class="chat__link" href="/billing">Billing and receipts</a>
     </aside>
     <section class="chat__main">
         <header class="chat__header">
-            <h1>Roamly AI assistant</h1>
+            <h1>@ViewData["Title"]</h1>
             <p>@scope</p>
         </header>
-        <ol class="chat__log" data-chat-log aria-live="polite">
-            <li class="chat__message chat__message--assistant" data-chat-welcome>
-                <p data-text-en="Hello. Ask me about your account or pick a question from the list."
-                   data-text-ar="أهلًا. اسألني عن حسابك أو اختار سؤال من القائمة.">Hello. Ask me about your account or pick a question from the list.</p>
-            </li>
-            @if (Model.Answer is not null)
-            {
-                <li class="chat__message chat__message--user"><p data-user-content dir="auto">@Model.Question</p></li>
-                <li class="chat__message chat__message--assistant"><p data-user-content dir="auto">@Model.Answer</p></li>
-            }
-        </ol>
+        <div class="chat__scroll" data-chat-scroll>
+            <div class="chat__welcome" data-chat-welcome hidden="@(Model.Messages.Count > 0)">
+                <img src="/shared/assets/img/logo.png" alt="" width="130" height="52">
+                <h2><span>@(Model.Role == "Host" ? "Welcome" : "How can I help you today?")</span> <span data-user-content>@Model.Name</span></h2>
+                <div class="chat__suggestions">
+                    @foreach (var (icon, english, arabic, needsRecord) in suggestions)
+                    {
+                        if (needsRecord && Model.Records.Count == 0) { continue; }
+                        <button type="button" data-assistant-prompt data-needs-record="@(needsRecord ? "true" : null)" data-en="@english" data-ar="@arabic">
+                            <i aria-hidden="true">@icon</i><span data-text-en="@english" data-text-ar="@arabic">@english</span>
+                        </button>
+                    }
+                </div>
+            </div>
+            <ol class="chat__log" data-chat-log aria-live="polite">
+                @foreach (var message in Model.Messages)
+                {
+                    <li class="chat__message chat__message--@(message.FromUser ? "user" : "assistant")" data-area="@message.HotelArea"><div dir="auto" data-user-content>@message.Text</div></li>
+                }
+            </ol>
+        </div>
         <form method="post" action="/assistant" class="chat__composer" data-assistant-form>
             @Html.AntiForgeryToken()
             <input type="hidden" name="language" value="en" data-ai-language>
-            <input type="hidden" name="previousQuestion" value="">
+            <input type="hidden" name="chatId" value="@Model.Chat">
             @if (Model.Records.Count > 0 && Model.Role != "Traveler")
             {
-                <label class="chat__record"><span>About</span>
+                <label class="chat__record" hidden="@(Model.Role == "Host")" data-pick-first="@(Model.Role == "Host" ? "" : null)"><span>About</span>
                     <select name="recordId" class="input">
                         <option value="">My whole account</option>
                         @foreach (var row in Model.Records)
@@ -83,10 +95,10 @@
                 </label>
             }
             <div class="chat__row">
-                <textarea class="input" name="question" rows="1" maxlength="700" dir="auto" required aria-label="Your question" placeholder="Write your question"></textarea>
-                <button class="btn btn--primary" type="submit" data-ai-submit>Send</button>
+                <textarea name="question" rows="1" maxlength="700" dir="auto" required aria-label="Your question" placeholder="Write your question"></textarea>
+                <button class="chat__send" type="submit" data-ai-submit aria-label="Send">➤</button>
             </div>
-            <p class="chat__hint">Enter sends. Shift and Enter adds a new line. Check important details in your records.</p>
+            <p class="chat__hint" hidden="@(Model.Role == "Host")">Enter sends. Shift and Enter adds a new line. Check important details in your records.</p>
         </form>
     </section>
 </div>

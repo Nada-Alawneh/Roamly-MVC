@@ -10,7 +10,9 @@
     var current = accepted is null ? Model.Original : BookingAlternativesController.Read(accepted.TermsJson)?.After ?? Model.Original;
     string Arabic(string? text) => text == Model.Original && Model.OriginalArabic is not null ? Model.OriginalArabic : text ?? "";
 }
-<p class="workspace-back"><a href="/booking-alternatives">@(admin ? "Booking cases" : "Booking alternatives")</a></p>
+@{ var (back, backLabel) = admin ? ("/booking-alternatives", "Booking cases") : User.IsInRole("Traveler") ? ($"/jordan/my-trips#booking-{booking.BookingId}", "Back to My Trips")
+    : (Roamly.Web.Services.Agreements.BookingSignatures.PartnerPage(booking) + $"#booking-{booking.BookingId}", "Back to bookings"); }
+<p class="workspace-back"><a href="@back">@backLabel</a></p>
 <section class="account-workspace__card">
     <h1 offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h1>
     <dl class="account-workspace__request-details">

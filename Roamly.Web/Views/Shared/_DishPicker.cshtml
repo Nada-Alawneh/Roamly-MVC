@@ -1,0 +1,18 @@
+@using Roamly.Web.Services.Hosting
+@model (IReadOnlyList<string> Chosen, string Prefix)
+@* Pictures first: a host taps the dishes she cooks, and writes only what is not in the list. *@
+<fieldset class="dish-picker">
+    <legend>Which dishes do you cook?</legend>
+    <div class="dish-picker__grid">
+        @foreach (var dish in HostDetails.Known)
+        {
+            <label>
+                <input type="checkbox" name="@(Model.Prefix)dishes" value="@dish.English" checked="@Model.Chosen.Contains(dish.English)">
+                <span class="dish-plate" aria-hidden="true" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)"></span>
+                <span data-text-en="@dish.English" data-text-ar="@dish.Arabic">@dish.English</span>
+            </label>
+        }
+    </div>
+    <label class="auth-field"><span>Another dish?</span>
+        <input class="input" name="@(Model.Prefix)otherDishes" maxlength="500" dir="auto" placeholder="Write its name here" value="@string.Join("، ", Model.Chosen.Where(name => HostDetails.Find(name) is null))"></label>
+</fieldset>

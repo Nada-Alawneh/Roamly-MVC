@@ -11,3 +11,4 @@ appsettings.*.Local.json
 .env
 .env.*
 Roamly.Web/App_Data/community/
+Roamly.Web/App_Data/photos/

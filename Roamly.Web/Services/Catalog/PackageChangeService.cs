@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Agreements;
 using Roamly.Web.Services.Hosting;
 
 namespace Roamly.Web.Services.Catalog;
@@ -133,17 +134,18 @@ public sealed class PackageChangeService(RoamlyDbContext db)
             await current.SumAsync(row => (int)row.PartySize, ct) + offer.PartySize > capacity)
             return null;
 
-        var until = now.AddMinutes(30);
-        if (offer.ExpiresUtc!.Value < until) until = offer.ExpiresUtc.Value;
         var booking = new Booking
         {
             BookingId = Guid.NewGuid(), PackageId = offer.PackageId, PartnerId = package.AgencyId, TravelerId = travelerId,
             CustomOfferId = offerId, ServiceDate = terms.Start, PartySize = offer.PartySize, OfferTitle = package.Title,
             CurrencyCode = offer.CurrencyCode, GrossMinor = offer.TotalMinor, TermsSnapshotJson = offer.ProposedTermsJson,
             Status = requiresPayment ? "PendingPayment" : "Confirmed", PaymentMode = requiresPayment ? "Full" : "None",
-            PaymentExpiresUtc = requiresPayment ? until : null, ConfirmedUtc = requiresPayment ? null : now
+            PaymentExpiresUtc = requiresPayment ? now.Add(BookingSignatures.TimeToSignAndPay) : null, ConfirmedUtc = requiresPayment ? null : now
         };
         db.Bookings.Add(booking);
+        if (requiresPayment)
+            BookingSignatures.Notify(db, booking.PartnerId, booking.BookingId, "requested",
+                "A booking is waiting for your signature.", $"/agreements/booking/{booking.BookingId}");
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return booking.BookingId;

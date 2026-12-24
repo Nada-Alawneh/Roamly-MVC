@@ -13,14 +13,15 @@
 }
 </div>
 </header>
-<nav class="traveler-account-nav" aria-label="Billing record type">
+<nav class="page-tabs" aria-label="Billing record type">
     @foreach (var (key, label) in new[] { ("all", "All records"), ("payment", "Booking payments"),
         ("subscription", "Subscriptions and registration"), ("refund", "Refund receipts"),
         ("transfer", "Transfers received"), ("commission", "Platform commission") })
     {
         if (key == "commission" && !Model.Admin) { continue; }
+        if (key == "subscription" && User.IsInRole("Traveler") && Model.Filter != key) { continue; }
         if (key == "transfer" && User.IsInRole("Traveler") && Model.Filter != key) { continue; }
-        <a class="btn btn--soft" href="/billing?type=@key" aria-current="@(Model.Filter == key ? "page" : null)">@label</a>
+        <a href="/billing?type=@key" aria-current="@(Model.Filter == key ? "page" : null)">@label</a>
     }
 </nav>
 @if (Model.Entries.Count == 0)
@@ -30,13 +31,13 @@
         @if (User.IsInRole("Traveler")) { <a class="btn btn--soft" href="/jordan/my-trips">View reservations in My Trips</a> }
     </section>
 }
-<div class="workspace-card-list">
+<div class="workspace-card-list" data-list-pager="8">
 @foreach (var row in Model.Entries)
 {
     var recordType = row.Type switch { "payment" => "Booking payment", "subscription" => "Subscription or registration",
         "commission" => "Platform commission", "refund" => "Refund receipt", _ => "Transfer received" };
     var localDate = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
-    <details class="account-workspace__card workspace-record">
+    <details class="account-workspace__card record-toggle">
         <summary>
             <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong>
             <span>@recordType</span>

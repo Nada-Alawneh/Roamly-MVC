@@ -1,28 +1,42 @@
 @model Roamly.Web.Areas.Admin.Controllers.CasesController.Overview
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Case overview"; }
+@section Styles { <link rel="stylesheet" href="/shared/css/admin.css" asp-append-version="true"> }
 <header class="workspace-page-heading">
-<h1>Case overview</h1>
+    <div><h1>Case overview</h1><p>Every record on the platform, by category.</p></div>
 </header>
-<form action="/adminDashboard/cases" method="get" class="account-workspace__card account-workspace__review workspace-filter">
-    <label>Category <select class="input" name="kind">
-        @foreach (var kind in new[] { "Applications", "Services", "Packages", "Hosting", "Activities", "Bookings", "Payouts" })
-        { <option value="@kind" selected="@(Model.Kind == kind)">@kind</option> }
-    </select></label>
+<nav class="page-tabs" aria-label="Category">
+    @foreach (var (kind, label) in new[] { ("Bookings", "Bookings"), ("Services", "Services"), ("Packages", "Packages"), ("Hosting", "Hosting"), ("Activities", "Activities"), ("Payouts", "Payouts"), ("Applications", "Applications") })
+    {
+        <a href="/adminDashboard/cases?kind=@kind" aria-current="@(Model.Kind == kind ? "page" : null)">@label</a>
+    }
+</nav>
+<form action="/adminDashboard/cases" method="get" class="account-workspace__card filter-row">
+    <input type="hidden" name="kind" value="@Model.Kind">
     <label>Status <select class="input" name="status">
         <option value="">All statuses</option>
         @foreach (var status in new[] { "Pending", "Approved", "Rejected", "Draft", "Published", "Unpublished", "Accepted", "Declined", "Quoted", "Confirmed", "Cancelled", "PendingPayment", "Expired", "Paid", "Failed" })
         { <option value="@status" selected="@(Model.Status == status)">@(status == "PendingPayment" ? "Payment pending" : status)</option> }
     </select></label>
-    <div><button type="submit" class="btn btn--primary">Apply filters</button></div>
+    <button type="submit" class="btn btn--primary">Apply filters</button>
 </form>
 @if (Model.Rows.Count == 0) { <p class="account-workspace__card">No matching cases.</p> }
-@foreach (var row in Model.Rows)
+else
 {
-    <article class="account-workspace__card">
-        <h2 offer-title="@row.Title" offer-title-arabic="@row.TitleArabic"></h2>
-        <p>@(row.Status == "PendingPayment" ? "Payment pending" : row.Status)</p>
-        <p data-user-content style="overflow-wrap:anywhere">@row.Id</p>
-        @if (row.Reference is not null) { <p data-user-content style="overflow-wrap:anywhere">@row.Reference</p> }
-        @if (row.Link is not null) { <a href="@row.Link">Related records</a> }
-    </article>
+    <div class="account-workspace__card admin-table" data-table-pager>
+        <table>
+            <thead><tr><th scope="col">Record</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Number</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td data-label="Record"><strong offer-title="@row.Title" offer-title-arabic="@row.TitleArabic"></strong></td>
+                        <td data-label="Status"><span class="chip chip--@row.Status.ToLowerInvariant()">@(row.Status == "PendingPayment" ? "Payment pending" : row.Status)</span></td>
+                        <td data-label="Details"><span data-user-content>@(row.Reference ?? "—")</span></td>
+                        <td data-label="Number"><bdi dir="ltr" title="@row.Id">@row.Id.ToString("N")[..8].ToUpperInvariant()</bdi></td>
+                        <td>@if (row.Link is not null) { <a class="btn btn--soft" href="@row.Link">Open</a> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }

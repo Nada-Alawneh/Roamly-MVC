@@ -10,10 +10,10 @@
         _ => ("Something went wrong", "Nothing was changed. Try again in a moment.")
     };
     ViewData["Title"] = title;
-    var workspace = User.IsInRole("Admin") ? "/adminDashboard/account-reviews"
+    var workspace = User.IsInRole("Admin") ? "/adminDashboard/overview"
         : User.IsInRole("Agency") ? "/agencyDashboard/package-studio"
         : User.IsInRole("Supplier") ? "/supplierDashboard/catalog/overview"
-        : User.IsInRole("Host") ? "/hosting"
+        : User.IsInRole("Host") ? "/hosting/overview"
         : User.IsInRole("Traveler") ? "/jordan/my-trips" : null;
 }
 <section class="account-workspace__card">

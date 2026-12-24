@@ -25,14 +25,13 @@ public sealed class JordanLocationsController(JordanLocationService locations) :
         };
 
     [HttpGet("/api/catalog/jordan-locations")]
-    public Task<List<JordanPlaceDto>> List(CancellationToken cancellationToken) =>
-        locations.ListAsync(cancellationToken);
+    public Task<List<JordanPlaceDto>> List() => locations.ListAsync();
 
     // Preserve the existing bilingual picker format and script URL.
     [HttpGet("/shared/js/jordan-locations.js")]
-    public async Task<IActionResult> PickerScript(CancellationToken cancellationToken)
+    public async Task<IActionResult> PickerScript()
     {
-        var places = await locations.ListAsync(cancellationToken);
+        var places = await locations.ListAsync();
         var groups = places
             .Where(place => place.Governorate is not null)
             .GroupBy(place => place.Governorate!)

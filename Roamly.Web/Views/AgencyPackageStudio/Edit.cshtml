@@ -6,44 +6,98 @@
     var path = $"/agencyDashboard/package-studio/{package.PackageId}";
     var nights = package.StartDate is DateOnly start && package.EndDate is DateOnly end ? end.DayNumber - start.DayNumber : -1;
     var draft = package.Status == "Draft";
+    // The same conditions the publish action checks, shown before the owner presses the button.
+    var openDays = Enumerable.Range(1, nights + 1).Count(number => package.PackageDays.All(day => day.DayNumber != number));
+    var openHotels = package.PackageDays.Count(day => day.DayNumber <= nights &&
+        (string.IsNullOrWhiteSpace(day.HotelName) || string.IsNullOrWhiteSpace(day.HotelReference) || day.Rooms is not > 0));
+    var openActivities = package.CoordinationRequests.Count(row => row.Status is not ("Confirmed" or "Cancelled"));
+    var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Roamly.Web.Services.Hosting.HostingService.JordanTime));
+    var late = package.StartDate < today;
+    var ready = openDays == 0 && openHotels == 0 && openActivities == 0 && !late;
+    var firstOpenDay = Enumerable.Range(1, nights + 1).FirstOrDefault(number => package.PackageDays.All(day => day.DayNumber != number) || package.PackageDays.Any(day => day.DayNumber == number && number <= nights &&
+        (string.IsNullOrWhiteSpace(day.HotelName) || string.IsNullOrWhiteSpace(day.HotelReference) || day.Rooms is not > 0)));
+    var step = !draft ? 0 : openDays + openHotels > 0 ? 1 : openActivities > 0 ? 2 : 4;
+    var parts = new (string Id, string Label, bool Done)[]
+    {
+        ("details", "Package details", true),
+        ("itinerary", "Day-by-day itinerary", !draft || openDays + openHotels == 0),
+        ("activities", "Supplier activities", !draft || (openActivities == 0 && package.CoordinationRequests.Any(row => row.Status == "Confirmed"))),
+        ("media", "Photos and hotel cost", !draft || package.OfferMedia.Count > 0),
+        ("publication", "Publish", !draft)
+    }.Where(part => draft || part.Id != "media").ToArray();
 }
-<p><a href="/agencyDashboard/package-studio">Back to Jordan packages</a> · <a href="/assistant?recordId=@package.PackageId">Review itinerary with AI</a></p>
-<section class="account-workspace__card workspace-section-lead">
-    <div class="account-workspace__request-title"><h1 offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></h1><span class="account-workspace__status">@package.Status</span></div>
-    <p>@package.StartDate?.ToString("yyyy-MM-dd") → @package.EndDate?.ToString("yyyy-MM-dd") · @package.Capacity <span>Travelers</span></p>
-    <nav class="account-workspace__actions" aria-label="Package workflow">
-        <a href="#itinerary">Day-by-day itinerary</a><a href="#activities">Supplier activities</a><a href="#publication">Publication</a>
-    </nav>
+<p class="workspace-back"><a href="/agencyDashboard/package-studio/packages">Back to packages</a></p>
+<header class="workspace-page-heading">
+    <div>
+        <h1 offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></h1>
+        <p><span dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd") – @package.EndDate?.ToString("yyyy-MM-dd")</span> · @package.Capacity <span>Travelers</span> · <span>@package.Status</span></p>
+    </div>
+    @if (draft) { <div class="account-workspace__actions"><a href="/assistant?recordId=@package.PackageId">Review itinerary with AI</a></div> }
+</header>
+<nav class="step-links" aria-label="Package steps" data-tabs data-tabs-steps data-tabs-start="@parts[Math.Min(step, parts.Length - 1)].Id">
+    @for (var index = 0; index < parts.Length; index++)
+    {
+        <a href="#@parts[index].Id" class="@(parts[index].Done ? "is-done" : null)"><span class="step-links__mark" dir="ltr" data-user-content>@(parts[index].Done ? "✓" : (index + 1).ToString())</span> <span>@parts[index].Label</span></a>
+    }
+</nav>
+<section id="details" class="page-panel">
+    <h2>Package details</h2>
+    <div class="account-workspace__card">
+        @if (draft)
+        {
+<form method="post" action="@path/details" class="account-workspace__review hosting-form" data-step-form="edit">
+@Html.AntiForgeryToken()
+<fieldset class="form-part hosting-form__wide">
+    <legend><span>Price, pickup and drop-off</span></legend>
+    <label>Price per person (JOD) <input class="input" name="price" type="number" step=".001" min=".001" max="100000" value="@((package.PriceMinor / 1000m).ToString(System.Globalization.CultureInfo.InvariantCulture))" required></label>
+    <label>Traveler origin <select class="input" name="audience"><option value="Local" selected="@(package.Audience == "Local")">From within Jordan</option><option value="Inbound" selected="@(package.Audience == "Inbound")">Arriving from abroad</option><option value="Both" selected="@(package.Audience == "Both")">Local and inbound</option></select></label>
+    <label>Pickup point <input class="input" name="pickup" maxlength="200" placeholder="Meeting point or arrival airport" value="@package.MeetingPoint" required></label>
+    <label>Drop-off point <input class="input" name="dropoff" maxlength="200" value="@package.EndPoint" required></label>
+</fieldset>
+<fieldset class="form-part hosting-form__wide">
+    <legend><span>Name and description in English</span></legend>
+    <label class="hosting-form__wide">Package name in English <input class="input" name="title" lang="en" dir="ltr" maxlength="160" value="@package.Title" required></label>
+    <label class="hosting-form__wide">Public description in English <textarea class="input" name="description" lang="en" dir="ltr" rows="3" maxlength="2000" required>@package.Description</textarea></label>
+</fieldset>
+<fieldset class="form-part hosting-form__wide">
+    <legend><span>The same details in Arabic</span></legend>
+    <label class="hosting-form__wide">Package name in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" maxlength="160" value="@package.TitleArabic" required></label>
+    <label class="hosting-form__wide">Public description in Arabic <textarea class="input" name="descriptionArabic" lang="ar" dir="rtl" rows="3" maxlength="2000" required>@package.DescriptionArabic</textarea></label>
+    <label>Pickup point in Arabic <input class="input" name="pickupArabic" lang="ar" dir="rtl" maxlength="200" value="@package.PickupArabic" required></label>
+    <label>Drop-off point in Arabic <input class="input" name="dropoffArabic" lang="ar" dir="rtl" maxlength="200" value="@package.DropoffArabic" required></label>
+</fieldset>
+<div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit">Save package details</button></div>
+</form>
+        }
+        else
+        {
+            <p data-text-en="@package.Description" data-text-ar="@(package.DescriptionArabic ?? package.Description)">@package.Description</p>
+            <dl class="account-workspace__request-details">
+                <div><dt>Price per person</dt><dd><bdi>@((package.PriceMinor / 1000m).ToString("F3")) @package.CurrencyCode</bdi></dd></div>
+                <div><dt>Pickup point</dt><dd data-text-en="@package.MeetingPoint" data-text-ar="@(package.PickupArabic ?? package.MeetingPoint)">@package.MeetingPoint</dd></div>
+                <div><dt>Drop-off point</dt><dd data-text-en="@package.EndPoint" data-text-ar="@(package.DropoffArabic ?? package.EndPoint)">@package.EndPoint</dd></div>
+            </dl>
+        }
+    </div>
 </section>
-@if (draft)
-{
-    <details class="account-workspace__card">
-        <summary>Package photos, video and hotel cost</summary>
-        <form method="post" action="@path/presentation" class="account-workspace__review hosting-form">
-            @Html.AntiForgeryToken()
-            <label>Hotel cost for the package (JOD)
-                <input class="input" type="number" min="0" step="0.001" name="hotelCost" value="@(package.HotelCostMinor / 1000m)">
-            </label>
-            <label>Photo URL <input class="input" type="url" maxlength="450" name="image" value="@package.OfferMedia.FirstOrDefault(row => row.SortOrder == 0)?.StorageKey"></label>
-            <label>Video URL <input class="input" type="url" maxlength="450" name="video" value="@package.OfferMedia.FirstOrDefault(row => row.SortOrder == 1)?.StorageKey"></label>
-            <p>Hotel cost is visible only to the agency.</p>
-            <div><button class="btn btn--primary" type="submit">Save media and hotel cost</button></div>
-        </form>
-    </details>
-}
-<section id="itinerary" class="hosting-requests">
+<section id="itinerary" class="page-panel">
     <h2>Day-by-day itinerary</h2>
+    @if (draft) { <p>Fill in one day at a time. Every overnight stay needs a confirmed hotel.</p> }
     @for (var index = 0; index <= nights; index++)
     {
         var number = index + 1;
         var existing = package.PackageDays.SingleOrDefault(row => row.DayNumber == number);
-        <details class="account-workspace__card" open="@(draft && existing is null && package.PackageDays.Count == index)">
-            <summary><span>Day</span> @number · @package.StartDate?.AddDays(index).ToString("yyyy-MM-dd") @if (existing is not null) { <span> · </span><span offer-title="@existing.Title" offer-title-arabic="@existing.TitleArabic"></span> }</summary>
+        var needsHotel = index < nights && existing is not null && (string.IsNullOrWhiteSpace(existing.HotelName) || string.IsNullOrWhiteSpace(existing.HotelReference) || existing.Rooms is not > 0);
+        <details class="account-workspace__card record-toggle" name="package-days" open="@(draft && number == firstOpenDay)">
+            <summary><strong><span>Day</span> @number</strong> <span dir="ltr">@package.StartDate?.AddDays(index).ToString("yyyy-MM-dd")</span> @if (existing is not null) { <span offer-title="@existing.Title" offer-title-arabic="@existing.TitleArabic"></span> }
+                @if (draft) { <span class="account-workspace__status">@(existing is null ? "Not filled in yet" : needsHotel ? "Hotel missing" : "Ready")</span> }</summary>
             @if (draft)
             {
-                <form method="post" action="@path/day" class="account-workspace__review hosting-form" data-package-day>
+                <form method="post" action="@path/day" class="account-workspace__review hosting-form" data-package-day data-step-form="@(existing is null ? "new" : "edit")">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="number" value="@number">
+                    <fieldset class="form-part hosting-form__wide">
+                        <legend>What happens on this day</legend>
                     <label>Destination
                         <select name="destinationId" class="input" required data-hotel-place>
                             @foreach (var place in Model.Places)
@@ -56,20 +110,27 @@
                     <label class="hosting-form__wide">Itinerary details <textarea class="input" name="details" maxlength="2000" rows="2" required>@existing?.Details</textarea></label>
                     <label>Transport arrangements <input class="input" name="transport" value="@existing?.TransportDetails" maxlength="500" required></label>
                     <label>Meals included <input class="input" name="meals" value="@existing?.Meals" maxlength="250"></label>
-                    <label>Day title in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" required maxlength="160" value="@existing?.TitleArabic"></label>
-                    <label>Itinerary details in Arabic <textarea class="input" name="detailsArabic" lang="ar" dir="rtl" required rows="2" maxlength="2000">@existing?.DetailsArabic</textarea></label>
-                    <label>Transport in Arabic <input class="input" name="transportArabic" lang="ar" dir="rtl" required maxlength="500" value="@existing?.TransportArabic"></label>
-                    <label>Meals in Arabic <input class="input" name="mealsArabic" lang="ar" dir="rtl" maxlength="250" value="@existing?.MealsArabic"></label>
+                    </fieldset>
+                    <fieldset class="form-part hosting-form__wide">
+                        <legend>The same day in Arabic</legend>
+                        <label>Day title in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" required maxlength="160" value="@existing?.TitleArabic"></label>
+                        <label class="hosting-form__wide">Itinerary details in Arabic <textarea class="input" name="detailsArabic" lang="ar" dir="rtl" required rows="2" maxlength="2000">@existing?.DetailsArabic</textarea></label>
+                        <label>Transport in Arabic <input class="input" name="transportArabic" lang="ar" dir="rtl" required maxlength="500" value="@existing?.TransportArabic"></label>
+                        <label>Meals in Arabic <input class="input" name="mealsArabic" lang="ar" dir="rtl" maxlength="250" value="@existing?.MealsArabic"></label>
+                    </fieldset>
                     @if (index < nights)
                     {
                         var place = Model.Places.FirstOrDefault(row => row.PlaceId == (existing?.DestinationId ?? package.PlaceId))?.EnglishName ?? "Jordan";
                         var search = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString($"Hotels in {place}, Jordan");
+                        <fieldset class="form-part hosting-form__wide">
+                        <legend>Hotel for this night</legend>
                         <div class="hosting-form__wide hotel-map" data-hotel-map data-area="@place"><a class="btn btn--soft" data-hotel-search href="@search" target="_blank" rel="noopener noreferrer">Open in Google Maps</a><p>Confirm the rooms with the hotel, then record the details here.</p></div>
                         <label>Confirmed hotel <input class="input" name="hotel" value="@existing?.HotelName" maxlength="180"></label>
                         <label>Number of rooms <input class="input" name="rooms" type="number" min="1" max="100" value="@existing?.Rooms"></label>
                         <label class="hosting-form__wide">Private hotel booking reference <input class="input" name="reference" value="@existing?.HotelReference" maxlength="160"></label>
+                        </fieldset>
                     }
-                    <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save itinerary day</button></div>
+                    <div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit">Save itinerary day</button></div>
                 </form>
             }
             else if (existing is not null)
@@ -81,8 +142,11 @@
         </details>
     }
 </section>
-<section class="hosting-requests" id="activities">
+<section id="activities" class="page-panel">
     <h2>Supplier activities</h2>
+    @if (draft) { <p>Optional. Ask a supplier for a price, then agree to add the activity. The price covers the whole group, so a package with activities is booked for the full group.</p> }
+    @if (draft && package.PackageDays.Count == 0) { <p class="account-workspace__card">Save the first day, then you can request an activity.</p> }
+    else if (!draft && package.CoordinationRequests.Count == 0) { <p class="account-workspace__card">No supplier activities in this package.</p> }
     @if (draft && package.PackageDays.Count > 0 && Model.Suppliers.Count > 0)
     {
         <details class="account-workspace__card">
@@ -106,13 +170,15 @@
     }
     @foreach (var request in package.CoordinationRequests.OrderBy(row => row.ActivityLocalTime))
     {
-        <article class="account-workspace__card" id="activity-@request.RequestId">
-            <div class="account-workspace__request-title"><h3 data-user-content>@request.Activity</h3><span class="account-workspace__status">@request.Status</span></div>
-            <p data-user-content>@request.Supplier.BusinessName · @request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</p>
-            @if (request.QuotedMinor is long minor) { <p><strong>Group quote</strong> @((minor / 1000m).ToString("F3")) JOD</p> }
-            @if (request.Reason is not null) { <p data-user-content>@request.Reason</p> }
-            <div class="account-workspace__actions">
-                <a href="/agencyDashboard/package-studio/activity/@request.RequestId">Activity messages</a>
+        <article class="account-workspace__card record" id="activity-@request.RequestId">
+            <div class="record__head"><h3 data-text-en="@request.Activity" data-text-ar="@(request.ActivityArabic ?? request.Activity)">@request.Activity</h3><span class="account-workspace__status">@request.Status</span></div>
+            <dl class="account-workspace__request-details">
+                <div><dt>Supplier</dt><dd data-user-content>@request.Supplier.BusinessName</dd></div>
+                <div><dt>Date and time in Jordan</dt><dd dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</dd></div>
+                @if (request.QuotedMinor is long minor) { <div><dt>Group quote</dt><dd><bdi>@((minor / 1000m).ToString("F3")) JOD</bdi></dd></div> }
+            </dl>
+            <div class="record__actions">
+                <a class="btn btn--soft" href="/agencyDashboard/package-studio/activity/@request.RequestId">Activity messages</a>
                 @if (draft && request.Status == "Quoted")
                 {
                     <form method="post" action="@path/agreement">
@@ -130,19 +196,51 @@
                     </form>
                 }
             </div>
+            @if (request.Reason is not null) { <p data-user-content>@request.Reason</p> }
         </article>
     }
 </section>
-<section class="account-workspace__card" id="publication">
-    <h2>Publication</h2>
-    @if (draft)
+@if (draft)
+{
+<section id="media" class="page-panel">
+    <h2>Photos and hotel cost</h2>
+    <p>Optional. Hotel cost is visible only to the agency.</p>
+    <div class="account-workspace__card">
+        <form method="post" action="@path/presentation" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>Hotel cost for the package (JOD)
+                <input class="input" type="number" min="0" step="0.001" name="hotelCost" value="@(package.HotelCostMinor / 1000m)">
+            </label>
+            <label>Photo URL <input class="input" type="url" maxlength="450" name="image" value="@package.OfferMedia.FirstOrDefault(row => row.SortOrder == 0)?.StorageKey"></label>
+            <label>Video URL <input class="input" type="url" maxlength="450" name="video" value="@package.OfferMedia.FirstOrDefault(row => row.SortOrder == 1)?.StorageKey"></label>
+            <div><button class="btn btn--primary" type="submit">Save media and hotel cost</button></div>
+        </form>
+    </div>
+</section>
+}
+<section class="page-panel" id="publication">
+    <h2>Publish</h2>
+    <div class="account-workspace__card">
+    @if (!draft)
     {
-        <p>Complete the itinerary, confirmed hotels and supplier agreements before publishing.</p>
+        <p>This package is published. Travelers can see and book it.</p>
+        <a class="btn btn--soft" href="/jordan/offers?kind=packages&package=@package.PackageId">See it as a traveler</a>
+    }
+    else if (ready)
+    {
+        <p>Everything is ready. After publishing, travelers can book and the itinerary can no longer be changed.</p>
         <form method="post" action="@path/publish">@Html.AntiForgeryToken()<button class="btn btn--primary" type="submit">Publish package</button></form>
     }
     else
     {
-        <a class="btn btn--soft" href="/jordan/packages">View published packages</a>
+        <p>Before you can publish:</p>
+        <ul class="missing-list">
+            @if (openDays > 0) { <li><a href="#itinerary">Fill in the remaining days</a> (<span dir="ltr">@openDays</span>)</li> }
+            @if (openHotels > 0) { <li><a href="#itinerary">Add the confirmed hotel for each night</a> (<span dir="ltr">@openHotels</span>)</li> }
+            @if (openActivities > 0) { <li><a href="#activities">Agree a price for each activity, or remove it</a> (<span dir="ltr">@openActivities</span>)</li> }
+            @if (late) { <li>The start date has passed. Create a new package with a later date.</li> }
+        </ul>
     }
+    </div>
 </section>
 @section Scripts { <script src="/shared/js/hotel-map.js" asp-append-version="true" defer></script> }

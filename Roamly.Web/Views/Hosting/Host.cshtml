@@ -1,0 +1,49 @@
+@using Roamly.Web.Services.Hosting
+@model HostingService.HostCard
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Local host";
+    var days = HostDetails.Week.Where(day => Model.Details.Days.Contains(day.Code)).ToList();
+}
+<p class="workspace-back"><a href="/hosting/hosts">Back to local hosts</a></p>
+<section class="account-workspace__card host-profile">
+    <header>
+        @await Html.PartialAsync("_Avatar", (Model.Name, Model.Avatar, "large"))
+        <div><h1 dir="auto" data-user-content>@Model.Name</h1>
+            <p>@if (Model.Area is not null) { <span data-text-en="@Model.Area" data-text-ar="@Model.ArabicArea">@Model.Area</span> }@if (!string.IsNullOrWhiteSpace(Model.Town)) { <span> · </span><span dir="auto" data-user-content>@Model.Town</span> }</p></div>
+        <a class="btn btn--primary" href="#send-request">Send a request</a>
+    </header>
+    @if (Model.Details.About.Length > 0) { <p class="host-profile__about" dir="auto" data-user-content>@Model.Details.About</p> }
+    <h2>Her dishes</h2>
+    @if (Model.Details.Dishes.Count == 0) { <p>No dishes listed yet.</p> } else { @await Html.PartialAsync("_DishList", Model.Details.Dishes) }
+    @if (Model.Photos.Count > 0)
+    {
+        <h2>Photos of her food</h2>
+        <ul class="photo-strip host-profile__photos">@foreach (var photo in Model.Photos) { <li><a href="@photo" target="_blank" rel="noopener"><img src="@photo" alt="Food photo" loading="lazy"></a></li> }</ul>
+    }
+    <dl class="hosting-facts">
+        <div><dt>Days that suit her</dt><dd>@if (days.Count is 0 or 7) { <span>Any day</span> } else { <span data-text-en="@string.Join(", ", days.Select(day => day.English))" data-text-ar="@string.Join("، ", days.Select(day => day.Arabic))">@string.Join(", ", days.Select(day => day.English))</span> }</dd></div>
+        @if (Model.Details.Guests is int guests) { <div><dt>Most guests at once</dt><dd><bdi>@guests</bdi></dd></div> }
+        <div><dt>Accepted requests</dt><dd><bdi>@Model.Hosted</bdi></dd></div>
+    </dl>
+</section>
+<section class="account-workspace__card" id="send-request" aria-labelledby="send-request-title">
+    <h2 id="send-request-title">Send a request</h2>
+    <form class="account-workspace__review hosting-form" method="post" action="/hosting/new">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="hostId" value="@Model.Id">
+        <label>Dish
+            @if (Model.Details.Dishes.Count > 0)
+            {
+                <select class="input" name="dish" required>@foreach (var dish in Model.Details.Dishes) { <option value="@dish" data-option-en="@dish" data-option-ar="@(HostDetails.Find(dish)?.Arabic ?? dish)">@dish</option> }</select>
+            }
+            else { <input class="input" name="dish" dir="auto" required maxlength="160"> }
+        </label>
+        <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required></label>
+        <label>Guests <input class="input" name="partySize" type="number" min="1" max="@(Model.Details.Guests ?? 100)" required></label>
+        <label>Host fee (JOD) <input class="input" name="fee" type="number" min=".001" max="100000" step=".001" required></label>
+        <label class="hosting-form__wide">Food notes (optional) <textarea class="input" name="notes" rows="2" maxlength="500" dir="auto" placeholder="Allergies or food the guests do not eat"></textarea></label>
+        <label class="hosting-form__wide">Arrival details (optional) <textarea class="input" name="privateMeetingDetails" rows="2" maxlength="500" dir="auto"></textarea></label>
+        <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Send request</button></div>
+    </form>
+</section>

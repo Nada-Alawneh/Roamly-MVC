@@ -1,0 +1,34 @@
+/* A flow chart read from top to bottom: one box for each step, joined by arrows, with what happens otherwise beside it. */
+.flow h2 { margin: 0; color: #101b30; }
+.flow__ends { margin: .2rem 0 1.2rem; color: #62573e; }
+.flow__chart { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; }
+.flow__step { position: relative; display: grid; grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+.flow__step:not(:last-child) .flow__box::after { content: "▼"; position: absolute; inset-inline: 0; inset-block-end: -1.75rem; text-align: center; color: #c49a49; font-size: 1rem; }
+.flow__box { position: relative; border: 2px solid #e2d6bd; border-inline-start: .55rem solid var(--actor, #c49a49); border-radius: 1rem; background: #fff; padding: .85rem 1rem; }
+.flow__step.is-mine .flow__box { background: #fff7e3; border-color: #c49a49; border-inline-start-color: var(--actor, #c49a49); box-shadow: 0 8px 22px rgb(16 27 48 / .1); }
+.flow__step--traveler { --actor: #2a5fa8; }
+.flow__step--supplier { --actor: #b7791f; }
+.flow__step--agency { --actor: #1d7a55; }
+.flow__step--host { --actor: #a8432a; }
+.flow__step--admin { --actor: #101b30; }
+.flow__step--roamly { --actor: #6b6f7a; }
+.flow__head { display: flex; align-items: center; gap: .6rem; }
+.flow__number { display: grid; place-items: center; inline-size: 1.8rem; block-size: 1.8rem; border-radius: 50%; background: var(--actor, #101b30); color: #fff; font-weight: 800; flex: none; }
+.flow__who { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-weight: 800; color: var(--actor, #101b30); }
+.flow__who b { background: #101b30; color: #f5ce76; border-radius: 999px; padding: .05rem .6rem; font-size: .75rem; }
+.flow__box h3 { margin: .5rem 0 .2rem; font-size: 1.1rem; color: #101b30; }
+.flow__box p { margin: 0; color: #4c5261; line-height: 1.7; }
+.flow__box dl { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: .6rem 0 0; }
+.flow__box dl:empty { display: none; }
+.flow__box dl div { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.flow__box dt { font-size: .8rem; color: #8a6a1f; }
+.flow__box dd { margin: 0; font-weight: 700; }
+.flow__status { display: inline-block; border-radius: 999px; padding: .1rem .7rem; background: #101b30; color: #fff0d1; font-size: .85rem; }
+.flow__otherwise { margin: 0; justify-self: start; border: 2px dashed #c9806c; border-radius: .8rem; background: #fdf1ec; color: #7c2a17; padding: .65rem .85rem; line-height: 1.7; }
+@media (max-width: 56rem) {
+    .flow__step { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+    .flow__step:not(:last-child) .flow__box::after { inset-block-end: auto; inset-block-start: 100%; }
+    .flow__step:has(.flow__otherwise):not(:last-child) .flow__box::after { content: none; }
+    .flow__step:has(.flow__otherwise):not(:last-child)::after { content: "▼"; position: absolute; inset-inline: 0; inset-block-end: -1.75rem; text-align: center; color: #c49a49; }
+    .flow__otherwise { justify-self: stretch; }
+}

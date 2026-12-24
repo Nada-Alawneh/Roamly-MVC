@@ -1,23 +1,28 @@
-@model Roamly.Web.Services.Hosting.HostingService.RequestCard
+@using Roamly.Web.Services.Hosting
+@model (HostingService.RequestCard Request, bool IsSupplier)
 @{
-    var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(Model.StartsUtc, DateTimeKind.Utc),
-        Roamly.Web.Services.Hosting.HostingService.JordanTime);
-    var fee = Model.FeeMinor / (decimal)Math.Pow(10, Model.MinorUnitDigits);
+    var request = Model.Request;
+    var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(request.StartsUtc, DateTimeKind.Utc), HostingService.JordanTime);
+    var fee = (request.FeeMinor / (decimal)Math.Pow(10, request.MinorUnitDigits)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+    var english = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+    var arabic = System.Globalization.CultureInfo.GetCultureInfo("ar-JO");
+    var dish = HostDetails.Find(request.Dish);
+    var (other, photo) = Model.IsSupplier ? (request.Host, request.HostPhoto) : (request.Supplier, request.SupplierPhoto);
 }
-<div class="account-workspace__request-title">
-    <h2 data-user-content data-search-text>@Model.Dish</h2>
-    <span class="account-workspace__status" data-search-text data-request-status="@Model.Status">@Model.Status</span>
+<div class="hosting-summary" data-request-status="@request.Status">
+    @if (dish is not null) { <span class="dish-plate" aria-hidden="true" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)"></span> }
+    <div>
+        <div class="record__head">
+            @if (dish is not null) { <h2 data-text-en="@dish.English" data-text-ar="@dish.Arabic">@dish.English</h2> } else { <h2 dir="auto" data-user-content>@request.Dish</h2> }
+            <span class="account-workspace__status">@(request.Status == "Pending" ? (Model.IsSupplier ? "Waiting for the host" : "Waiting for your answer") : request.Status == "Rejected" ? "Declined" : request.Status)</span>
+        </div>
+        <p class="hosting-summary__person">@await Html.PartialAsync("_Avatar", (other, photo, "small")) <strong dir="auto" data-user-content>@other</strong></p>
+    </div>
+    <dl class="hosting-facts">
+        <div><dt>When</dt><dd><span data-text-en="@date.ToString("dddd, d MMMM", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(date.ToString("dddd d MMMM", arabic))">@date.ToString("dddd, d MMMM", english)</span> <bdi>@date.ToString("HH:mm")</bdi></dd></div>
+        <div><dt>Guests</dt><dd><bdi>@request.PartySize</bdi></dd></div>
+        <div><dt>@(Model.IsSupplier ? "Host fee" : "You receive")</dt><dd><bdi>@fee</bdi> <span>@request.Currency</span></dd></div>
+    </dl>
 </div>
-<dl class="account-workspace__request-details">
-    <div><dt>Date and time in Jordan</dt><dd data-search-text>@date.ToString("yyyy-MM-dd · HH:mm")</dd></div>
-    <div><dt>Guests</dt><dd>@Model.PartySize</dd></div>
-    <div><dt>Hosting fee</dt><dd>@fee.ToString($"F{Model.MinorUnitDigits}") @Model.Currency</dd></div>
-</dl>
-@if (!string.IsNullOrWhiteSpace(Model.Notes))
-{
-    <p><strong>Dietary notes</strong> <span data-user-content>@Model.Notes</span></p>
-}
-@if (!string.IsNullOrWhiteSpace(Model.DecisionReason))
-{
-    <p><strong>Reason for declining</strong> <span data-user-content>@Model.DecisionReason</span></p>
-}
+@if (!string.IsNullOrWhiteSpace(request.Notes)) { <p class="hosting-note"><strong>Food notes</strong> <span dir="auto" data-user-content>@request.Notes</span></p> }
+@if (!string.IsNullOrWhiteSpace(request.DecisionReason)) { <p class="hosting-note"><strong>Reason for declining</strong> <span dir="auto" data-user-content data-decline-reason>@request.DecisionReason</span></p> }

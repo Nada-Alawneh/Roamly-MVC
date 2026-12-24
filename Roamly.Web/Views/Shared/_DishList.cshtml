@@ -1,0 +1,16 @@
+@using Roamly.Web.Services.Hosting
+@model IReadOnlyList<string>
+<ul class="dish-list">
+    @foreach (var name in Model)
+    {
+        var dish = HostDetails.Find(name);
+        <li>
+            @if (dish is not null)
+            {
+                <span class="dish-plate" aria-hidden="true" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)"></span>
+                <span data-text-en="@dish.English" data-text-ar="@dish.Arabic">@dish.English</span>
+            }
+            else { <span dir="auto" data-user-content>@name</span> }
+        </li>
+    }
+</ul>

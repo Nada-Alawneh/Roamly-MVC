@@ -13,11 +13,15 @@
         {
             <video src="@item.MediaUrl" controls preload="none" aria-label="Offer video"></video>
         }
+        else if (Roamly.Web.Services.Itineraries.JordanStops.AreaOf(item.Place, item.Governorate)?.Image is string areaImage)
+        {
+            <img src="/shared/assets/img/jordan/chapters/@areaImage" alt="" loading="lazy">
+        }
         <div>
             <h2 data-text-en="@item.Title" data-text-ar="@(item.TitleArabic ?? "خدمة محلية")">@item.Title</h2>
             <p><span data-text-en="@item.Branch" data-text-ar="@item.ArabicBranch">@item.Branch</span> · <span data-text-en="@item.Place" data-text-ar="@item.ArabicPlace">@item.Place</span> · <span dir="auto" data-user-content>@item.Supplier</span></p>
             <details class="offer-details">
-            <summary>Offer details</summary>
+            <summary>What is included</summary>
             <p data-text-en="@item.Description" data-text-ar="@(item.DescriptionArabic ?? "الوصف العربي قيد الإعداد.")">@item.Description</p>
             @if (item.StartsUtc is DateTime starts)
             {
@@ -29,7 +33,7 @@
             }
             </details>
             <dl class="account-workspace__request-details">
-                <div><dt>Capacity</dt><dd>@item.Capacity</dd></div>
+                <div><dt>Largest group</dt><dd>@item.Capacity</dd></div>
                 <div><dt>Price</dt><dd>@amount.ToString($"F{item.Digits}") @item.Currency / <span>@item.PricingUnit</span></dd></div>
             </dl>
             @if (selection is not null) { @await Html.PartialAsync("_PlanOfferTerms", selection) }

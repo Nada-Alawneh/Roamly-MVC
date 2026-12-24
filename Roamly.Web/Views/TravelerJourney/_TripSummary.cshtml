@@ -1,0 +1,46 @@
+@model Roamly.Web.Controllers.TravelerJourneyController.TripSummary
+@using Roamly.Web.Services.Itineraries
+@{
+    var (days, people) = (ItineraryDay.DayCount(Model.Days), ItineraryDay.TravelerCount(Model.Travelers));
+    var wishes = Model.Preferences;
+    var editable = ViewData["EditDetails"] is true;
+}
+<header class="account-workspace__card trip-summary">
+    <img src="/shared/assets/img/jordan/chapters/@(Model.Image ?? "wadi-rum.jpg")" alt="">
+    <div class="trip-summary__body">
+        <div class="trip-summary__title">
+            @if (ViewData["OnPlanningPage"] is true) { <h2 data-text-en="@days.English in @Model.English" data-text-ar="@days.Arabic في @Model.Arabic">@days.English in @Model.English</h2> }
+            else { <h1 data-text-en="@days.English in @Model.English" data-text-ar="@days.Arabic في @Model.Arabic">@days.English in @Model.English</h1> }
+            @if (editable) { <a class="btn btn--soft" href="#trip-details"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>Change trip details</span></a> }
+        </div>
+        <dl class="trip-facts">
+            @if (Model.FromEnglish is not null)
+            {
+                <div><dt>Trip starts from</dt><dd data-text-en="@Model.FromEnglish" data-text-ar="@Model.FromArabic">@Model.FromEnglish</dd></div>
+            }
+            @if (Model.Start is DateOnly start && Model.End is DateOnly end)
+            {
+                var range = ItineraryDay.DateRange(start, end);
+                <div><dt>Dates</dt><dd data-text-en="@range.English" data-text-ar="@range.Arabic">@range.English</dd></div>
+            }
+            <div><dt>Who is going</dt><dd><span data-text-en="@people.English" data-text-ar="@people.Arabic">@people.English</span>@if (wishes.With is not null) {<text> · </text><span>@wishes.With</span>}</dd></div>
+            @if (wishes.Pace is not null) { <div><dt>Travel pace</dt><dd>@wishes.Pace</dd></div> }
+            @if (Model.Interests.Count > 0)
+            {
+                <div><dt>Interests</dt><dd data-text-en="@string.Join(", ", Model.Interests.Select(row => row.EnglishName))" data-text-ar="@string.Join("، ", Model.Interests.Select(row => row.ArabicName))">@string.Join(", ", Model.Interests.Select(row => row.EnglishName))</dd></div>
+            }
+            @if (Model.Budget is not null)
+            {
+                <div><dt>Budget for each booking</dt><dd data-text-en="@Model.Budget JOD" data-text-ar="@ItineraryDay.ArabicDigits(Model.Budget) دينار">@Model.Budget JOD</dd></div>
+            }
+            @if (wishes.EasyWalking || wishes.AvoidWater)
+            {
+                <div><dt>Taken into account</dt><dd>@if (wishes.EasyWalking) { <span>Easy walking</span> }@if (wishes.EasyWalking && wishes.AvoidWater) {<text> · </text>}@if (wishes.AvoidWater) { <span>No water activities</span> }</dd></div>
+            }
+            @if (wishes.Note is not null)
+            {
+                <div class="trip-facts__wide"><dt>Your note</dt><dd dir="auto" data-user-content>@wishes.Note</dd></div>
+            }
+        </dl>
+    </div>
+</header>

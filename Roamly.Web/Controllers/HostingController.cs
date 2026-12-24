@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Hosting;
+using Roamly.Web.Services.Media;
 
 namespace Roamly.Web.Controllers;
 
@@ -13,44 +14,95 @@ namespace Roamly.Web.Controllers;
 [Route("hosting")]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class HostingController(HostingService hosting, UserManager<RoamlyIdentityUser> users, RoamlyDbContext db) : Controller
+public sealed class HostingController(HostingService hosting, UserManager<RoamlyIdentityUser> users, RoamlyDbContext db,
+    PhotoStore photos) : Controller
 {
-    public sealed record Inbox(bool IsSupplier, string Name, IReadOnlyList<HostingService.HostOption> Hosts,
-        IReadOnlyList<HostingService.RequestCard> Requests, LocalHostProfile? Profile, IReadOnlyList<HostingService.PlaceOption> Places);
+    public sealed record Inbox(bool IsSupplier, IReadOnlyList<HostingService.RequestCard> Requests);
     public sealed record Thread(bool IsSupplier, HostingService.RequestCard Request, IReadOnlyList<ConversationAccess.ChatLine> Messages);
     public sealed record RequestInput(Guid HostId, string? Dish, string? StartsLocal, short PartySize, string? Fee,
         string? Notes, string? PrivateMeetingDetails);
+    public sealed record Directory(IReadOnlyList<HostingService.HostCard> Hosts, IReadOnlyList<HostingService.HostCard> All, int? Area, string? Dish);
+    public sealed record ProfilePage(Account Account, LocalHostProfile? Profile, HostDetails Details, IReadOnlyList<HostingService.PlaceOption> Places, IReadOnlyList<string> Photos);
+    public sealed record ProfileInput(string? Name, string? Phone, string? Town, int PlaceId, List<string>? Dishes, string? OtherDishes,
+        List<string>? Days, int? Guests, string? About, bool Accepting);
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(int? area, string? dish, CancellationToken ct)
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var actor = await FindActorAsync(ct);
+        return actor is null ? Forbid() : View(new Inbox(actor.RoleCode == "Supplier", await hosting.ListAsync(actor.AccountId, ct)));
+    }
+
+    /// <summary>All the hosts a supplier can invite, with their dishes and photos.</summary>
+    [HttpGet("hosts")]
+    [Authorize(Roles = "Supplier")]
+    public async Task<IActionResult> Hosts(int? area, string? dish, CancellationToken ct)
+    {
+        if (await FindActorAsync(ct) is null) return Forbid();
+        var all = await hosting.HostsAsync(ct);
+        return View(new Directory(all.Where(host => area is null || host.PlaceId == area)
+            .Where(host => string.IsNullOrEmpty(dish) || host.Details.Dishes.Contains(dish, StringComparer.OrdinalIgnoreCase)).ToList(), all, area, dish));
+    }
+
+    [HttpGet("hosts/{id:guid}")]
+    [Authorize(Roles = "Supplier")]
+    public async Task<IActionResult> Host(Guid id, CancellationToken ct)
+    {
+        if (await FindActorAsync(ct) is null) return Forbid();
+        return (await hosting.HostsAsync(ct, id)).SingleOrDefault() is { } host ? View(host) : NotFound();
+    }
+
+    [HttpGet("profile")]
+    [Authorize(Roles = "Host")]
+    public async Task<IActionResult> Profile(CancellationToken ct)
     {
         var actor = await FindActorAsync(ct);
         if (actor is null) return Forbid();
-        var supplier = actor.RoleCode == "Supplier";
-        var searchDish = dish?.Trim();
-        var hosts = supplier ? await hosting.AvailableHostsAsync(ct) : [];
-        ViewData["HostArea"] = area;
-        ViewData["HostDish"] = searchDish;
-        return View(new Inbox(supplier, actor.DisplayName, hosts
-                .Where(host => area is null || host.PlaceId == area)
-                .Where(host => string.IsNullOrWhiteSpace(searchDish) || host.Dishes?.Contains(searchDish, StringComparison.OrdinalIgnoreCase) == true)
-                .ToList(),
-            await hosting.ListAsync(actor.AccountId, ct), supplier ? null : await hosting.ProfileAsync(actor.AccountId, ct),
-            await hosting.PlacesAsync(ct)));
+        var profile = await hosting.ProfileAsync(actor.AccountId, ct);
+        return View(new ProfilePage(actor, profile, HostDetails.Read(profile?.TraditionalDishes, profile?.ProfileNotes),
+            await hosting.PlacesAsync(ct), photos.FoodPhotos(actor.AccountId)));
     }
 
     [HttpPost("profile")]
     [Authorize(Roles = "Host")]
-    public async Task<IActionResult> Profile(int placeId, string? dishes, string? availability, bool accepting, CancellationToken ct)
+    public async Task<IActionResult> Profile(ProfileInput input, CancellationToken ct)
     {
         var actor = await FindActorAsync(ct);
         if (actor is null) return Forbid();
-        if (dishes?.Length > 1000 || availability?.Length > 1000 ||
-            !await hosting.SaveProfileAsync(actor.AccountId, placeId, dishes?.Trim(), availability?.Trim(), accepting, ct))
-            TempData["HostingError"] = "Choose an area in Jordan and check the length of your profile details.";
+        var details = HostDetails.From(input.Dishes, input.OtherDishes, input.Days, input.Guests, input.About);
+        var (name, phone, town) = (input.Name?.Trim(), input.Phone?.Trim(), input.Town?.Trim());
+        if (name is not { Length: >= 2 and <= 120 } || phone is not { Length: > 0 and <= 32 } || town?.Length > 120 || !details.IsValid ||
+            !await hosting.SaveProfileAsync(actor.AccountId, input.PlaceId, details, input.Accepting, ct))
+            TempData["HostingError"] = "Check your name, phone number, area and the dishes you cook.";
         else
-            TempData["HostingNotice"] = "Your hosting profile was saved.";
-        return RedirectToAction(nameof(Index));
+        {
+            await db.Accounts.Where(row => row.AccountId == actor.AccountId).ExecuteUpdateAsync(set => set
+                .SetProperty(row => row.DisplayName, name).SetProperty(row => row.Phone, phone).SetProperty(row => row.HomeLocation, town), ct);
+            TempData["HostingNotice"] = "Your profile is saved.";
+        }
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [HttpPost("profile/photos")]
+    [Authorize(Roles = "Host")]
+    [RequestSizeLimit(35_000_000)]
+    public async Task<IActionResult> AddPhotos(List<IFormFile>? foodPhotos, CancellationToken ct)
+    {
+        var actor = await FindActorAsync(ct);
+        if (actor is null) return Forbid();
+        if (await photos.AddFoodAsync(actor.AccountId, foodPhotos, ct) > 0) TempData["HostingNotice"] = "Your food photos are saved.";
+        else TempData["HostingError"] = "Choose up to 6 JPG, PNG or WebP photos, each under 5 MB.";
+        return LocalRedirect("/hosting/profile#food-photos");
+    }
+
+    [HttpPost("profile/photos/remove")]
+    [Authorize(Roles = "Host")]
+    public async Task<IActionResult> RemovePhoto(string? name, CancellationToken ct)
+    {
+        var actor = await FindActorAsync(ct);
+        if (actor is null) return Forbid();
+        photos.DeleteFood(actor.AccountId, name);
+        return LocalRedirect("/hosting/profile#food-photos");
     }
 
     [HttpPost("new")]
@@ -71,14 +123,18 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
             TimeZoneInfo.ConvertTimeToUtc(local, HostingService.JordanTime) <= DateTime.UtcNow)
         {
             TempData["HostingError"] = "Check the dish, future date, guest count and hosting fee.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Host), new { id = input.HostId });
         }
 
         var id = await hosting.CreateAsync(actor.AccountId, input.HostId, dish,
             TimeZoneInfo.ConvertTimeToUtc(local, HostingService.JordanTime), input.PartySize, (long)(fee * 1000), notes, meeting, ct);
-        if (id is not null) return RedirectToAction(nameof(Details), new { id });
+        if (id is not null)
+        {
+            TempData["HostingNotice"] = "Your request reached the host. Her answer will appear here.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
         TempData["HostingError"] = "That host is no longer available for requests.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Hosts));
     }
 
     [HttpGet("{id:guid}")]
@@ -118,7 +174,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         reason = reason?.Trim();
         if (decision is not ("Accepted" or "Rejected") || reason?.Length > 500 ||
             (decision == "Rejected" && string.IsNullOrWhiteSpace(reason)))
-            TempData["HostingError"] = "Add a reason before declining a request.";
+            TempData["HostingError"] = "Choose a reason so the supplier understands.";
         else
         {
             var version = new byte[8];

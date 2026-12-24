@@ -1,0 +1,116 @@
+@model Roamly.Web.Controllers.TravelerJourneyController.DaysEditor
+@using Roamly.Web.Services.Itineraries
+@{
+    void StopRow(JordanStops.Stop stop, char time)
+    {
+        var part = ItineraryDay.TimeName(time);
+        <li class="trip-stop" data-stop="@stop.Id" data-time="@time">
+            @if (Model.Editable)
+            {
+                <select class="trip-stop__time" data-stop-time aria-label="Part of the day">
+                    @foreach (var option in ItineraryDay.PartsOfDay)
+                    {
+                        var name = ItineraryDay.TimeName(option);
+                        <option value="@option" selected="@(option == time)" data-option-en="@name.English" data-option-ar="@name.Arabic">@name.English</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <span class="trip-stop__time" data-text-en="@part.English" data-text-ar="@part.Arabic">@part.English</span>
+            }
+            <div class="trip-stop__body">
+                <h4 data-text-en="@stop.English" data-text-ar="@stop.Arabic">@stop.English</h4>
+                <p data-text-en="@stop.Details" data-text-ar="@stop.DetailsArabic">@stop.Details</p>
+                @if (stop.Demanding) { <p class="trip-stop__hint"><i class="fa-solid fa-person-hiking" aria-hidden="true"></i> <span>Needs good fitness</span></p> }
+            </div>
+            @if (Model.Editable)
+            {
+                <button type="button" class="trip-stop__remove" data-remove-stop aria-label="Remove stop"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            }
+        </li>
+    }
+}
+<ol class="trip-days">
+    @for (var index = 0; index < Model.Days.Count; index++)
+    {
+        var day = Model.Days[index];
+        var number = index + 1;
+        <li class="trip-day" id="day-@number" data-day>
+            <header class="trip-day__head">
+                <span class="trip-day__number"><span>Day</span> <b>@number</b></span>
+                <div>
+                    @if (day.Area is { } area) { <h3 data-text-en="@area.English" data-text-ar="@area.Arabic">@area.English</h3> }
+                    @if (Model.Start is DateOnly start)
+                    {
+                        var date = ItineraryDay.DateName(start.AddDays(index));
+                        <p data-text-en="@date.English" data-text-ar="@date.Arabic">@date.English</p>
+                    }
+                </div>
+            </header>
+            <p class="trip-day__about ai-text" data-day-about lang="@(day.About?.Language ?? "en")" data-user-content hidden="@(day.About is null)">@day.About?.Value</p>
+            @foreach (var drive in day.Drives)
+            {
+                var (from, to, length) = (ItineraryDay.PlaceName(drive.From), ItineraryDay.PlaceName(drive.To), ItineraryDay.Duration(drive.Minutes));
+                <p class="trip-drive"><i class="fa-solid fa-car-side" aria-hidden="true"></i>
+                    <span data-text-en="Drive from @from.English to @to.English, about @length.English" data-text-ar="الطريق من @from.Arabic إلى @to.Arabic، حوالي @length.Arabic">Drive from @from.English to @to.English, about @length.English</span></p>
+            }
+            <ul class="trip-stops" data-stops>
+                @foreach (var visit in day.Visits) { StopRow(visit.Stop, visit.Time); }
+            </ul>
+            @if (day.AreaId is not null)
+            {
+                <p class="trip-day__free" data-free-day hidden="@(day.Visits.Count > 0)">
+                    @if (day.Drives.Count > 0) { <span>Nothing else is planned, so you can take the road slowly.</span> }
+                    else { <span>A free day. Rest, return to a place you liked, or book an experience.</span> }
+                </p>
+            }
+            @if (Model.Editable)
+            {
+                <input type="hidden" name="days" value="@day.ToString()" data-day-value
+                       data-fixed="@((day with { Visits = [], Note = "", About = null }).ToString())">
+                <details class="trip-day__more" data-day-edit hidden>
+                <summary><i class="fa-solid fa-pen" aria-hidden="true"></i> <span>Edit this day</span></summary>
+                <div class="trip-day__edit">
+                    @if (day.AreaId is not null)
+                    {
+                        <label><span>Spend this day in</span>
+                            <select class="input" data-move-day="@number">
+                                @foreach (var option in JordanStops.Areas)
+                                {
+                                    <option value="@option.Id" selected="@(option.Id == day.AreaId)" data-option-en="@option.English" data-option-ar="@option.Arabic">@option.English</option>
+                                }
+                            </select>
+                        </label>
+                        var used = day.Visits.Select(visit => visit.Stop.Id).ToHashSet();
+                        <label><span>Add a stop</span>
+                            <select class="input" data-add-stop>
+                                <option value="">Choose a stop</option>
+                                @foreach (var stop in JordanStops.All.Where(stop => stop.Area == day.AreaId))
+                                {
+                                    <option value="@stop.Id" hidden="@used.Contains(stop.Id)" disabled="@used.Contains(stop.Id)" data-option-en="@stop.English" data-option-ar="@stop.Arabic">@stop.English</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    <label class="trip-day__own-note"><span>Your note for this day</span>
+                        <textarea class="input" rows="2" maxlength="@ItineraryDay.NoteLimit" data-day-note>@day.Note</textarea></label>
+                </div>
+                </details>
+            }
+            else if (day.Note.Length > 0)
+            {
+                <p class="trip-day__note" dir="auto" data-user-content>@day.Note</p>
+            }
+        </li>
+    }
+</ol>
+@if (Model.Editable)
+{
+    <input type="hidden" name="moveDay" data-move-number disabled>
+    <input type="hidden" name="moveTo" data-move-area disabled>
+    foreach (var stop in JordanStops.All.Where(stop => Model.Days.Any(day => day.AreaId == stop.Area)))
+    {
+        <template data-stop-template="@stop.Id" data-times="@stop.Times">@{ StopRow(stop, stop.Times[0]); }</template>
+    }
+}

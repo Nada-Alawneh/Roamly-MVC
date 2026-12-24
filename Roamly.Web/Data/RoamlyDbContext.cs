@@ -85,6 +85,8 @@ public sealed class RoamlyDbContext : IdentityDbContext<RoamlyIdentityUser, Iden
     public DbSet<AgreementSignature> AgreementSignatures => Set<AgreementSignature>();
     public DbSet<BookingRefund> BookingRefunds => Set<BookingRefund>();
     public DbSet<BookingPayout> BookingPayouts => Set<BookingPayout>();
+    public DbSet<AssistantChat> AssistantChats => Set<AssistantChat>();
+    public DbSet<AssistantMessage> AssistantMessages => Set<AssistantMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

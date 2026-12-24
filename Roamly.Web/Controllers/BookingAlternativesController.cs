@@ -33,8 +33,7 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
             let latest = db.BookingRevisions.Where(row => row.BookingId == booking.BookingId)
                 .OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.Id).FirstOrDefault()
             where admin ? latest != null && latest.Status != "Accepted" :
-                booking.Status == "Confirmed" || latest != null ||
-                (booking.ServiceId == null && booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow)
+                booking.Status == "Confirmed" || latest != null
             orderby (latest != null ? latest.CreatedUtc : booking.CreatedUtc) descending
             select new Entry(booking.BookingId, booking.OfferTitle, booking.ServiceDate,
                 latest == null ? null : latest.Status, latest == null ? null : latest.CreatedUtc)).ToListAsync(ct);
@@ -52,7 +51,7 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
         var history = await History(id).ToListAsync(ct);
         if (User.IsInRole("Admin") && history.Count == 0) return NotFound();
         var pending = history.Any(row => row.Status == "Pending");
-        var active = Active(booking, DateTime.UtcNow);
+        var active = booking.Status == "Confirmed";
         var canPropose = IsPartner(actor.Value, booking) && active && !pending;
         await this.ShowArabicTitles(db, [id], ct);
         return View(new EntryPage(booking, history, canPropose,
@@ -75,7 +74,7 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var booking = await Visible(actor.Value).SingleOrDefaultAsync(row => row.BookingId == id, ct);
         if (booking is null || !IsPartner(actor.Value, booking)) return NotFound();
-        if (!Active(booking, DateTime.UtcNow) || await History(id).AnyAsync(row => row.Status == "Pending", ct))
+        if (booking.Status != "Confirmed" || await History(id).AnyAsync(row => row.Status == "Pending", ct))
             return Notice(id, "This booking already has a pending alternative or is no longer active.", false);
         var accepted = await History(id).FirstOrDefaultAsync(row => row.Status == "Accepted", ct);
         var current = accepted is null ? Original(booking) : Read(accepted.TermsJson)?.After ?? Original(booking);
@@ -112,8 +111,7 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
         if (decision is not ("Accepted" or "Declined")) return BadRequest();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var now = DateTime.UtcNow;
-        var owned = Visible(actor.Value).Where(booking => booking.BookingId == id &&
-            (booking.Status == "Confirmed" || (booking.ServiceId == null && booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now)));
+        var owned = Visible(actor.Value).Where(booking => booking.BookingId == id && booking.Status == "Confirmed");
         if (decision == "Accepted" && await db.BookingRevisions.AsNoTracking().SingleOrDefaultAsync(row => row.Id == revisionId &&
                 row.BookingId == id && row.Status == "Pending" && owned.Any(booking => booking.BookingId == row.BookingId), ct) is { } pending &&
             Read(pending.TermsJson)?.AfterDate is DateOnly moved)
@@ -172,9 +170,6 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
 
     private bool IsPartner(Guid actor, Booking booking) =>
         booking.PartnerId == actor && (User.IsInRole("Supplier") || User.IsInRole("Agency"));
-
-    private static bool Active(Booking booking, DateTime now) =>
-        booking.Status == "Confirmed" || (booking.ServiceId == null && booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now);
 
     private IActionResult Notice(Guid id, string message, bool success)
     {

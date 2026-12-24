@@ -1,0 +1,89 @@
+@model Roamly.Web.Controllers.AgencyPackageStudioController.Studio
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Packages";
+}
+@{
+    var drafts = Model.Packages.Where(row => row.Status == "Draft").ToList();
+    var published = Model.Packages.Where(row => row.Status != "Draft").ToList();
+}
+<header class="workspace-page-heading">
+    <div><h1>Packages</h1><p>Create the package, fill in its days, agree activity prices with suppliers, then publish.</p></div>
+</header>
+@if (Model.Profile is null)
+{
+    <section class="account-workspace__card"><p>Complete your office profile first.</p><div class="account-workspace__actions"><a class="btn btn--primary" href="/agencyDashboard/package-studio/profile">Complete profile</a></div></section>
+    return;
+}
+<nav class="page-tabs" aria-label="Packages" data-tabs data-tabs-start="@(Model.Packages.Count == 0 ? "new-package" : drafts.Count > 0 ? "drafts" : "published")">
+    <a href="#published"><span>Published packages</span> <b dir="ltr">@published.Count</b></a>
+    <a href="#drafts"><span>Drafts to finish</span> <b dir="ltr">@drafts.Count</b></a>
+    <a href="#new-package"><span aria-hidden="true">+</span> <span>Create a package</span></a>
+</nav>
+@foreach (var (id, title, empty, rows) in new[] { ("published", "Published packages", "Nothing is published yet.", published), ("drafts", "Drafts to finish", "No drafts right now.", drafts) })
+{
+    <section class="page-panel" id="@id" aria-labelledby="@(id)-title">
+        <h2 id="@(id)-title">@title</h2>
+        @if (rows.Count == 0) { <p class="account-workspace__card">@empty</p> }
+        @if (rows.Count > 5) { @await Html.PartialAsync("_WorkspaceSearch", $"{id}-list") }
+        <div id="@(id)-list" class="workspace-card-list" data-list-pager="5">
+            @foreach (var package in rows)
+            {
+                <article class="account-workspace__card record" data-search-record>
+                    <div class="record__head"><h3 data-search-text offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></h3>
+                        @if (package.Status is not ("Draft" or "Published")) { <span class="account-workspace__status">@package.Status</span> }</div>
+                    <dl class="account-workspace__request-details">
+                        <div><dt>Dates</dt><dd dir="ltr" data-search-text>@package.StartDate?.ToString("yyyy-MM-dd") – @package.EndDate?.ToString("yyyy-MM-dd")</dd></div>
+                        <div><dt>Price per person</dt><dd><bdi>@((package.PriceMinor / 1000m).ToString("F3")) @package.CurrencyCode</bdi></dd></div>
+                        <div><dt>Maximum travelers</dt><dd>@package.Capacity</dd></div>
+                    </dl>
+                    <div class="record__actions">
+                        @if (id == "drafts") { <a class="btn btn--primary" href="/agencyDashboard/package-studio/@package.PackageId">Continue package draft</a> }
+                        else { <a class="btn btn--soft" href="/agencyDashboard/package-studio/@package.PackageId">Open itinerary</a> }
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+<section class="page-panel" id="new-package" aria-labelledby="new-package-title">
+<h2 id="new-package-title">Create a package</h2>
+<div class="account-workspace__card">
+<form method="post" action="/agencyDashboard/package-studio/new" class="account-workspace__review hosting-form" data-step-form="new">
+@Html.AntiForgeryToken()
+<fieldset class="form-part hosting-form__wide">
+    <legend><span class="form-part__number" dir="ltr" data-user-content>1</span> <span>Destination, dates and group</span></legend>
+    <label class="hosting-form__wide">Main destination
+        <select class="input" name="placeId" required>
+            <option value="">Choose a destination</option>
+            @foreach (var place in Model.Places) { <option value="@place.PlaceId" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
+        </select>
+    </label>
+    <label>Start date <input class="input" type="date" name="start" required></label>
+    <label>End date <input class="input" type="date" name="end" required></label>
+    <label>Maximum travelers <input class="input" name="capacity" type="number" min="1" max="100" required></label>
+    <label>Traveler origin <select class="input" name="audience"><option value="Local">From within Jordan</option><option value="Inbound">Arriving from abroad</option><option value="Both">Local and inbound</option></select></label>
+    <p class="hosting-form__wide">You cannot change the destination, dates or group size after this step.</p>
+</fieldset>
+<fieldset class="form-part hosting-form__wide">
+    <legend><span class="form-part__number" dir="ltr" data-user-content>2</span> <span>Price, pickup and drop-off</span></legend>
+    <label>Price per person (JOD) <input class="input" name="price" type="number" step=".001" min=".001" max="100000" required></label>
+    <label>Pickup point <input class="input" name="pickup" maxlength="200" placeholder="Meeting point or arrival airport" required></label>
+    <label>Drop-off point <input class="input" name="dropoff" maxlength="200" required></label>
+</fieldset>
+<fieldset class="form-part hosting-form__wide">
+    <legend><span class="form-part__number" dir="ltr" data-user-content>3</span> <span>Name and description in English</span></legend>
+    <label class="hosting-form__wide">Package name in English <input class="input" name="title" lang="en" dir="ltr" maxlength="160" required></label>
+    <label class="hosting-form__wide">Public description in English <textarea class="input" name="description" lang="en" dir="ltr" rows="3" maxlength="2000" required></textarea></label>
+</fieldset>
+<fieldset class="form-part hosting-form__wide">
+    <legend><span class="form-part__number" dir="ltr" data-user-content>4</span> <span>The same details in Arabic</span></legend>
+    <label class="hosting-form__wide">Package name in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" maxlength="160" required></label>
+    <label class="hosting-form__wide">Public description in Arabic <textarea class="input" name="descriptionArabic" lang="ar" dir="rtl" rows="3" maxlength="2000" required></textarea></label>
+    <label>Pickup point in Arabic <input class="input" name="pickupArabic" lang="ar" dir="rtl" maxlength="200" required></label>
+    <label>Drop-off point in Arabic <input class="input" name="dropoffArabic" lang="ar" dir="rtl" maxlength="200" required></label>
+</fieldset>
+<div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit">Create draft and build days</button></div>
+</form>
+</div>
+</section>

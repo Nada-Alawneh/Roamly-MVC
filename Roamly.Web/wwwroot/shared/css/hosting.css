@@ -15,8 +15,6 @@
 .hosting-message { width: fit-content; max-width: min(88%, 620px); padding: 10px 14px; border-radius: 12px; background: #f2efe7; }
 .hosting-message--mine { justify-self: end; color: #fffdf9; background: #101a2d; }
 .hosting-message p { margin: 4px 0 0; white-space: pre-wrap; unicode-bidi: plaintext; }
-[data-request-status="Accepted"] { background: #101a2d; color: #fffdf9; }
-[data-request-status="Rejected"] { background: #f2efe7; color: #76571f; }
 .account-workspace__card .input { width: 100%; min-height: 44px; }
 .supplier-catalog__action { min-height: 42px; padding-inline: 14px; margin-top: 10px; }
 .supplier-catalog__branches { display: flex; gap: 8px 16px; flex-wrap: wrap; }

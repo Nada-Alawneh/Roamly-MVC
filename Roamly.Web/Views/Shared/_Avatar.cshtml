@@ -1,0 +1,6 @@
+@model (string? Name, string? Photo, string? Size)
+@{
+    var initials = string.Concat((Model.Name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2)
+        .Select(part => System.Globalization.StringInfo.GetNextTextElement(part))).ToUpperInvariant();
+}
+<span class="avatar @(Model.Size is null ? null : "avatar--" + Model.Size)" aria-hidden="true" data-user-content>@if (Model.Photo is null) { @initials } else { <img src="@Model.Photo" alt="" loading="lazy"> }</span>

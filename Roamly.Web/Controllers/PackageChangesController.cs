@@ -129,8 +129,9 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
-        var accepted = await changes.AcceptAsync(actor.AccountId, id, offerId, ct);
-        return Notice(id, accepted ? "Offer accepted. You can now reserve this offer." : "This offer expired or changed. Ask the agency for an updated offer.", accepted);
+        // Accepting is the reservation: the next step is the agreement, as with every other booking.
+        return await changes.AcceptAsync(actor.AccountId, id, offerId, ct) ? await Book(id, offerId, ct)
+            : Notice(id, "This offer expired or changed. Ask the agency for an updated offer.", false);
     }
 
     [Authorize(Roles = "Traveler")]
@@ -149,8 +150,9 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
         {
             return Notice(id, "The package is busy. Try the reservation again.", false);
         }
-        return bookingId is null ? Notice(id, "This offer is no longer available for reservation.", false) :
-            RedirectToAction(nameof(Booking), new { bookingId });
+        if (bookingId is null) return Notice(id, "This offer is no longer available for reservation.", false);
+        return await db.Bookings.AnyAsync(row => row.BookingId == bookingId && row.Status == "PendingPayment", ct)
+            ? LocalRedirect($"/agreements/booking/{bookingId}") : RedirectToAction(nameof(Booking), new { bookingId });
     }
 
     [Authorize(Roles = "Traveler")]

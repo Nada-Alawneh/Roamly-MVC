@@ -30,8 +30,8 @@ public sealed class BookingCheckoutController(RoamlyDbContext db, UserManager<Ro
             .SingleOrDefaultAsync(row => row.BookingId == id && row.TravelerId == actor, ct);
         if (booking is null) return NotFound();
         if (booking.PaymentMode == "None" || (!Simulation && !Sandbox)) return LocalRedirect("/jordan/my-trips");
-        if (ServiceBookingSignatures.IsOpen(booking, DateTime.UtcNow) &&
-            !await ServiceBookingSignatures.BothSignedAsync(db, booking, ct))
+        if (BookingSignatures.IsOpen(booking, DateTime.UtcNow) &&
+            !await BookingSignatures.BothSignedAsync(db, booking, ct))
             return LocalRedirect($"/agreements/booking/{id}");
         var retry = Simulation && await db.BookingPayouts.AnyAsync(row => row.BookingId == id && row.Status == "Failed" &&
             db.PaymentShares.Any(share => share.BookingId == id && share.ProviderCode == "JoPACC-Simulation"), ct);

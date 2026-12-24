@@ -5,10 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Agreements;
 
 namespace Roamly.Web.Controllers;
 
-// An unpaid reservation can be given up: the traveler cancels it, or the supplier declines a service request.
+// An unpaid reservation can be given up: the traveler cancels it, or the supplier or travel agency declines it.
 // A paid booking goes through the refund request instead.
 [Authorize(Roles = "Traveler,Supplier,Agency")]
 [AutoValidateAntiforgeryToken]
@@ -31,9 +32,9 @@ public sealed class ReservationsController(RoamlyDbContext db, UserManager<Roaml
             IF @result < 0 THROW 51071, 'Checkout is busy.', 1;
             """, ct);
         var booking = await db.Bookings.SingleOrDefaultAsync(row => row.BookingId == id &&
-            (traveler ? row.TravelerId == account.AccountId : row.PartnerId == account.AccountId && row.ServiceId != null), ct);
+            (traveler ? row.TravelerId == account.AccountId : row.PartnerId == account.AccountId), ct);
         if (booking is null) return NotFound();
-        var back = traveler ? "/jordan/my-trips" : "/supplierDashboard/catalog";
+        var back = traveler ? "/jordan/my-trips" : BookingSignatures.PartnerPage(booking);
         if (booking.Status != "PendingPayment" ||
             await db.PaymentShares.AnyAsync(row => row.BookingId == id && row.PaidUtc != null, ct) ||
             await db.JoPaccCheckoutAttempts.AnyAsync(row => row.BookingId == id, ct))

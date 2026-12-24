@@ -1,11 +1,21 @@
 @model IReadOnlyList<Roamly.Web.Controllers.EarningsController.Transfer>
-@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "My transfers"; }
-<h1>My transfers</h1>
-@if (Model.Count == 0) { <p class="account-workspace__card">No transfers yet.</p> }
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = User.IsInRole("Host") ? "My earnings" : "My transfers";
+    string Sum(bool settled) => (Model.Where(row => row.Currency == "JOD" && (row.Status == "Settled") == settled && row.Status is not ("Reversed" or "Cancelled" or "Failed"))
+        .Sum(row => row.Amount) / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+}
+<header class="workspace-page-heading"><div><h1>@ViewData["Title"]</h1><p>Your share of each paid booking, and whether it reached you.</p></div></header>
+@if (Model.Count == 0) { <p class="account-workspace__card">Nothing yet. Your share appears here after a traveler pays.</p> return; }
+<dl class="hosting-facts money-facts">
+    <div><dt>Received</dt><dd><bdi>@Sum(true)</bdi> <span>JOD</span></dd></div>
+    <div><dt>On the way to you</dt><dd><bdi>@Sum(false)</bdi> <span>JOD</span></dd></div>
+</dl>
+<div class="workspace-card-list" data-list-pager="8">
 @foreach (var transfer in Model)
 {
-    <article class="account-workspace__card">
-        <h2 offer-title="@transfer.Title" offer-booking="transfer.BookingId"></h2>
-        <p>@((transfer.Amount / (decimal)Math.Pow(10, transfer.Digits)).ToString($"F{transfer.Digits}")) @transfer.Currency · @transfer.Status</p>
+    <article class="account-workspace__card record">
+        <div class="record__head"><h2 offer-title="@transfer.Title" offer-booking="transfer.BookingId"></h2><span class="account-workspace__status">@transfer.Status</span></div>
+        <strong class="record__actions" dir="ltr">@((transfer.Amount / (decimal)Math.Pow(10, transfer.Digits)).ToString($"F{transfer.Digits}")) @transfer.Currency</strong>
     </article>
 }
+</div>

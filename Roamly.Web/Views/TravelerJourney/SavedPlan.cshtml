@@ -1,65 +1,62 @@
 @model Roamly.Web.Controllers.TravelerJourneyController.SavedPlanPage
+@using Roamly.Web.Controllers
+@using Roamly.Web.Services.Itineraries
 @{
     Layout = "~/Views/Shared/_TravelerLayout.cshtml";
     ViewData["Title"] = "Saved itinerary";
     var plan = Model.Plan;
     var path = $"/jordan/my-trips/{plan.TripPlanId}";
-    var place = plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place;
 }
-@section Styles { <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true"> }
-@await Html.PartialAsync("_TravelerAccountNav", "trips")
-<header class="workspace-page-heading">
-    @if (place is not null)
+@section Styles {
+    <link rel="stylesheet" href="/travelerDashboard/css/traveler-plan.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true">
+}
+<div class="traveler-plan">
+    <a class="trip-back" href="/jordan/my-trips"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Back to My Trips</span></a>
+    @await Html.PartialAsync("_TripSummary", Model.Summary)
+    @if (Model.ConfirmRemoval)
     {
-        <h1 data-text-en="@place.EnglishName" data-text-ar="@place.ArabicName">@place.EnglishName</h1>
+        <section class="account-workspace__card" aria-labelledby="remove-plan-title">
+            <h2 id="remove-plan-title">Remove this itinerary?</h2>
+            <p>This removes the saved itinerary from My Trips. Any reservations remain in your account.</p>
+            <form method="post" action="@path/remove" class="account-workspace__actions">
+                @Html.AntiForgeryToken()
+                <a class="btn btn--soft" href="@path">Keep itinerary</a>
+                <button class="btn btn--primary" type="submit">Remove itinerary</button>
+            </form>
+        </section>
     }
-    else { <h1 data-user-content>@plan.Title</h1> }
-    <a class="btn btn--soft" href="/jordan/my-trips">Back to My Trips</a>
-</header>
-@if (Model.ConfirmRemoval)
-{
-    <section class="account-workspace__card" aria-labelledby="remove-plan-title">
-        <h2 id="remove-plan-title">Remove this itinerary?</h2>
-        <p>This removes the saved itinerary from My Trips. Any reservations remain in your account.</p>
-        <form method="post" action="@path/remove" class="account-workspace__actions">
+    else if (Model.Edit)
+    {
+        <form method="post" action="@path/days" class="trip-form" data-trip-days data-moved-day="@ViewData["MovedDay"]">
             @Html.AntiForgeryToken()
-            <a class="btn btn--soft" href="@path">Keep itinerary</a>
-            <button class="btn btn--primary" type="submit">Remove itinerary</button>
+            <h2>Edit your days</h2>
+            @await Html.PartialAsync("_TripRoute", Model.Days)
+            @await Html.PartialAsync("_TripDays", new TravelerJourneyController.DaysEditor(Model.Days, plan.StartDate, true))
+            <div class="trip-save">
+                <a class="btn btn--soft" href="@path">Cancel</a>
+                <button type="submit" class="btn btn--primary">Save changes</button>
+            </div>
         </form>
-    </section>
-}
-else
-{
-    <div class="workspace-card-stack">
-        <section class="account-workspace__card">
-            <dl class="account-workspace__request-details">
-                @if (plan.StartDate is DateOnly start)
-                {
-                    <div><dt>Dates</dt><dd>@start.ToString("yyyy-MM-dd") @if (plan.EndDate is DateOnly end) { <span>– @end.ToString("yyyy-MM-dd")</span> }</dd></div>
-                }
-                <div><dt>Travelers</dt><dd>@plan.Travelers</dd></div>
-                @if (plan.BudgetMinor is long budget && plan.CurrencyCodeNavigation is { } currency)
-                {
-                    <div><dt>Trip budget</dt><dd>@((budget / (decimal)Math.Pow(10, currency.MinorUnitDigits)).ToString("0.###")) @plan.CurrencyCode</dd></div>
-                }
-            </dl>
-            <div class="account-workspace__actions">
+    }
+    else
+    {
+        <div class="trip-toolbar">
+            @if (!Model.Offers.Past)
+            {
                 <a class="btn btn--primary" href="#matching-offers">See matching offers</a>
-                <a class="btn btn--soft" href="@(path + "?remove=true")">Remove itinerary</a>
-            </div>
-        </section>
-        <section class="account-workspace__card">
+                <a class="btn btn--soft" href="@(path + "?edit=true")">Edit days</a>
+            }
+            <a class="trip-toolbar__remove" href="@(path + "?remove=true")">Remove itinerary</a>
+        </div>
+        <section class="trip-form">
             <h2>Your day-by-day itinerary</h2>
-            <div class="workspace-card-list">
-                @foreach (var day in plan.TripPlanDays.OrderBy(row => row.DayNumber))
-                {
-                    <article class="account-workspace__card">
-                        <h3><span>Day</span> @day.DayNumber</h3>
-                        <p class="saved-trip-description" dir="auto" data-user-content>@day.Details</p>
-                    </article>
-                }
-            </div>
+            @await Html.PartialAsync("_TripRoute", Model.Days)
+            @await Html.PartialAsync("_TripDays", new TravelerJourneyController.DaysEditor(Model.Days, plan.StartDate, false))
         </section>
-        @await Html.PartialAsync("_MatchingOffers", Model.Offers)
-    </div>
+        @if (!Model.Offers.Past) { @await Html.PartialAsync("_PlanOffers", Model.Offers) }
+    }
+</div>
+@section Scripts {
+    <script src="/travelerDashboard/js/traveler-plan.js" asp-append-version="true" defer></script>
 }

@@ -1,0 +1,33 @@
+@using Microsoft.EntityFrameworkCore
+@inject Roamly.Web.Data.RoamlyDbContext Db
+@{
+    var me = await Db.Users.AsNoTracking().Where(row => row.UserName == User.Identity!.Name)
+        .Join(Db.Accounts, row => row.AccountId, row => row.AccountId, (user, account) => new { Name = account.DisplayName, Photo = account.AvatarStorageKey })
+        .FirstAsync(Context.RequestAborted);
+}
+@* One card on every profile page: the photo other people see beside this account's name. *@
+<section class="account-workspace__card my-photo" aria-labelledby="my-photo-title">
+    @await Html.PartialAsync("_Avatar", (me.Name, me.Photo, "large"))
+    <div>
+        <h2 id="my-photo-title">Your photo</h2>
+        <p>It appears beside your name in requests and messages.</p>
+        <div class="account-workspace__actions">
+            <form method="post" action="/photos/mine" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="back" value="@Context.Request.Path">
+                <label class="btn btn--soft photo-button"><span>@(me.Photo is null ? "Add a photo" : "Change photo")</span>
+                    <input class="sr-only" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required data-photo-input data-photo-submit></label>
+                <noscript><button class="btn btn--primary" type="submit">Save</button></noscript>
+            </form>
+            @if (me.Photo is not null)
+            {
+                <form method="post" action="/photos/mine">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="back" value="@Context.Request.Path">
+                    <button class="btn btn--soft" type="submit">Remove photo</button>
+                </form>
+            }
+        </div>
+    </div>
+</section>
+<script src="/shared/js/photo-upload.js" asp-append-version="true" defer></script>

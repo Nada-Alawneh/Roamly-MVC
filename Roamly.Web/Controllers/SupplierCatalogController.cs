@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Agreements;
 using Roamly.Web.Services.Catalog;
 using Roamly.Web.Services.Hosting;
 using Roamly.Web.Services.AI;
@@ -21,45 +22,28 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
     SupplierCatalogService catalog, HostingService hosting, ServiceOfferTranslator translator) : Controller
 {
     public sealed record TeamRow(Guid Id, string Name, string? Email, string? Phone, bool Active, List<short> Branches);
-    public sealed record BookingRow(Guid Id, string Title, string Traveler, DateOnly Date, short PartySize, string Status,
-        bool SupplierSigned, bool TravelerSigned);
-    public sealed record OverviewPage(string? Business, int Drafts, int Published, int HostingPending, int UpcomingBookings, int AwaitingSignature,
-        IReadOnlyList<SignatureTask> SignatureTasks);
-    public sealed record SignatureTask(Guid Id, string Title, string Traveler, DateOnly Date);
     public sealed record Workspace(PartnerProfile? Profile, IReadOnlyList<Place> Places, IReadOnlyList<ServiceBranch> Branches,
         IReadOnlyList<SupplierCatalogService.CatalogItem> Services, IReadOnlyList<TeamRow> Team,
         IReadOnlyList<HostingService.RequestCard> AcceptedRequests, IReadOnlyList<ServiceEmployee> Assignments,
-        IReadOnlyList<BookingRow> Bookings);
+        IReadOnlyList<PartnerBookings.Row> Bookings);
     public sealed record OfferInput(Guid? Id, string? Title, string? Description, int PlaceId, short BranchId,
         short Capacity, string? Price, string? PricingUnit, string? Availability, string? MediaUrl, string? MediaKind,
         string? TitleArabic, string? DescriptionArabic, string? AvailabilityArabic);
 
-    [HttpGet("overview")]
-    public async Task<IActionResult> Overview(CancellationToken ct)
-    {
-        var supplier = await SupplierAsync(ct);
-        if (supplier is null) return Forbid();
-        var offers = await catalog.Services(supplier.Value).GroupBy(row => row.Status)
-            .Select(group => new { Status = group.Key, Count = group.Count() }).ToDictionaryAsync(row => row.Status, row => row.Count, ct);
-        var now = DateTime.UtcNow;
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, HostingService.JordanTime));
-        var awaiting = db.Bookings.AsNoTracking().Where(row => row.PartnerId == supplier && row.ServiceId != null &&
-            row.Status == "PendingPayment" && row.PaymentMode != "None" && row.PaymentExpiresUtc > now &&
-            !db.AgreementSignatures.Any(signature => signature.AgreementKind == "booking" &&
-                signature.AgreementId == row.BookingId && signature.SignerId == supplier));
-        await this.ShowArabicTitles(db, await db.Bookings.Where(row => row.PartnerId == supplier).Select(row => row.BookingId).ToListAsync(ct), ct);
-        return View(new OverviewPage(await catalog.Profiles(supplier.Value).Select(row => row.BusinessName).SingleOrDefaultAsync(ct),
-            offers.GetValueOrDefault("Draft"), offers.GetValueOrDefault("Published"),
-            await db.HostingRequests.CountAsync(row => row.SupplierId == supplier && row.Status == "Pending", ct),
-            await db.Bookings.CountAsync(row => row.PartnerId == supplier && row.Status == "Confirmed" && row.ServiceDate >= today, ct),
-            await awaiting.CountAsync(ct),
-            await awaiting.OrderBy(row => row.PaymentExpiresUtc).ThenBy(row => row.BookingId).Take(5)
-                .Select(row => new SignatureTask(row.BookingId, row.OfferTitle, row.Traveler.DisplayName, row.ServiceDate))
-                .ToListAsync(ct)));
-    }
-
+    // Services, bookings, team and profile each have their own page, all read from the same workspace.
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public Task<IActionResult> Index(CancellationToken ct) => WorkspacePage("Index", ct);
+
+    [HttpGet("bookings")]
+    public Task<IActionResult> Bookings(CancellationToken ct) => WorkspacePage("Bookings", ct);
+
+    [HttpGet("team")]
+    public Task<IActionResult> TeamPage(CancellationToken ct) => WorkspacePage("Team", ct);
+
+    [HttpGet("profile")]
+    public Task<IActionResult> ProfilePage(CancellationToken ct) => WorkspacePage("Profile", ct);
+
+    private async Task<IActionResult> WorkspacePage(string view, CancellationToken ct)
     {
         var supplierId = await SupplierAsync(ct);
         if (supplierId is null) return Forbid();
@@ -72,24 +56,18 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
             .Select(row => new TeamRow(row.EmployeeId, row.DisplayName, row.WorkEmail, row.WorkPhone, row.IsActive,
                 row.EmployeeBranches.Select(branch => branch.BranchId).ToList())).ToListAsync(ct);
         await this.ShowArabicTitles(db, await db.Bookings.Where(row => row.PartnerId == id).Select(row => row.BookingId).ToListAsync(ct), ct);
-        return View(new Workspace(await catalog.Profiles(id).AsNoTracking().SingleOrDefaultAsync(ct),
+        return View(view, new Workspace(await catalog.Profiles(id).AsNoTracking().SingleOrDefaultAsync(ct),
             await NarrativePlaceOptions.Load(db, ct, offers.Select(offer => offer.PlaceId).Distinct().ToArray()),
             await db.ServiceBranches.AsNoTracking().Include(row => row.Category).OrderBy(row => row.CategoryId).ThenBy(row => row.BranchId).ToListAsync(ct),
             offers, team,
             requests.Where(row => row.Status == "Accepted" && row.ServiceId == null && row.StartsUtc > DateTime.UtcNow).ToList(),
             await db.ServiceEmployees.AsNoTracking().Where(row => row.SupplierId == id).ToListAsync(ct),
-            await db.Bookings.AsNoTracking().Where(row => row.PartnerId == id && row.ServiceId != null &&
-                    (row.ConfirmedUtc != null || (row.Status == "PendingPayment" && row.PaymentMode != "None" && row.PaymentExpiresUtc > DateTime.UtcNow)))
-                .OrderByDescending(row => row.Status == "PendingPayment").ThenByDescending(row => row.ServiceDate)
-                .Select(row => new BookingRow(row.BookingId, row.OfferTitle, row.Traveler.DisplayName, row.ServiceDate, row.PartySize, row.Status,
-                    db.AgreementSignatures.Any(signature => signature.AgreementKind == "booking" && signature.AgreementId == row.BookingId && signature.SignerId == id),
-                    db.AgreementSignatures.Any(signature => signature.AgreementKind == "booking" && signature.AgreementId == row.BookingId && signature.SignerId == row.TravelerId)))
-                .ToListAsync(ct)));
+            await PartnerBookings.ListAsync(db, id, ct)));
     }
 
     [AllowAnonymous]
     [HttpGet("/experiences/local")]
-    public async Task<IActionResult> PublicCatalog(CancellationToken ct) => View("PublicCatalog", await catalog.PublicAsync(ct));
+    public IActionResult PublicCatalog() => LocalRedirect("/jordan/offers?kind=services");
 
     [HttpPost("profile")]
     public async Task<IActionResult> Profile(string? businessName, string? registrationNumber, string? phone, CancellationToken ct)
@@ -100,14 +78,14 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         registrationNumber = registrationNumber?.Trim();
         phone = phone?.Trim();
         if (businessName is not { Length: > 0 and <= 160 } || phone?.Length > 32)
-            return Feedback("Check your business name and contact number.");
+            return Feedback("Check your business name and contact number.", page: nameof(ProfilePage));
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var profile = await db.PartnerProfiles.SingleOrDefaultAsync(row => row.AccountId == id, ct);
         if (profile is null)
         {
             if (registrationNumber is not { Length: > 0 and <= 100 })
-                return Feedback("Enter the registration number for your approved supplier account.");
+                return Feedback("Enter the registration number for your approved supplier account.", page: nameof(ProfilePage));
             profile = new PartnerProfile { AccountId = id.Value, RegistrationNumber = registrationNumber, ReviewStatus = "Approved" };
             db.PartnerProfiles.Add(profile);
         }
@@ -116,7 +94,7 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         profile.ContactPhone = phone;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return Feedback("Supplier profile saved.", true);
+        return Feedback("Supplier profile saved.", true, nameof(ProfilePage));
     }
 
     [HttpPost("team")]
@@ -132,8 +110,8 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         if (name is not { Length: > 0 and <= 120 } || phone?.Length > 32 ||
             (email is { Length: > 0 } && (email.Length > 254 || !new EmailAddressAttribute().IsValid(email))) ||
             selected.Length == 0 || await db.ServiceBranches.CountAsync(row => selected.Contains(row.BranchId), ct) != selected.Length)
-            return Feedback("Check the team member's name, contact details and service branches.");
-        if (!await catalog.Profiles(id.Value).AnyAsync(ct)) return Feedback("Save your supplier profile first.");
+            return Feedback("Check the team member's name, contact details and service branches.", page: nameof(TeamPage));
+        if (!await catalog.Profiles(id.Value).AnyAsync(ct)) return Feedback("Save your supplier profile first.", page: nameof(ProfilePage));
 
         var employee = employeeId is null ? new Employee { SupplierId = id.Value } :
             await db.Employees.Include(row => row.EmployeeBranches)
@@ -143,7 +121,7 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         var oldBranches = removed.Select(branch => branch.BranchId).ToArray();
         if (oldBranches.Length > 0 && await db.ServiceEmployees.AnyAsync(row =>
                 row.EmployeeId == employee.EmployeeId && oldBranches.Contains(row.BranchId), ct))
-            return Feedback("Remove the existing service assignment before removing its branch.");
+            return Feedback("Remove the existing service assignment before removing its branch.", page: nameof(TeamPage));
         db.EmployeeBranches.RemoveRange(removed);
         foreach (var branch in selected.Except(employee.EmployeeBranches.Select(row => row.BranchId)))
             employee.EmployeeBranches.Add(new EmployeeBranch { BranchId = branch });
@@ -153,7 +131,7 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         employee.IsActive = active;
         if (employeeId is null) db.Employees.Add(employee);
         await db.SaveChangesAsync(ct);
-        return Feedback("Team member saved.", true);
+        return Feedback("Team member saved.", true, nameof(TeamPage));
     }
 
     [HttpPost("service")]
@@ -305,7 +283,8 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         }
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return Feedback("Service team saved.", true);
+        TempData["HostingNotice"] = "Service team saved.";
+        return LocalRedirect($"/supplierDashboard/catalog#service-{serviceId}");
     }
 
     [HttpPost("publication")]
@@ -313,9 +292,10 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
     {
         var id = await SupplierAsync(ct);
         if (id is null) return Forbid();
-        return await catalog.SetPublicationAsync(id.Value, serviceId, publish, ct)
-            ? Feedback(publish ? "Service published." : "Service unpublished.", true)
-            : Feedback("Publishing requires paid registration, an active subscription and an available service.");
+        var changed = await catalog.SetPublicationAsync(id.Value, serviceId, publish, ct);
+        Feedback(!changed ? "Publishing requires paid registration, an active subscription and an available service."
+            : publish ? "Service published." : "Service unpublished.", changed);
+        return LocalRedirect($"/supplierDashboard/catalog#service-{serviceId}");
     }
 
     private async Task<Guid?> SupplierAsync(CancellationToken ct)
@@ -328,10 +308,10 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
             .Select(row => (Guid?)row.AccountId).SingleOrDefaultAsync(ct);
     }
 
-    private IActionResult Feedback(string message, bool saved = false)
+    private IActionResult Feedback(string message, bool saved = false, string page = nameof(Index))
     {
         TempData[saved ? "HostingNotice" : "HostingError"] = message;
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(page);
     }
 
     private static bool TryPrice(string? input, out long minor)

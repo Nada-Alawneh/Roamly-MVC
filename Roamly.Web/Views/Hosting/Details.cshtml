@@ -3,54 +3,68 @@
     Layout = "_Layout";
     ViewData["Title"] = "Hosting request";
     var request = Model.Request;
+    var open = request.Status == "Pending" && request.StartsUtc > DateTime.UtcNow;
 }
-<header class="workspace-page-heading">
-    <h1>Hosting request</h1>
-    <div class="account-workspace__actions">
-        <a class="btn btn--soft" href="/hosting">Back to hosting requests</a>
-        @if (request.Status == "Pending") { <a class="btn btn--soft" href="#hosting-compose">Ask for clarification</a> }
-        @if (request.Status == "Accepted") { <a href="/agreements/hosting/@request.Id">Review and sign agreement</a> }
-        @if (!Model.IsSupplier) { <a href="/assistant?recordId=@request.Id">Summarize request with AI</a> }
-    </div>
-</header>
-<p><span>@(Model.IsSupplier ? "Local host" : "Supplier")</span> · <strong data-user-content>@(Model.IsSupplier ? request.Host : request.Supplier)</strong></p>
+<p class="workspace-back"><a href="/hosting">@(Model.IsSupplier ? "Back to hosting requests" : "Back to my requests")</a></p>
+<header class="workspace-page-heading"><h1>Hosting request</h1></header>
+@if (!Model.IsSupplier && open)
+{
+    <section class="account-workspace__card hosting-decision" id="hosting-decision" aria-labelledby="hosting-decision-title">
+        <h2 id="hosting-decision-title">Can you welcome these guests?</h2>
+        <form method="post" action="/hosting/@request.Id/decision">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="termsVersion" value="@Convert.ToBase64String(request.Version)">
+            <div class="hosting-decision__buttons">
+                <button type="submit" class="btn btn--primary" name="decision" value="Accepted"><span aria-hidden="true">✓</span> <span>Yes, I accept</span></button>
+                <a class="btn btn--soft" href="#hosting-compose"><span aria-hidden="true">?</span> <span>I have a question</span></a>
+            </div>
+        </form>
+        <details>
+            <summary>No, I cannot this time</summary>
+            <p>Tap the reason and we will tell the supplier politely.</p>
+            <form method="post" action="/hosting/@request.Id/decision" class="hosting-decision__reasons" data-decline-form>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="termsVersion" value="@Convert.ToBase64String(request.Version)">
+                <input type="hidden" name="decision" value="Rejected">
+                @foreach (var (english, arabic) in new[] { ("I am busy on this day.", "مشغولة بهاليوم."), ("The number of guests is too large for me.", "عدد الضيوف كبير عليّ."),
+                    ("I do not cook this dish.", "ما بطبخ هالأكلة."), ("The fee does not suit me.", "الأجر ما بناسبني.") })
+                {
+                    <button type="submit" class="btn btn--soft" name="reason" value="@english" data-value-en="@english" data-value-ar="@arabic" data-text-en="@english" data-text-ar="@arabic">@english</button>
+                }
+            </form>
+        </details>
+    </section>
+}
+@if (request.Status == "Accepted")
+{
+    <section class="account-workspace__card hosting-after">
+        <p>@(Model.IsSupplier ? "The host accepted. Sign the agreement, then publish the cooking experience." : "You accepted this request. Sign the agreement to finish.")</p>
+        <div class="account-workspace__actions">
+            <a class="btn btn--primary" href="/agreements/hosting/@request.Id">Review and sign agreement</a>
+            @if (Model.IsSupplier) { <a class="btn btn--soft" href="/supplierDashboard/catalog#new-service">Prepare the cooking experience</a> }
+        </div>
+    </section>
+}
 <div id="hosting-updates" data-updates-url="/hosting/@request.Id/updates">
     @await Html.PartialAsync("_ThreadUpdates", Model)
 </div>
-@if (!Model.IsSupplier && request.Status == "Pending")
-{
-    <section class="account-workspace__card" id="hosting-decision" aria-labelledby="hosting-decision-title">
-        <h2 id="hosting-decision-title">Your decision</h2>
-        <form class="account-workspace__review" method="post" action="/hosting/@request.Id/decision">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="termsVersion" value="@Convert.ToBase64String(request.Version)">
-            <p>Accepting confirms the agreed date, guests and fee.</p>
-            <label>Reason if declining <input class="input" name="reason" maxlength="500" /></label>
-            <div class="account-workspace__actions">
-                <button type="submit" class="btn btn--primary" name="decision" value="Accepted">Accept request</button>
-                <button type="submit" class="btn btn--soft" name="decision" value="Rejected">Decline request</button>
-            </div>
-        </form>
-    </section>
-}
-@if (Model.IsSupplier && request.Status == "Pending")
+<form class="account-workspace__card hosting-compose" method="post" action="/hosting/@request.Id/messages">
+    @Html.AntiForgeryToken()
+    <label for="hosting-compose">Your message</label>
+    <textarea class="input" id="hosting-compose" name="body" rows="2" maxlength="2000" dir="auto" required></textarea>
+    <button class="btn btn--primary" type="submit">Send</button>
+</form>
+@if (Model.IsSupplier && open)
 {
     <details class="account-workspace__card">
-        <summary>Update hosting terms</summary>
+        <summary>Change the date, guests or fee</summary>
         <form method="post" action="/hosting/@request.Id/terms" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
             <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required value="@TimeZoneInfo.ConvertTimeFromUtc(request.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-ddTHH:mm")"></label>
             <label>Guests <input class="input" name="partySize" type="number" min="1" max="100" required value="@request.PartySize"></label>
-            <label>Hosting fee <input class="input" name="fee" type="number" min=".001" max="100000" step=".001" required value="@(request.FeeMinor / 1000m)"></label>
-            <div><button class="btn btn--primary" type="submit">Save hosting terms</button></div>
+            <label>Host fee (JOD) <input class="input" name="fee" type="number" min=".001" max="100000" step=".001" required value="@((request.FeeMinor / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))"></label>
+            <div><button class="btn btn--primary" type="submit">Save changes</button></div>
         </form>
     </details>
 }
-<form class="account-workspace__card account-workspace__review" method="post" action="/hosting/@request.Id/messages">
-    @Html.AntiForgeryToken()
-    <label>Your message <textarea class="input" id="hosting-compose" name="body" rows="3" maxlength="2000" dir="auto" required></textarea></label>
-    <div><button class="btn btn--primary" type="submit">Send message</button></div>
-</form>
-@section Scripts {
-    <script src="/shared/js/hosting-thread.js" defer></script>
-}
+@section Scripts { <script src="/shared/js/hosting-thread.js" asp-append-version="true" defer></script> }

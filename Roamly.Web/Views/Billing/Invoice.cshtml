@@ -8,15 +8,7 @@
         "commission" => "Commission statement", "refund" => "Refund receipt", _ => "Transfer statement" };
     var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
     var amount = (row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString("F" + row.Digits) + " " + row.Currency;
-}
-@if (TempData["PaidPlan"] is not null)
-{
-    <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
-    <section class="account-workspace__card pay-success invoice-actions" role="status">
-        <h2>Payment successful</h2>
-        <p>Your plan is active.</p>
-        <div class="account-workspace__actions"><a class="btn btn--primary" href="/jordan/plan?result=true">Continue my itinerary</a></div>
-    </section>
+    var total = row.Type switch { "refund" => "Refunded to you", "transfer" => "Transferred amount", "commission" => "Roamly commission", _ => "Total paid" };
 }
 <div class="account-workspace__actions invoice-actions">
     <a class="btn btn--soft" href="/billing">Back to billing</a>
@@ -25,18 +17,38 @@
 <article class="account-workspace__card invoice">
     <header class="invoice__head">
         <img src="/shared/assets/img/logo.png" alt="Roamly" width="150" height="60">
-        <div><h1>@kind</h1><p dir="ltr">@number</p></div>
+        <div><h1>@kind</h1><p dir="ltr">@number</p><p dir="ltr">@date.ToString("yyyy-MM-dd HH:mm")</p></div>
+        <span class="invoice__status">@row.Status</span>
     </header>
+    <div class="invoice__parties">
+        @foreach (var (label, party) in new[] { ("Issued by", Model.From), ("Issued to", Model.To) })
+        {
+            <section>
+                <h2>@label</h2>
+                <strong data-user-content>@party.Name</strong>
+                @if (party.Detail is not null) { <span>@party.Detail</span> }
+                @if (party.Email is not null) { <span dir="ltr" data-user-content>@party.Email</span> }
+            </section>
+        }
+    </div>
+    <h2 class="invoice__for">For</h2>
+    <p class="invoice__subject">@if (row.Type == "subscription") { <strong>@row.Title</strong> } else { <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong> }</p>
     <dl class="account-workspace__request-details">
-        <div><dt>Account</dt><dd data-user-content>@Model.Party</dd></div>
-        <div><dt>Date and time in Jordan</dt><dd>@date.ToString("yyyy-MM-dd HH:mm")</dd></div>
-        <div><dt>Status</dt><dd>@row.Status</dd></div>
-        @if (row.BookingId is Guid booking) { <div><dt>Booking reference</dt><dd style="overflow-wrap:anywhere">@booking</dd></div> }
+        @foreach (var line in Model.Lines)
+        {
+            <div><dt>@line.Label</dt><dd>@if (line.Written) { <bdi data-user-content>@line.Value</bdi> } else { <span>@line.Value</span> }</dd></div>
+        }
+        @if (row.BookingId is Guid booking) { <div><dt>Booking number</dt><dd dir="ltr">@booking.ToString("N")[..8].ToUpperInvariant()</dd></div> }
     </dl>
     <table class="invoice__lines">
-        <thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
-        <tbody><tr>@if (row.Type == "subscription") { <td>@row.Title</td> } else { <td offer-title="@row.Title" offer-booking="row.BookingId"></td> }<td dir="auto">@amount</td></tr></tbody>
-        <tfoot><tr><th scope="row">Total</th><td dir="auto">@amount</td></tr></tfoot>
+        <tbody>
+            @foreach (var line in Model.Breakdown)
+            {
+                <tr><th scope="row">@line.Label</th><td dir="auto">@line.Value</td></tr>
+            }
+        </tbody>
+        <tfoot><tr><th scope="row">@total</th><td dir="auto">@amount</td></tr></tfoot>
     </table>
+    @if (Model.PaidBy is not null) { <p class="invoice__method">@Model.PaidBy</p> }
     <p class="invoice__foot">From the whole world to Jordan.</p>
 </article>

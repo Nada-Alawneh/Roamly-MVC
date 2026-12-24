@@ -27,7 +27,7 @@
 
     <section class="food-intro" aria-labelledby="food-stories">
         <h2 id="food-stories">كل أكلة إلها حكاية.</h2>
-        <nav class="food-index" aria-label="فهرس الأطباق">
+        <nav class="food-index" aria-label="فهرس الأطباق" data-tabs data-tabs-steps>
             @foreach(var dish in Model) { <a href="#@dish.Id">@dish.Name</a> }
         </nav>
     </section>

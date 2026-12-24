@@ -1,6 +1,5 @@
 @using Microsoft.EntityFrameworkCore
 @using System.Security.Claims
-@using System.Globalization
 @inject Roamly.Web.Data.RoamlyDbContext Db
 @{
     var admin = User.IsInRole("Admin");
@@ -11,33 +10,36 @@
     var applicant = !admin && !host && !supplier && !agency && !traveler;
     var role = admin ? "Admin" : host ? "Local host" : supplier ? "Supplier" : agency ? "Travel agency" : traveler ? "Traveler" : "Application status";
     var name = role;
+    string? photo = null;
     if (!applicant && Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
     {
-        name = await (from user in Db.Users.AsNoTracking()
+        var person = await (from user in Db.Users.AsNoTracking()
                       join account in Db.Accounts.AsNoTracking() on user.AccountId equals account.AccountId
                       where user.Id == userId
-                      select account.DisplayName).FirstOrDefaultAsync(Context.RequestAborted) ?? name;
+                      select new { account.DisplayName, account.AvatarStorageKey }).FirstOrDefaultAsync(Context.RequestAborted);
+        name = person?.DisplayName ?? name;
+        photo = person?.AvatarStorageKey;
     }
-    var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2)
-        .Select(part => StringInfo.GetNextTextElement(part))).ToUpperInvariant();
 }
 @if (User.Identity?.IsAuthenticated == true || User.Identities.Any(identity => identity.IsAuthenticated))
 {
-    <details class="workspace-account" data-workspace-account data-profile-email="@(applicant ? null : User.Identity?.Name)">
+    <details class="workspace-account" data-workspace-account>
         <summary aria-label="Account menu">
-            <span class="workspace-account__avatar" aria-hidden="true" data-user-content>@initials</span>
+            @await Html.PartialAsync("_Avatar", (name, photo, (string?)null))
             <span class="workspace-account__label">@role</span>
             <span aria-hidden="true">⌄</span>
         </summary>
         <div class="workspace-account__panel">
             <strong data-user-content="@(!applicant ? "" : null)">@name</strong>
             @if (supplier) {
-                <a href="/supplierDashboard/catalog#supplier-profile">My Profile</a>
+                <a href="/supplierDashboard/catalog/profile">My Profile</a>
             }
-            @if (agency) { <a href="/agencyDashboard/package-studio#agency-profile">Office profile</a> }
-            @if (host) { <a href="/hosting#hosting-profile">Hosting profile and availability</a> }
+            @if (agency) { <a href="/agencyDashboard/package-studio/profile">Office profile</a> }
+            @if (host) { <a href="/hosting/profile">My Profile</a> }
+            @if (admin) { <a href="/account/preferences">My Profile</a> }
             @if (traveler) { <a href="/travelerDashboard/settings.html">Account Settings</a> }
             <a href="/inbox/notifications">Notifications</a>
+            @if (!applicant) { <a href="/flow-chart">Flow chart</a> }
             <a href="/">Main site</a>
             @if (applicant)
             {

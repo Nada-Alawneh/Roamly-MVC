@@ -1,20 +1,23 @@
 @model Roamly.Web.Controllers.AgreementsController.Page
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = Model.Heading; }
-<p class="workspace-back"><a href="@Model.BackLink">Back to related record</a></p>
+<p class="workspace-back"><a href="@Model.BackLink">@(Model.BackLink.StartsWith("/jordan/my-trips", StringComparison.Ordinal) ? "Back to My Trips"
+    : Model.BackLink.EndsWith("/bookings", StringComparison.Ordinal) ? "Back to bookings" : "Back to related record")</a></p>
 @if (Model.BeforePayment && User.IsInRole("Traveler"))
 {
     <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
     @await Html.PartialAsync("_CheckoutSteps", (new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }, Model.CanPay ? 2 : 1))
 }
+<div class="agreement-layout">
 <section class="account-workspace__card">
     <h1>@Model.Heading</h1>
     @if (Model.BeforePayment)
     {
-        <p>Both signatures are required before payment.</p>
+        @if (User.IsInRole("Traveler") && Model.CanSign) { <p>@(Model.WithAgency ? "Read the terms, then sign. Payment opens once the travel agency signs too." : "Read the terms, then sign. Payment opens once the supplier signs too.")</p> }
+        else if (Model.CanSign) { <p>Read the terms, then sign. The traveler pays after both signatures.</p> }
         @if (Model.CanPay) { <a class="btn btn--primary" href="/checkout/bookings/@Model.Id">Pay with JoPACC</a> }
         else if (!Model.CanSign)
         {
-            <p>@(User.IsInRole("Traveler") ? "Waiting for supplier signature" :
+            <p>@(User.IsInRole("Traveler") ? Model.WithAgency ? "You signed. The travel agency signs next, then we notify you to pay." : "You signed. The supplier signs next, then we notify you to pay." :
                 Model.Signatures.Count == 2 ? "Waiting for traveler payment" : "Waiting for traveler signature")</p>
         }
     }
@@ -32,11 +35,11 @@
             <div>
                 <dt data-user-content>@(signature?.SignerName ?? signer.Name)</dt>
                 <dd>
-                    @if (signature is null) { <span>@(Model.PaymentRequiredForService && !Model.BeforePayment ? "Signature not recorded" : "Awaiting signature")</span> }
+                    @if (signature is null) { <span>@(Model.SigningClosed ? "Signature not recorded" : "Awaiting signature")</span> }
                     else
                     {
                         <span>Signed</span> <time>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(signature.SignedUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time>
-                        <canvas class="signature-pad signature-pad--preview" width="800" height="240"
+                        <canvas class="signature-pad signature-pad--preview" width="800" height="320"
                             aria-label="Saved handwritten signature" data-signature-preview="@signature.InkJson"></canvas>
                     }
                 </dd>
@@ -53,7 +56,7 @@
             <input type="hidden" name="ink">
             <input type="hidden" name="termsVersion" value="@Model.TermsVersion">
             <p>Use your finger or mouse to sign in the box.</p>
-            <canvas class="signature-pad" width="1000" height="300" data-signature-canvas aria-label="Draw your signature"></canvas>
+            <canvas class="signature-pad" width="1000" height="400" data-signature-canvas aria-label="Draw your signature"></canvas>
             <div class="account-workspace__actions">
                 <button class="btn" type="button" data-signature-clear>Clear signature</button>
             </div>
@@ -62,4 +65,5 @@
         </form>
     </section>
 }
+</div>
 @section Scripts { <script src="/shared/js/agreement-signature.js" defer></script> }

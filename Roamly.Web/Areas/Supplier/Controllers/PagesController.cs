@@ -12,7 +12,7 @@ public sealed class PagesController : Controller
     public IActionResult Index() => LocalRedirect("/supplierDashboard/catalog/overview");
 
     [HttpGet("profile.html")]
-    public IActionResult Profile() => LocalRedirect("/supplierDashboard/catalog#supplier-profile");
+    public IActionResult Profile() => LocalRedirect("/supplierDashboard/catalog/profile");
 
     [HttpGet("supplier-dashboard.html")]
     public IActionResult SupplierDashboard() => LocalRedirect("/supplierDashboard/catalog/overview");

@@ -873,12 +873,6 @@ function initPlanner() {
     return (sessionStorage.getItem("roamlySignedInEmail") || localStorage.getItem("roamlySignedInEmail") || "").trim().toLowerCase();
   }
 
-  function hasUsedFreePlan(email) {
-    var key = "roamlyFreePlanUsed:" + email;
-    try { if (localStorage.getItem(key) === "1") return true; } catch (error) {}
-    try { return sessionStorage.getItem(key) === "1"; } catch (error) { return false; }
-  }
-
   var generateButton = form.querySelector('button[type="submit"]');
   function setGenerateButtonLabel(label) {
     if (generateButton) generateButton.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> ' + label;
@@ -1428,17 +1422,6 @@ function initPlanner() {
       return;
     }
 
-    if (window.RoamlyPlatform ? RoamlyPlatform.generationAccess() === "upgrade" : hasUsedFreePlan(email)) {
-      sessionStorage.setItem("roamlyPendingPlanner", JSON.stringify(readPlannerValues()));
-      sessionStorage.setItem("roamlyPlannerExplicitResume", "1");
-      var paywall = document.getElementById("paywall");
-
-      if (paywall && typeof paywall.showModal === "function") paywall.showModal();
-      else window.location.href = "pricing.html";
-      return;
-    }
-
-    if(window.RoamlyPlatform && !RoamlyPlatform.consumeGeneration()) return;
     form.dataset.generating = "true"; generateButton.disabled = true;
     setGenerateButtonLabel("Preparing your itinerary and offers…");
     window.setTimeout(function(){
@@ -1962,24 +1945,112 @@ function initSignInJourney() {
   var registerOnly = document.querySelectorAll("[data-register-only]");
   var mode = "login";
   var accountType = form.elements.accountType;
-  var companyField = form.querySelector("[data-company-field]");
-  var newPasswordField = form.querySelector("[data-new-password]");
-  var newPassword = form.elements.newPassword;
+  var passwordField = form.querySelector("[data-password-field]");
+  var codeField = form.querySelector("[data-code-field]");
+  var codeInput = form.elements.code;
+  var codeStart = form.querySelector("[data-code-start]");
+  var codeResend = form.querySelector("[data-code-resend]");
+  var stepList = form.querySelector("[data-role-steps]");
+  var progress = form.querySelector("[data-progress]");
+  var backButton = form.querySelector("[data-part-back]");
+  // A new account is filled in one short part at a time. Only a host describes her home, her dishes and her days.
+  const rolePartNames = { traveler: ["role", "account"], supplier: ["role", "account", "company"], agency: ["role", "account", "company"], host: ["role", "account", "home", "food", "days"] };
+  const partCopy = {
+    role: ['<span>Join Roamly</span>', "Choose how you will use Roamly."],
+    account: ['<span>Your details</span>', "We use them to sign you in and to reach you."],
+    company: ['<span>Your business</span>', "Our team checks these details before opening your workspace."],
+    home: ['<span>You and your home</span>', "Tell us where you welcome your guests."],
+    food: ['<span>Your cooking</span>', "Tap the dishes you cook. The photos help you get chosen."],
+    days: ['<span>Your guests</span>', "Choose what suits you. You can change it at any time."]
+  };
+  let part = 0;
+  var applicationLink = document.getElementById("application-inbox-link");
+  var resendTimer = 0;
+  var canResend = false;
+
+  // The path from a new account to its first page. Each role sees only its own steps.
+  const roleSteps = {
+    traveler: ["Confirm your email", "Start planning your trip"],
+    host: ["Confirm your email", "Roamly reviews your application", "Choose a new password", "Open your free workspace"],
+    supplier: ["Confirm your email", "Roamly reviews your application", "Choose a new password", "Pay the one-time registration fee", "Choose a monthly or annual plan and pay", "Open your workspace"]
+  };
+  roleSteps.agency = roleSteps.supplier;
+
+  function showSteps(role, current) {
+    const steps = roleSteps[role];
+    form.querySelector("[data-role-next]").hidden = !steps;
+    form.querySelector("[data-next-title]").hidden = current >= 0;
+    stepList.replaceChildren(...(steps || []).map((text, index) => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      if (index < current) item.className = "is-done";
+      if (index === current) item.setAttribute("aria-current", "step");
+      return item;
+    }));
+  }
   var confirmField = confirmPassword.closest("label");
+  function partNames() { return rolePartNames[accountType.value]; }
+  function currentPart() { return form.querySelector('[data-part="' + (mode === "register" ? partNames()[part] : "account") + '"]'); }
+  function showPart(index, focus) {
+    part = index;
+    const registering = mode === "register", names = partNames(), last = part === names.length - 1;
+    form.querySelectorAll("[data-part]").forEach(function (element) { element.hidden = element !== currentPart(); });
+    progress.hidden = !registering;
+    backButton.hidden = !registering || part === 0;
+    form.querySelector("[data-terms-field]").hidden = !registering || !last;
+    if (!registering) return;
+    progress.replaceChildren(...names.map(function (name, place) {
+      const item = document.createElement("li");
+      if (place < part) item.className = "is-done";
+      if (place === part) item.setAttribute("aria-current", "step");
+      item.dataset.userContent = "";
+      item.textContent = place < part ? "✓" : place + 1;
+      return item;
+    }));
+    title.innerHTML = partCopy[names[part]][0];
+    intro.textContent = partCopy[names[part]][1];
+    submitLabel.textContent = last ? "Create Account" : "Continue";
+    showSteps(last ? accountType.value : "", -1);
+    feedback.hidden = true;
+    if (!focus) return;
+    form.closest(".auth-panel").scrollTop = 0;
+    if (window.innerWidth <= 700) window.scrollTo(0, 0);
+    currentPart().querySelector("input:not([type=file]):not([type=checkbox]),select")?.focus({ preventScroll: true });
+  }
+  function partIsReady() {
+    const wrong = [...currentPart().querySelectorAll("input,select,textarea")].find(field => !field.closest("[hidden]") && !field.checkValidity());
+    if (wrong) { wrong.reportValidity(); return false; }
+    if (partNames()[part] === "account" && password.value !== confirmPassword.value) { showMessage("The two passwords are not the same.", true); return false; }
+    if (partNames()[part] === "account" && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d])/.test(password.value)) {
+      showMessage("Use at least 6 characters with upper and lower case letters, a number and a symbol.", true);
+      return false;
+    }
+    if (partNames()[part] === "food" && !form.querySelector('[name="host.dishes"]:checked') && !form.elements["host.otherDishes"].value.trim()) {
+      showMessage("Choose at least one dish you cook.", true);
+      return false;
+    }
+    return true;
+  }
+  backButton.addEventListener("click", function () { showPart(part - 1, true); });
   function updateCompanyField() {
-    companyField.hidden = mode !== "register" || !["supplier", "agency"].includes(accountType.value);
-    form.querySelector("[data-host-field]").hidden = mode !== "register" || accountType.value !== "host";
-    form.querySelector("[data-company-terms]").hidden = companyField.hidden;
+    const phoneField = form.querySelector("[data-phone-field]");
+    phoneField.hidden = mode !== "register" || accountType.value === "traveler";
+    form.elements.phone.required = !phoneField.hidden;
+    form.querySelector("[data-password-hint]").hidden = mode !== "register" && mode !== "password";
     const agencyField = form.querySelector("[data-agency-field]");
     agencyField.hidden = mode !== "register" || accountType.value !== "agency";
     form.elements.agencyLicense.required = !agencyField.hidden;
     const supplierField = form.querySelector("[data-supplier-field]");
     supplierField.hidden = mode !== "register" || accountType.value !== "supplier";
     form.elements.supplierRegistration.required = !supplierField.hidden;
-    confirmField.hidden = mode !== "register";
+    confirmField.hidden = mode !== "register" && mode !== "password";
     confirmPassword.required = !confirmField.hidden;
   }
-  accountType.addEventListener("change", updateCompanyField);
+  form.addEventListener("input", function () { if (mode === "register") feedback.hidden = true; });
+  form.querySelector(".role-cards").addEventListener("change", function () {
+    updateCompanyField();
+    showPart(0);
+  });
 
   function showMessage(text, isError) {
     feedback.textContent = window.RoamlyI18n?.translate(text) || text;
@@ -1990,29 +2061,43 @@ function initSignInJourney() {
   function setMode(nextMode) {
     mode = nextMode;
     document.body.dataset.authMode = mode;
-    newPasswordField.hidden = true;
-    newPassword.value = "";
+    window.clearInterval(resendTimer);
     updateCompanyField();
     var registering = mode === "register";
-    title.innerHTML = registering ? 'Create your <span>account.</span>' : 'Welcome <span>back.</span>';
-    intro.textContent = registering
-      ? "A few details now, and your next journey is closer."
-      : "Sign in to pick up where your next great journey begins.";
-    submitLabel.textContent = registering ? "Create Account" : "Sign In";
-    switchPrompt.textContent = registering ? "Already have an account?" : "New to Roamly?";
-    switchButton.textContent = registering ? "Sign in" : "Create an account";
-    loginOnly.forEach(function (element) { element.hidden = registering; });
+    var signingIn = mode === "login";
+    const copy = {
+      login: ['Welcome <span>back.</span>', "Sign in to pick up where your next great journey begins.", "Sign In"],
+      register: ['Create your <span>account.</span>', "A few details now, and your next journey is closer.", "Create Account"],
+      request: ['Sign in with a <span>code.</span>', "Enter your email and we will send you a 6-digit code. No password needed.", "Send code"],
+      code: ['Check your <span>inbox.</span>', "Enter the 6-digit code from the latest email. It works for 10 minutes.", "Confirm code"],
+      password: ['Choose a new <span>password.</span>', "Your application is approved. Choose a new password to continue.", "Save and continue"],
+      status: ['<span>Your application</span>', "This is where your application stands now.", ""]
+    }[mode];
+    title.innerHTML = copy[0];
+    intro.textContent = copy[1];
+    submitLabel.textContent = copy[2];
+    switchPrompt.textContent = signingIn ? "New to Roamly?" : registering ? "Already have an account?" : "";
+    switchButton.textContent = signingIn ? "Create an account" : registering ? "Sign in" : "Back to sign in";
+    form.querySelector(".auth-submit").hidden = mode === "status";
+    email.closest("label").hidden = mode === "status" || mode === "password";
+    passwordField.hidden = !signingIn && !registering && mode !== "password";
+    form.querySelector("[data-password-label]").textContent = mode === "password" ? "New password" : "Password";
+    codeField.hidden = mode !== "code";
+    codeInput.required = mode === "code";
+    codeInput.value = "";
+    codeResend.hidden = mode !== "code" || !canResend;
+    applicationLink.hidden = true;
+    showSteps("", -1);
+    loginOnly.forEach(function (element) { element.hidden = !signingIn; });
     registerOnly.forEach(function (element) { element.hidden = !registering; });
     fullName.required = registering;
     updateCompanyField();
-    terms.required = registering;
-    password.autocomplete = registering ? "new-password" : "current-password";
+    password.autocomplete = registering || mode === "password" ? "new-password" : "current-password";
     confirmPassword.autocomplete = "new-password";
     feedback.hidden = true;
     feedback.textContent = "";
+    showPart(0);
   }
-
-
 
   function readAccounts() {
     try { return JSON.parse(localStorage.getItem("roamlyLocalAccounts") || "[]"); }
@@ -2104,16 +2189,15 @@ function initSignInJourney() {
     var nextPage = new URLSearchParams(window.location.search).get("next");
     var signedAccount = readAccounts().find(function (account) { return account.email === emailValue; });
       var destination = nextPage === "workflow-notifications" ? "/inbox/notifications"
-      : signedAccount?.role === "admin" ? "../adminDashboard/account-reviews"
+      : signedAccount?.role === "admin" ? "../adminDashboard/overview"
       : signedAccount?.role === "supplier" ? "/supplierDashboard/catalog/overview"
       : signedAccount?.role === "agency" ? "/agencyDashboard/package-studio"
-      : signedAccount?.role === "host" ? "../hosting"
+      : signedAccount?.role === "host" ? "../hosting/overview"
       : /^service-chat-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nextPage || "")
       ? "/inbox/service/" + nextPage.slice("service-chat-".length)
       : nextPage === "roamly-assistant" ? "/assistant"
       : nextPage === "community" ? "/travelerDashboard/community.html"
-      : nextPage === "jordan-plan" ? "/jordan/plan?result=true"
-      : /^plan-traveler-(trip|monthly|annual)$/.test(nextPage || "") ? "/traveler-plans/" + nextPage.slice(5)
+      : nextPage === "jordan-plan" ? "/jordan/plan/result"
       : nextPage === "resume-reservation" ? "/jordan/reserve/resume"
       : (nextPage === "../agencyDashboard/packages.html" || nextPage?.startsWith("../agencyDashboard/packages.html?")) ? nextPage
       : /^package-change-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nextPage || "")
@@ -2134,12 +2218,59 @@ function initSignInJourney() {
   }
 
   switchButton.addEventListener("click", function () {
+    password.value = "";
+    confirmPassword.value = "";
+    canResend = false;
     setMode(mode === "login" ? "register" : "login");
   });
+
+  // The password stays in the form until the code is accepted, because a new account needs it to ask for another code.
+  function openCode(role) {
+    canResend = true;
+    setMode("code");
+    showSteps(role, 0);
+    waitToResend();
+    codeInput.focus();
+  }
+
+  function waitToResend() {
+    let seconds = 60;
+    const label = () => window.RoamlyI18n?.translate("Send a new code") || "Send a new code";
+    const tick = () => {
+      codeResend.disabled = seconds > 0;
+      codeResend.textContent = seconds > 0 ? label() + " (" + seconds + ")" : "Send a new code";
+      if (seconds-- <= 0) window.clearInterval(resendTimer);
+    };
+    window.clearInterval(resendTimer);
+    resendTimer = window.setInterval(tick, 1000);
+    tick();
+  }
+
+  function requestCode() {
+    return send("/account/session/code/request", { email: email.value.trim().toLowerCase(), password: password.value || null });
+  }
+
+  codeStart.addEventListener("click", function () {
+    password.value = "";
+    setMode("request");
+    email.focus();
+  });
+  codeResend.addEventListener("click", function () {
+    codeResend.disabled = true;
+    requestCode().then(function () {
+      waitToResend();
+      showMessage("We sent a new code. Use the latest email.", false);
+    }).catch(function (error) {
+      codeResend.disabled = false;
+      showMessage(error.message, true);
+    });
+  });
+  if (new URLSearchParams(location.search).get("step") === "code") setMode("code");
   const registrationRole = new URLSearchParams(location.search).get("register");
   if (["agency", "supplier", "host"].includes(registrationRole)) {
     accountType.value = registrationRole;
     setMode("register");
+    showPart(1);
   }
   document.querySelectorAll(".auth-password-toggle").forEach(function (toggle) {
     toggle.addEventListener("click", function () {
@@ -2155,58 +2286,119 @@ function initSignInJourney() {
     event.preventDefault();
     var emailValue = email.value.trim().toLowerCase();
     var passwordValue = password.value;
+    if (mode === "request" || mode === "code") {
+      if (!email.validity.valid || !emailValue) { showMessage("Enter a valid email address.", true); return; }
+      if (mode === "request") {
+        submitAccount(requestCode, false, () => {
+          openCode();
+          showMessage("If this email has a confirmed Roamly account, the code is on its way. New account? Sign in with your password first.", false);
+        });
+        return;
+      }
+      // ٠-٩ from an Arabic keyboard are accepted too.
+      if (!/^[0-9٠-٩]{6}$/.test(codeInput.value.trim())) { showMessage("Enter the 6-digit code from your email.", true); return; }
+      const keep = form.elements.remember.checked;
+      submitAccount(() => send("/account/session/code", { email: emailValue, code: codeInput.value.trim(), remember: keep }), keep);
+      return;
+    }
+    if (mode === "password") {
+      if (passwordValue.length < 6 || passwordValue !== confirmPassword.value) { showMessage("Enter the new password twice, with at least 6 characters.", true); return; }
+      const keep = form.elements.remember.checked;
+      submitAccount(() => send("/account/session/new-password", { password: passwordValue, remember: keep }), keep);
+      return;
+    }
+    if (mode === "register") {
+      if (!partIsReady()) return;
+      if (part < partNames().length - 1) { showPart(part + 1, true); return; }
+    }
     if (!email.validity.valid || !emailValue || passwordValue.length < 6) {
       showMessage("Enter a valid email address and your password.", true);
       return;
     }
     const registering = mode === "register";
-    if (registering && (!terms.checked || passwordValue !== confirmPassword.value)) {
-      showMessage("Confirm your password and agree to the terms.", true);
+    if (registering && !terms.checked) {
+      showMessage("Agree to the terms to create your account.", true);
       return;
     }
     const remember = form.elements.remember.checked;
-    const payload = registering ? {
-      name: fullName.value.trim(), email: emailValue, password: passwordValue, role: accountType.value,
-      terms: terms.checked, language: document.documentElement.lang, company: form.elements.company.value, dishes: form.elements.dishes.value,
-      registration: accountType.value === "agency" ? form.elements.agencyLicense.value : form.elements.supplierRegistration.value
-    } : { email: emailValue, password: passwordValue, remember, newPassword: newPassword.value || null };
-    submitAccount(payload, registering, remember);
+    submitAccount(() => registering ? send("/account/registration", registration(emailValue)) :
+      send("/account/session", { email: emailValue, password: passwordValue, remember }), remember);
   });
+
+  // Sent as a form because a host can add photos. The other roles send only their own fields.
+  function registration(emailValue) {
+    const role = accountType.value, data = new FormData();
+    const add = (name, value) => { if (value) data.append(name, value); };
+    add("name", fullName.value.trim());
+    add("email", emailValue);
+    add("password", password.value);
+    add("role", role);
+    add("terms", String(terms.checked));
+    add("language", document.documentElement.lang);
+    if (role !== "traveler") add("phone", form.elements.phone.value.trim());
+    if (role === "supplier" || role === "agency") {
+      add("company", form.elements.company.value.trim());
+      add("registration", form.elements[role === "agency" ? "agencyLicense" : "supplierRegistration"].value.trim());
+    }
+    if (role === "host") for (const [name, value] of new FormData(form)) if (name.startsWith("host.") && (typeof value === "string" || value.size)) data.append(name, value);
+    return data;
+  }
 
   const quickCards = [...document.querySelectorAll("[data-quick-role]")];
   quickCards.forEach((card) => card.addEventListener("click", () => {
-    if (mode === "login") submitAccount({ quickRole: card.dataset.quickRole }, false, false);
+    if (mode === "login") submitAccount(() => send("/account/session", { quickRole: card.dataset.quickRole }), false);
   }));
 
-  function submitAccount(payload, registering, remember) {
+  function send(url, payload) {
+    return fetch(url, {
+      method: "POST",
+      headers: { ...(payload instanceof FormData ? {} : { "Content-Type": "application/json" }), RequestVerificationToken: form.elements.__RequestVerificationToken.value },
+      body: payload instanceof FormData ? payload : JSON.stringify(payload)
+    }).then(async function (response) {
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || Object.values(result.errors || {}).flat().join(" ")
+        || (response.status === 429 ? "Too many attempts. Wait a few minutes and try again." : "Check your account details and try again."));
+      return result;
+    });
+  }
+
+  function submitAccount(request, remember, done) {
     const submitButton = form.querySelector(".auth-submit");
     if (submitButton.disabled) return;
     feedback.hidden = true;
     submitButton.disabled = true;
     quickCards.forEach(card => { card.disabled = true; });
-    fetch(registering ? "/account/registration" : "/account/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", RequestVerificationToken: form.elements.__RequestVerificationToken.value },
-      body: JSON.stringify(payload)
-    }).then(async function (response) {
-      const profile = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(profile.message || Object.values(profile.errors || {}).flat().join(" ") || "Check your account details and try again.");
-      const applicationLink = document.getElementById("application-inbox-link");
-      if (applicationLink) applicationLink.hidden = !profile.canMessage;
-      if (profile.verifyUrl) {
-        window.location.href = profile.verifyUrl;
+    request().then(function (profile) {
+      if (done) { done(); return; }
+      if (profile.state === "verifyEmail") {
+        const role = mode === "register" ? accountType.value : "";
+        email.value = profile.email;
+        openCode(role);
+        showMessage("We sent a 6-digit code to your email.", false);
         return;
       }
-      if (profile.pending || profile.state === "pending" || profile.state === "rejected") {
-        if (profile.pending) { setMode("login"); password.value = ""; confirmPassword.value = ""; }
-        showMessage((profile.state === "rejected" ? "Your application was declined." : "Your application is under review.") + (profile.note ? " " + profile.note : ""), profile.state === "rejected");
+      password.value = "";
+      confirmPassword.value = "";
+      if (profile.state === "pending" || profile.state === "rejected") {
+        const rejected = profile.state === "rejected";
+        setMode("status");
+        if (!rejected) showSteps(profile.role, 1);
+        applicationLink.hidden = !profile.canMessage;
+        showMessage(rejected ? "Your application was declined." : "Your email is confirmed and your application is under review. We will email you the decision.", rejected);
+        if (profile.note) {
+          // The team wrote this note, so it stays exactly as written in both languages.
+          const note = document.createElement("p");
+          note.dataset.userContent = "";
+          note.dir = "auto";
+          note.textContent = profile.note;
+          feedback.append(note);
+        }
         return;
       }
       if (profile.state === "changePassword") {
-        newPasswordField.hidden = false;
-        newPassword.focus();
-        submitLabel.textContent = "Change password and sign in";
-        showMessage("Your account is approved. Choose a new password to continue.", false);
+        setMode("password");
+        showSteps(profile.role, 2);
+        password.focus();
         return;
       }
       if (profile.state === "subscriptionRequired") {
@@ -2245,25 +2437,11 @@ function initAuthSession() {
   }
   if (!email) return;
 
-  document.querySelectorAll(".user-name").forEach(function (el) { el.textContent = name; });
-  document.querySelectorAll(".user-dropdown__email").forEach(function (el) { el.textContent = email; });
-  document.querySelectorAll(".user-avatar").forEach(function (el) {
-    if (savedProfile.avatar) {
-      el.textContent = "";
-      el.style.backgroundImage = "url(\"" + savedProfile.avatar + "\")";
-      el.style.backgroundSize = "cover";
-      el.style.backgroundPosition = "center";
-    } else {
-      el.style.backgroundImage = "";
-      el.textContent = name.charAt(0).toUpperCase();
-    }
-  });
-
   var toggle = document.getElementById("userMenuToggle");
   var wrap = toggle ? toggle.closest(".user-menu-wrap") : null;
   var accountLinks = wrap && wrap.querySelector(".user-dropdown__list");
   if (!serverHeader && email && accountLinks && ["supplier","agency","admin","host"].includes(savedAccount?.role)) {
-    const paths = { supplier:"../supplierDashboard/index.html", agency:"../agencyDashboard/index.html", admin:"../adminDashboard/account-reviews", host:"../hosting" };
+    const paths = { supplier:"../supplierDashboard/index.html", agency:"../agencyDashboard/index.html", admin:"../adminDashboard/overview", host:"../hosting/overview" };
     for (const link of accountLinks.querySelectorAll('a[href="profile.html"], a[href="itineraries.html"], a[href="settings.html"]')) link.closest("li")?.remove();
     const item = document.createElement("li");
     const link = document.createElement("a");
@@ -2735,7 +2913,7 @@ initUserSettings();
 /* ==========================================================================
    8. Global Draggable AI Captain Chatbot Widget (All Pages)
    ========================================================================== */
-if (!document.querySelector('script[src$="/concierge.js"]')) {
+if (!document.body.classList.contains("no-concierge") && !document.querySelector('script[src$="/concierge.js"]')) {
   const conciergeScript = document.createElement("script");
   conciergeScript.src = "/shared/js/concierge.js";
   document.head.appendChild(conciergeScript);

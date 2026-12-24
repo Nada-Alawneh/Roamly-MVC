@@ -1,0 +1,119 @@
+@model Roamly.Web.Areas.Admin.Controllers.AccountReviewController.Entry
+@using Roamly.Web.Services.Hosting
+@inject Roamly.Web.Services.Media.PhotoStore Photos
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Account";
+    var row = Model;
+    var roleName = row.Role switch { "Agency" => "Travel agency", "Host" => "Local host", _ => row.Role };
+    var statusName = row.Status == "Unconfirmed" ? "Email not confirmed" : row.Status;
+}
+@section Styles { <link rel="stylesheet" href="/shared/css/admin.css" asp-append-version="true"> }
+<a class="workspace-back-link" href="/adminDashboard/account-reviews">Back to all accounts</a>
+<header class="workspace-page-heading account-head">
+    @await Html.PartialAsync("_Avatar", (row.Name, row.Photo, "large"))
+    <div><h1 data-user-content>@row.Name</h1><p><span>@roleName</span> · <span data-user-content dir="ltr">@row.Email</span></p></div>
+    <span class="chip chip--@row.Status.ToLowerInvariant()">@statusName</span>
+</header>
+<div class="account-page">
+<section class="account-workspace__card">
+    <h2>Account details</h2>
+    <dl class="account-workspace__request-details"><div><dt>Joined</dt><dd dir="ltr">@row.Joined.ToString("yyyy-MM-dd")</dd></div></dl>
+
+    @if (row.ReviewId is null) { <p>This account does not need approval.</p> }
+    @if (row.Status == "Unconfirmed" && row.ReviewId is not null) { <p>This application opens for review after the applicant confirms their email.</p> }
+    @if (row.Business is not null)
+    {
+        <dl class="account-workspace__request-details">
+            <div><dt>Business name</dt><dd data-user-content>@row.Business</dd></div>
+            <div><dt>Registration number</dt><dd data-user-content>@row.Registration</dd></div>
+            @if (!string.IsNullOrWhiteSpace(row.Phone)) { <div><dt>Phone number</dt><dd dir="ltr" data-user-content>@row.Phone</dd></div> }
+            @if (row.ManualAccessUntilUtc is DateTime until) { <div><dt>Manual access until</dt><dd dir="ltr">@until.ToString("yyyy-MM-dd")</dd></div> }
+        </dl>
+    }
+    @if (row.Status == "Approved" && row.Role is ("Supplier" or "Agency") && row.ReviewId is Guid partnerReview)
+    {
+        <form method="post" action="/adminDashboard/account-reviews/partner-access" class="filter-row filter-row--plain">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="reviewId" value="@partnerReview">
+            <label>Access period
+                <select class="input" name="months" required>
+                    <option value="">Choose a period</option>
+                    <option value="1">One month</option>
+                    <option value="12">One year</option>
+                </select>
+            </label>
+            <button class="btn btn--soft" type="submit">Grant access without payment</button>
+        </form>
+    }
+    @if (!string.IsNullOrWhiteSpace(row.Reason))
+    {
+        <p><strong>@(row.Status == "Pending" ? "Latest clarification" : "Decision note")</strong> <span data-user-content>@row.Reason</span></p>
+    }
+    @if (row.Host is not null)
+    {
+        var details = HostDetails.Read(row.Host.Dishes, row.Host.Notes);
+        var pictures = Photos.FoodPhotos(row.AccountId);
+        <dl class="account-workspace__request-details">
+            <div><dt>Area</dt><dd><span data-text-en="@row.Host.Area" data-text-ar="@row.Host.AreaArabic">@row.Host.Area</span> <span dir="auto" data-user-content>@row.Host.Town</span></dd></div>
+            <div><dt>Phone number</dt><dd dir="ltr" data-user-content>@row.Phone</dd></div>
+            @if (details.Guests is int guests) { <div><dt>Most guests at once</dt><dd><bdi>@guests</bdi></dd></div> }
+        </dl>
+        @await Html.PartialAsync("_DishList", details.Dishes)
+        @if (details.About.Length > 0) { <p dir="auto" data-user-content>@details.About</p> }
+        @if (pictures.Count > 0) { <ul class="photo-strip">@foreach (var picture in pictures) { <li><a href="@picture" target="_blank" rel="noopener"><img src="@picture" alt="Food photo" loading="lazy"></a></li> }</ul> }
+    }
+    else if (row.Details is not null) { <p data-user-content>@row.Details</p> }
+    @if (row.ReviewId is Guid applicationId && row.Status != "Unconfirmed")
+    {
+        <div class="account-workspace__actions">
+            <form method="post" action="/inbox/application/@applicationId">
+                @Html.AntiForgeryToken()
+                <button class="btn" type="submit">Application messages</button>
+            </form>
+            <a class="btn" href="/assistant?recordId=@applicationId">Summarize application with AI</a>
+            @if (row.Status == "Approved") { <a class="btn" href="/agreements/application/@applicationId">Review approval acknowledgment</a> }
+        </div>
+    }
+</section>
+<aside class="account-workspace__card account-decision">
+    <h2>Decision</h2>
+    @if (row.Role == "Admin") { <p>The administrator account cannot be suspended.</p> }
+    else if (row.Status == "Unconfirmed") { <p>You can decide after the applicant confirms their email.</p> }
+    else if (row.Status == "Pending" && row.ReviewId is not null)
+    {
+        <form class="account-workspace__review" method="post" action="/adminDashboard/account-reviews/decision">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@row.ReviewId">
+            <p>Approve, ask for more information, or reject. The last two need a reason, and the applicant receives it by email.</p>
+            <label>Reason or clarification <textarea class="input" name="reason" rows="3" maxlength="500"></textarea></label>
+            <div class="account-workspace__actions">
+                <button class="btn btn--primary" name="decision" value="Approved">Approve</button>
+                <button class="btn btn--soft" name="decision" value="Clarify">Request clarification</button>
+                <button class="btn btn--danger" name="decision" value="Rejected">Reject</button>
+            </div>
+        </form>
+    }
+    else if (row.Suspended)
+    {
+        <p>This account is suspended. It cannot sign in and its offers are hidden.</p>
+        <form method="post" action="/adminDashboard/account-reviews/suspension">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="accountId" value="@row.AccountId">
+            <input type="hidden" name="suspend" value="false">
+            <button class="btn btn--primary" type="submit">Reactivate account</button>
+        </form>
+    }
+    else if (row.Status == "Rejected") { <p>This application was rejected. No further action is needed.</p> }
+    else
+    {
+        <form class="account-workspace__review" method="post" action="/adminDashboard/account-reviews/suspension">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="accountId" value="@row.AccountId">
+            <input type="hidden" name="suspend" value="true">
+            <p>Suspending stops sign-in and hides the offers until you reactivate the account.</p>
+            <label>Reason <textarea class="input" name="reason" rows="3" maxlength="500" required></textarea></label>
+            <button class="btn btn--danger" type="submit">Suspend account</button>
+        </form>
+    }
+</aside>
+</div>

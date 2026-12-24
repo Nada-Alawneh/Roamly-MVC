@@ -1,12 +1,18 @@
+@using Microsoft.EntityFrameworkCore
+@inject Roamly.Web.Data.RoamlyDbContext Db
 @{
     var identity = User.Identity?.IsAuthenticated == true ? User.Identity.Name : null;
-    var dashboard = User.IsInRole("Admin") ? "/adminDashboard/account-reviews"
+    var dashboard = User.IsInRole("Admin") ? "/adminDashboard/overview"
         : User.IsInRole("Supplier") ? "/supplierDashboard/catalog/overview"
         : User.IsInRole("Agency") ? "/agencyDashboard/package-studio"
-        : User.IsInRole("Host") ? "/hosting" : null;
+        : User.IsInRole("Host") ? "/hosting/overview" : null;
+    var person = identity is null ? null : await Db.Users.AsNoTracking().Where(row => row.UserName == identity)
+        .Join(Db.Accounts, row => row.AccountId, row => row.AccountId, (user, account) => new { account.DisplayName, account.AvatarStorageKey })
+        .FirstOrDefaultAsync(Context.RequestAborted);
     string? CurrentPage(string path) =>
         string.Equals(Context.Request.Path.Value, path, StringComparison.OrdinalIgnoreCase) ? "page" : null;
 }
+<link rel="stylesheet" href="/shared/css/people.css" asp-append-version="true">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header" data-session-identity="@identity">
     <div class="container site-header__inner">
@@ -42,8 +48,8 @@
             {
                 <div class="user-menu-wrap" id="loggedActions">
                     <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-label="Account menu" aria-expanded="false" aria-controls="userDropdownMenu">
-                        <span class="user-avatar" aria-hidden="true">@identity[..1].ToUpperInvariant()</span>
-                        <span class="user-name">Account</span>
+                        @await Html.PartialAsync("_Avatar", (person?.DisplayName ?? identity, person?.AvatarStorageKey, "small"))
+                        <span class="user-name" data-user-content>@(person?.DisplayName ?? identity)</span>
                         <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                     </button>
                     <div class="user-dropdown" id="userDropdownMenu">
@@ -55,9 +61,9 @@
                             @if (dashboard is not null)
                             {
                                 <li><a href="@dashboard">My dashboard</a></li>
-                                @if (User.IsInRole("Supplier")) { <li><a href="/supplierDashboard/catalog#supplier-profile">My Profile</a></li> }
-                                @if (User.IsInRole("Agency")) { <li><a href="/agencyDashboard/package-studio#agency-profile">Office profile</a></li> }
-                                @if (User.IsInRole("Host")) { <li><a href="/hosting#hosting-profile">Hosting profile and availability</a></li> }
+                                @if (User.IsInRole("Supplier")) { <li><a href="/supplierDashboard/catalog/profile">My Profile</a></li> }
+                                @if (User.IsInRole("Agency")) { <li><a href="/agencyDashboard/package-studio/profile">Office profile</a></li> }
+                                @if (User.IsInRole("Host")) { <li><a href="/hosting/profile">My Profile</a></li> }
                                 @if (User.IsInRole("Agency") || User.IsInRole("Supplier")) { <li><a href="/subscriptions">Manage subscription</a></li> }
                                 @if (!User.IsInRole("Admin")) { <li><a href="/earnings">My transfers</a></li> }
                             }
@@ -66,6 +72,7 @@
                                 <li><a href="/travelerDashboard/profile.html">My Profile</a></li>
                                 <li><a href="/jordan/my-trips">My Trips</a></li>
                                 <li><a href="/travelerDashboard/settings.html">Account Settings</a></li>
+                                <li><a href="/flow-chart">Flow chart</a></li>
                             }
                             <li><a href="/inbox">Inbox</a></li>
                             <li><a href="/inbox/notifications">Notifications</a></li>

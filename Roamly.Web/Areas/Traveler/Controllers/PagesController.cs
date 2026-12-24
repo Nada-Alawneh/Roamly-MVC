@@ -75,14 +75,11 @@ public sealed class PagesController : Controller
     public IActionResult JordanNarrative() => View();
 
     [HttpGet("partner-onboarding.html")]
-    public IActionResult PartnerOnboarding() => View();
+    public IActionResult PartnerOnboarding() => LocalRedirect("/subscriptions");
 
     [HttpGet("payment.html")]
     public IActionResult Payment(string? plan) => plan switch
     {
-        "solo" => LocalRedirect("/traveler-plans/traveler-trip"),
-        "pro" => LocalRedirect("/traveler-plans/traveler-monthly"),
-        "family" => LocalRedirect("/traveler-plans/traveler-annual"),
         "supplier-starter" or "supplier" or "supplier-annual" => LocalRedirect(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier"),
         "agency-registration" or "agency-monthly" or "agency-annual" => LocalRedirect(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency"),
         _ => LocalRedirect("/travelerDashboard/pricing.html")
@@ -95,10 +92,10 @@ public sealed class PagesController : Controller
     public IActionResult PrivacyPolicy() => View();
 
     [HttpGet("profile.html")]
-    public IActionResult Profile() => LocalRedirect("/account/preferences#profile");
+    public IActionResult Profile() => LocalRedirect("/account/preferences");
 
     [HttpGet("set-password.html")]
-    public IActionResult SetPassword() => View();
+    public IActionResult SetPassword() => LocalRedirect("/travelerDashboard/sign-in.html");
 
     [HttpGet("settings.html")]
     public IActionResult Settings() => LocalRedirect("/account/preferences#preferences");

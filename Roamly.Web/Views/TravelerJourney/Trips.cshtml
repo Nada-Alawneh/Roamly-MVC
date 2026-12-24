@@ -1,76 +1,115 @@
 @model Roamly.Web.Controllers.TravelerJourneyController.TripPage
 @using Roamly.Web.Services.Agreements
+@using Roamly.Web.Services.Itineraries
 @inject Roamly.Web.Services.Payments.PaymentEnvironment PaymentMode
-@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "My Trips"; }
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "My Trips";
+   var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Roamly.Web.Services.Hosting.HostingService.JordanTime)); }
+@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/traveler-plan.css" asp-append-version="true"> }
 @await Html.PartialAsync("_TravelerAccountNav", "trips")
 <header class="workspace-page-heading">
     <h1>My Trips</h1>
     <div class="account-workspace__actions">
         <a class="btn btn--primary" href="/jordan/plan">Plan my trip</a>
+        <a class="btn btn--soft" href="/flow-chart">Flow chart</a>
     </div>
 </header>
-@await Html.PartialAsync("_NextSteps")
 <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
-@await Html.PartialAsync("_TravelerPlanStatus")
-<h2>Saved itineraries</h2>
-@if (Model.Plans.Count == 0) { <p class="account-workspace__card">No saved itineraries yet.</p> }
-else { @await Html.PartialAsync("_WorkspaceSearch", "saved-trip-list") }
-<div class="workspace-card-list" id="saved-trip-list">
-@foreach (var plan in Model.Plans)
+<nav class="page-tabs" aria-label="My Trips" data-tabs data-tabs-start="@(Model.Plans.Count == 0 && Model.Bookings.Count > 0 ? "reservations" : "itineraries")">
+    <a href="#itineraries"><span>Saved itineraries</span> <b dir="ltr">@Model.Plans.Count</b></a>
+    <a href="#reservations"><span>Reservations</span> <b dir="ltr">@Model.Bookings.Count</b></a>
+</nav>
+<section class="page-panel" id="itineraries" aria-labelledby="itineraries-title">
+<h2 id="itineraries-title">Saved itineraries</h2>
+@if (Model.Plans.Count == 0)
+{
+    <section class="account-workspace__card trip-empty">
+        <p>No saved itineraries yet. Answer a few questions and get a clear plan, day by day.</p>
+        <a class="btn btn--primary" href="/jordan/plan">Build my itinerary</a>
+    </section>
+}
+@if (Model.Plans.Count > 6) { @await Html.PartialAsync("_WorkspaceSearch", "saved-trip-list") }
+<div class="trip-cards" id="saved-trip-list" data-list-pager="6">
+@foreach (var plan in Model.Plans.OrderBy(plan => plan.EndDate < today).ThenBy(plan => plan.EndDate < today ? -plan.StartDate?.DayNumber : plan.StartDate?.DayNumber))
 {
     var place = plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place;
-    <article class="account-workspace__card workspace-record traveler-account-card" data-search-record>
-        @if (place is not null)
-        {
-            <h3 data-search-text data-text-en="@place.EnglishName" data-text-ar="@place.ArabicName">@place.EnglishName</h3>
-        }
-        else { <h3 data-user-content data-search-text>@plan.Title</h3> }
-        <p data-search-text>@(plan.StartDate?.ToString("yyyy-MM-dd")) @if (plan.EndDate != plan.StartDate) { <span>– @(plan.EndDate?.ToString("yyyy-MM-dd"))</span> } · @plan.Travelers <span>Travelers</span></p>
-        <div class="account-workspace__actions">
+    var area = place is null ? null : JordanStops.AreaOf(place.EnglishName, place.Governorate);
+    var (length, people) = (ItineraryDay.DayCount(plan.TripPlanDays.Count), ItineraryDay.TravelerCount(plan.Travelers));
+    var others = plan.TripPlanDays.OrderBy(day => day.DayNumber).Select(day => ItineraryDay.Read(day.Details).Area).OfType<JordanStops.Area>().Distinct().ToList();
+    var (state, stateClass) = plan.EndDate < today ? ("Past trip", "is-past") : plan.StartDate <= today ? ("Happening now", "is-now") : ("Coming up", "is-next");
+    <article class="trip-card @stateClass" data-search-record>
+        <img src="/shared/assets/img/jordan/chapters/@(area?.Image ?? "wadi-rum.jpg")" alt="" loading="lazy">
+        <div class="trip-card__body">
+            <span class="trip-card__state">@state</span>
+            <h3 data-search-text data-text-en="@(place?.EnglishName ?? plan.Title)" data-text-ar="@(place?.ArabicName ?? plan.Title)">@(place?.EnglishName ?? plan.Title)</h3>
+            @if (plan.StartDate is DateOnly start && plan.EndDate is DateOnly end)
+            {
+                var range = ItineraryDay.DateRange(start, end);
+                <p data-search-text data-text-en="@range.English" data-text-ar="@range.Arabic">@range.English</p>
+            }
+            <p><span data-text-en="@length.English" data-text-ar="@length.Arabic">@length.English</span> · <span data-text-en="@people.English" data-text-ar="@people.Arabic">@people.English</span></p>
+            @if (others.Count > 1)
+            {
+                <p class="trip-card__route" data-search-text data-text-en="@string.Join(" · ", others.Select(row => row.English))" data-text-ar="@string.Join(" · ", others.Select(row => row.Arabic))">@string.Join(" · ", others.Select(row => row.English))</p>
+            }
             <a class="btn btn--primary" href="/jordan/my-trips/@plan.TripPlanId">Open itinerary</a>
-            <a class="btn btn--soft" href="/jordan/my-trips/@(plan.TripPlanId)?remove=true">Remove itinerary</a>
         </div>
     </article>
 }
 </div>
-<h2>Reservations</h2>
-@if (Model.Bookings.Count == 0) { <p class="account-workspace__card">No reservations yet.</p> }
-else { @await Html.PartialAsync("_WorkspaceSearch", "traveler-reservation-list") }
-<div class="workspace-card-list" id="traveler-reservation-list">
+</section>
+<section class="page-panel" id="reservations" aria-labelledby="reservations-title">
+<h2 id="reservations-title">Reservations</h2>
+@if (Model.Bookings.Count == 0) { <section class="account-workspace__card trip-empty"><p>No reservations yet.</p><a class="btn btn--soft" href="/jordan/offers">Browse offers</a></section> }
+@if (Model.Bookings.Count > 5) { @await Html.PartialAsync("_WorkspaceSearch", "traveler-reservation-list") }
+<div class="workspace-card-list" id="traveler-reservation-list" data-list-pager="5">
 @foreach (var booking in Model.Bookings)
 {
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
-    var pendingService = ServiceBookingSignatures.IsOpen(booking, DateTime.UtcNow);
+    var signing = BookingSignatures.IsOpen(booking, DateTime.UtcNow);
     var signed = Model.Signatures.GetValueOrDefault(booking.BookingId);
     var travelerSigned = signed?.Contains(booking.TravelerId) == true;
-    var supplierSigned = signed?.Contains(booking.PartnerId) == true;
-    var status = pendingService
-        ? !travelerSigned ? "Your signature is needed" : !supplierSigned ? "Waiting for supplier signature" : "Ready for payment"
-        : booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status;
-    <article class="account-workspace__card workspace-record traveler-account-card" data-search-record id="booking-@booking.BookingId">
-        <h3 data-search-text offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h3>
-        <p data-search-text>@booking.ServiceDate.ToString("yyyy-MM-dd") · @booking.PartySize travelers · @((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</p>
-        <p class="account-workspace__status" data-search-text>@status</p>
-        <div class="account-workspace__actions">
-        @if (booking.ConfirmedUtc != null)
-        {
-            <a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a>
-            @if (booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) { <a class="btn btn--soft" href="/refunds/@booking.BookingId">Booking refund</a> }
-        }
-        @if (pendingService)
-        {
-            <a class="btn @(travelerSigned && supplierSigned ? "btn--soft" : "btn--primary")" href="/agreements/booking/@booking.BookingId">@(travelerSigned ? "View booking agreement" : "Review and sign agreement")</a>
-        }
-        @if (booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow &&
-            (!pendingService || (travelerSigned && supplierSigned)) && (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context)))
-        {
-            <a class="btn btn--primary" href="/checkout/bookings/@booking.BookingId">Pay with JoPACC</a>
-        }
-        @if (!pendingService && booking.Status != "Cancelled") { <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a> }
-        @if (booking.CustomOfferId != null) { <a class="btn btn--soft" href="/package-changes/reservation/@booking.BookingId">View private package reservation</a> }
-        @if (booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow) { @await Html.PartialAsync("_CancelReservation", (booking.BookingId, false)) }
+    var partnerSigned = signed?.Contains(booking.PartnerId) == true;
+    var status = signing
+        ? !travelerSigned ? "Your signature is needed" : !partnerSigned ? booking.ServiceId != null ? "Waiting for supplier signature" : "Waiting for travel agency signature" : "Ready for payment"
+        : booking.Status == "PendingPayment" ? "Reservation expired" : booking.Status;
+    var bothSigned = travelerSigned && partnerSigned;
+    var canPay = signing && bothSigned && (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context));
+    <article class="account-workspace__card record" data-search-record id="booking-@booking.BookingId">
+        <div class="record__head">
+            <h3 data-search-text offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h3>
+            <span class="account-workspace__status" data-search-text>@status</span>
         </div>
+        <dl class="account-workspace__request-details">
+            <div><dt>Date</dt><dd dir="ltr" data-search-text>@booking.ServiceDate.ToString("yyyy-MM-dd")</dd></div>
+            <div><dt>Travelers</dt><dd>@booking.PartySize</dd></div>
+            <div><dt>Total</dt><dd><bdi>@((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</bdi></dd></div>
+        </dl>
+        <div class="record__actions">
+            @if (canPay) { <a class="btn btn--primary" href="/checkout/bookings/@booking.BookingId">Pay with JoPACC</a> }
+            else if (signing) { <a class="btn @(travelerSigned ? "btn--soft" : "btn--primary")" href="/agreements/booking/@booking.BookingId">@(travelerSigned ? "View booking agreement" : "Review and sign agreement")</a> }
+            else if (booking.ConfirmedUtc != null) { <a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a> }
+        </div>
+        @if (signing)
+        {
+            @await Html.PartialAsync("_CheckoutSteps", (new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }, bothSigned ? 2 : 1))
+        }
+        @if (signing || booking.ConfirmedUtc != null || booking.CustomOfferId != null)
+        {
+        <div class="record__more">
+            <details>
+                <summary>Change, cancel or refund</summary>
+                <div class="account-workspace__actions">
+                    @if (canPay) { <a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a> }
+                    @if (booking.Status == "Confirmed") { <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a> }
+                    @if (booking.ConfirmedUtc != null && booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) { <a class="btn btn--soft" href="/refunds/@booking.BookingId">Booking refund</a> }
+                    @if (booking.CustomOfferId != null) { <a class="btn btn--soft" href="/package-changes/reservation/@booking.BookingId">View private package reservation</a> }
+                    @if (signing) { @await Html.PartialAsync("_CancelReservation", (booking.BookingId, false)) }
+                </div>
+            </details>
+        </div>
+        }
         @if (booking.PaymentMode == "None") { <p>No payment was collected.</p> }
     </article>
 }
 </div>
+</section>

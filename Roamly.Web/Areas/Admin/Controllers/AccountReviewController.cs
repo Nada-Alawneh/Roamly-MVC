@@ -11,45 +11,83 @@ namespace Roamly.Web.Areas.Admin.Controllers;
 [Area("Admin")]
 [Authorize(Roles = "Admin")]
 [Route("adminDashboard/account-reviews")]
-public sealed class AccountReviewController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users, AccountMailService mail) : Controller
+public sealed class AccountReviewController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users, AccountMailService mail,
+    AccountMailSignal outbox) : Controller
 {
-    public sealed record Entry(string Role, string Name, string Email, Guid? ReviewId, string Status, string? Details, string? Business, string? Registration, DateTime? ManualAccessUntilUtc, string? Reason);
+    public sealed record Entry(string Role, string Name, string Email, Guid? ReviewId, string Status, string? Details, string? Business, string? Registration, DateTime? ManualAccessUntilUtc, string? Reason, bool EmailConfirmed,
+        Guid AccountId, string? Photo, string? Phone, HostPart? Host, bool Suspended, DateTime Joined);
+    public sealed record AccountList(IReadOnlyList<Entry> Rows, int Total, IReadOnlyDictionary<string, int> Roles, IReadOnlyDictionary<string, int> Statuses);
+    public sealed record HostPart(string? Area, string? AreaArabic, string? Town, string? Dishes, string? Notes);
 
     [HttpGet]
     public async Task<IActionResult> Index(string? role, string? status, string? query, CancellationToken cancellationToken)
     {
         query = query?.Trim();
         if (query?.Length > 120) query = query[..120];
-        var accounts = db.Accounts.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(role)) accounts = accounts.Where(account => account.RoleCode == role);
-        if (!string.IsNullOrWhiteSpace(query))
-            accounts = accounts.Where(account => account.DisplayName.Contains(query) || account.Email.Contains(query) ||
-                (account.PartnerProfileAccount != null && account.PartnerProfileAccount.BusinessName.Contains(query)));
-        var pendingByRole = await db.Accounts.AsNoTracking()
-            .Where(account => account.RoleCode == "Supplier" || account.RoleCode == "Agency" || account.RoleCode == "Host")
-            .Where(account => db.AccountReviews.Where(review => review.AccountId == account.AccountId)
-                .OrderByDescending(review => review.CreatedUtc).ThenByDescending(review => review.Id)
-                .Select(review => review.Status).FirstOrDefault() == "Pending")
-            .GroupBy(account => account.RoleCode).Select(group => new { Role = group.Key, Count = group.Count() })
-            .ToDictionaryAsync(row => row.Role, row => row.Count, cancellationToken);
-        var rows = from account in accounts
-                   let review = db.AccountReviews.Where(row => row.AccountId == account.AccountId)
-                       .OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.Id).FirstOrDefault()
-                   select new { Account = account, Review = review, Status = review == null ? "Active" : review.Status };
+        var everyone = await Load(db.Accounts.AsNoTracking(), cancellationToken);
+        var rows = everyone.Where(row => (string.IsNullOrEmpty(role) || row.Role == role) &&
+            (string.IsNullOrEmpty(status) || row.Status == status) &&
+            (string.IsNullOrEmpty(query) || Has(row.Name) || Has(row.Email) || Has(row.Business)));
         ViewData["ReviewRole"] = role;
         ViewData["ReviewStatus"] = status;
         ViewData["ReviewQuery"] = query;
-        ViewData["PendingByRole"] = pendingByRole;
-        if (!string.IsNullOrEmpty(status)) rows = rows.Where(row => row.Status == status);
-        return View(await rows.OrderByDescending(row => row.Status == "Pending").ThenBy(row => row.Account.DisplayName)
-            .ThenBy(row => row.Account.AccountId)
-            .Select(row => new Entry(row.Account.RoleCode, row.Account.DisplayName, row.Account.Email,
-                row.Review == null ? null : row.Review.Id, row.Status,
-                row.Review == null ? null : row.Review.ApplicationDetails,
-                row.Account.PartnerProfileAccount == null ? null : row.Account.PartnerProfileAccount.BusinessName,
-                row.Account.PartnerProfileAccount == null ? null : row.Account.PartnerProfileAccount.RegistrationNumber,
-                row.Account.PartnerProfileAccount == null ? null : row.Account.PartnerProfileAccount.ManualAccessUntilUtc,
-                row.Review == null ? null : row.Review.Reason)).ToListAsync(cancellationToken));
+        return View(new AccountList(rows.OrderByDescending(row => row.Status == "Pending").ThenBy(row => row.Role).ThenBy(row => row.Name).ToList(),
+            everyone.Count, everyone.GroupBy(row => row.Role).ToDictionary(group => group.Key, group => group.Count()),
+            everyone.GroupBy(row => row.Status).ToDictionary(group => group.Key, group => group.Count())));
+
+        bool Has(string? text) => text?.Contains(query!, StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    [HttpGet("{accountId:guid}")]
+    public async Task<IActionResult> Account(Guid accountId, CancellationToken cancellationToken) =>
+        (await Load(db.Accounts.AsNoTracking().Where(row => row.AccountId == accountId), cancellationToken)).SingleOrDefault() is { } entry
+            ? View(entry) : NotFound();
+
+    // One status per account: a suspension hides whatever the application said before it.
+    private Task<List<Entry>> Load(IQueryable<Account> accounts, CancellationToken ct) =>
+        (from account in accounts
+         let review = db.AccountReviews.Where(row => row.AccountId == account.AccountId)
+             .OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.Id).FirstOrDefault()
+         let confirmed = db.Users.Any(user => user.AccountId == account.AccountId && user.EmailConfirmed)
+         select new Entry(account.RoleCode, account.DisplayName, account.Email, review == null ? null : review.Id,
+             account.IsSuspended ? "Suspended" : !confirmed && (review == null || review.Status == "Pending") ? "Unconfirmed" : review == null ? "Active" : review.Status,
+             review == null ? null : review.ApplicationDetails,
+             account.PartnerProfileAccount == null ? null : account.PartnerProfileAccount.BusinessName,
+             account.PartnerProfileAccount == null ? null : account.PartnerProfileAccount.RegistrationNumber,
+             account.PartnerProfileAccount == null ? null : account.PartnerProfileAccount.ManualAccessUntilUtc,
+             review == null ? null : review.Reason, confirmed, account.AccountId, account.AvatarStorageKey,
+             account.PartnerProfileAccount != null ? account.PartnerProfileAccount.ContactPhone : account.Phone,
+             db.LocalHostProfiles.Where(profile => profile.Id == account.AccountId).Select(profile => new HostPart(
+                 db.Places.Where(place => place.PlaceId == profile.PlaceId).Select(place => place.EnglishName).FirstOrDefault(),
+                 db.Places.Where(place => place.PlaceId == profile.PlaceId).Select(place => place.ArabicName).FirstOrDefault(),
+                 account.HomeLocation, profile.TraditionalDishes, profile.ProfileNotes)).FirstOrDefault(),
+             account.IsSuspended, account.CreatedUtc)).ToListAsync(ct);
+
+    [HttpPost("suspension")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Suspension(Guid accountId, bool suspend, string? reason, CancellationToken ct)
+    {
+        reason = reason?.Trim();
+        var account = await db.Accounts.SingleOrDefaultAsync(row => row.AccountId == accountId, ct);
+        if (account is null) return NotFound();
+        if (account.RoleCode == "Admin") return BadRequest();
+        if (suspend && (string.IsNullOrWhiteSpace(reason) || reason.Length > 500))
+        {
+            TempData["HostingError"] = "Write the reason for the suspension. The account holder receives it.";
+            return RedirectToAction(nameof(Account), new { accountId });
+        }
+        if (account.IsSuspended != suspend)
+        {
+            account.IsSuspended = suspend;
+            mail.QueueSuspension(account, suspend, reason);
+            await db.SaveChangesAsync(ct);
+            // Open sessions end with the next request.
+            if (suspend && await users.Users.SingleOrDefaultAsync(row => row.AccountId == accountId, ct) is { } identity)
+                await users.UpdateSecurityStampAsync(identity);
+            outbox.Wake();
+        }
+        TempData["HostingNotice"] = suspend ? "Account suspended. Its offers are hidden until you reactivate it." : "Account reactivated.";
+        return RedirectToAction(nameof(Account), new { accountId });
     }
 
     [HttpPost("partner-access")]
@@ -71,7 +109,8 @@ public sealed class AccountReviewController(RoamlyDbContext db, UserManager<Roam
                 .SetProperty(profile => profile.ManualAccessGrantedById, reviewer.AccountId), ct);
         if (updated == 0) return NotFound();
         TempData["HostingNotice"] = "Partner access granted. No payment was collected.";
-        return RedirectToAction(nameof(Index));
+        var partner = await db.AccountReviews.Where(row => row.Id == reviewId).Select(row => row.AccountId).SingleAsync(ct);
+        return RedirectToAction(nameof(Account), new { accountId = partner });
     }
 
     [HttpPost("decision")]
@@ -83,7 +122,7 @@ public sealed class AccountReviewController(RoamlyDbContext db, UserManager<Roam
             (decision is "Rejected" or "Clarify" && string.IsNullOrWhiteSpace(reason)))
         {
             TempData["HostingError"] = "Enter a reason before rejecting an application or requesting clarification.";
-            return RedirectToAction(nameof(Index));
+            return await Back(id, cancellationToken);
         }
         var reviewer = await users.GetUserAsync(User);
         if (reviewer is null) return Forbid();
@@ -91,6 +130,11 @@ public sealed class AccountReviewController(RoamlyDbContext db, UserManager<Roam
         if (review is null) return NotFound();
         var account = await db.Accounts.SingleAsync(row => row.AccountId == review.AccountId, cancellationToken);
         if (account.RoleCode is not ("Supplier" or "Agency" or "Host")) return BadRequest();
+        if (!await db.Users.AnyAsync(user => user.AccountId == account.AccountId && user.EmailConfirmed, cancellationToken))
+        {
+            TempData["HostingError"] = "This applicant has not confirmed their email yet.";
+            return RedirectToAction(nameof(Account), new { accountId = account.AccountId });
+        }
 
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
@@ -102,7 +146,7 @@ public sealed class AccountReviewController(RoamlyDbContext db, UserManager<Roam
                     .SetProperty(row => row.DecidedUtc, DateTime.UtcNow), cancellationToken);
             if (changed == 0 && decision == "Clarify" &&
                 await pending.AnyAsync(row => row.Reason == reason, cancellationToken))
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Account), new { accountId = account.AccountId });
             if (changed != 1) return Conflict("This application already has a final decision.");
             if (decision != "Clarify")
             {
@@ -112,23 +156,16 @@ public sealed class AccountReviewController(RoamlyDbContext db, UserManager<Roam
                         .SetProperty(row => row.ReviewedUtc, DateTime.UtcNow)
                         .SetProperty(row => row.ReviewNote, reason), cancellationToken);
             }
-            var text = decision switch
-            {
-                "Approved" => "Your application was approved. Sign in and change your password to open your workspace.",
-                "Rejected" => $"Your application was rejected. {reason}",
-                _ => $"Roamly needs more information. {reason}"
-            };
-            var subject = decision switch
-            {
-                "Approved" => "Your Roamly application is approved",
-                "Rejected" => "Decision on your Roamly application",
-                _ => "More information needed for your Roamly application"
-            };
-            mail.Queue(account, $"review:{id}:{Guid.NewGuid():N}", subject, text);
+            mail.QueueDecision(account, id, decision, reason);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
+        outbox.Wake();
         TempData["HostingNotice"] = decision == "Clarify" ? "Clarification requested." : "Application decision saved.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Account), new { accountId = account.AccountId });
     }
+
+    private async Task<IActionResult> Back(Guid reviewId, CancellationToken ct) =>
+        await db.AccountReviews.Where(row => row.Id == reviewId).Select(row => (Guid?)row.AccountId).SingleOrDefaultAsync(ct) is Guid accountId
+            ? RedirectToAction(nameof(Account), new { accountId }) : RedirectToAction(nameof(Index));
 }

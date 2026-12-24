@@ -11,6 +11,7 @@ using Roamly.Web.DTOs;
 using Roamly.Web.Services.Agreements;
 using Roamly.Web.Services.Catalog;
 using Roamly.Web.Services.Hosting;
+using Roamly.Web.Services.Itineraries;
 using Roamly.Web.Services.Payments;
 
 namespace Roamly.Web.Controllers;
@@ -27,7 +28,8 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
     private const string SignInUrl = "/travelerDashboard/sign-in.html?next=";
 
     public sealed record PlanInput(string? Origin, string? Arrival, int PlaceId, DateOnly Start, DateOnly End,
-        short Travelers, decimal? Budget, string? Style, short[]? Interests, string[]? Days, string? Language = null, bool Generated = false);
+        short Travelers, decimal? Budget, string? Style, short[]? Interests, string[]? Days, string? Note = null,
+        bool EasyWalking = false, bool AvoidWater = false, string? With = null, bool WithoutAi = false);
     public sealed record ArrivalAirport(string Code, string EnglishName, string ArabicName);
     public static IReadOnlyList<ArrivalAirport> ArrivalAirports { get; } =
     [
@@ -41,10 +43,16 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         string.Equals(airport.EnglishName, value?.Trim(), StringComparison.OrdinalIgnoreCase) ||
         string.Equals(airport.ArabicName, value?.Trim(), StringComparison.Ordinal));
 
-    public sealed record PlanPage(PlanInput? Draft, List<Place> Places, List<Category> Categories, OfferCards Offers);
+    // Everything the traveler entered, shown at the top of a plan.
+    public sealed record TripSummary(string English, string Arabic, string? Image, string? FromEnglish, string? FromArabic, DateOnly? Start,
+        DateOnly? End, int Days, short Travelers, string? Budget, IReadOnlyList<Category> Interests, TripPreferences Preferences);
+    public sealed record UnsavedPlan(string English, string Arabic, int Days);
+    public sealed record PlanPage(PlanInput? Draft, TripSummary? Summary, UnsavedPlan? Unsaved, List<Place> Places, List<Category> Categories, PlanOffers Offers);
+    public sealed record PlanOffers(IReadOnlyList<TravelerAiPlanner.Offer> Ranked, OfferCards Cards, List<Category> Categories, bool Past = false);
+    public sealed record DaysEditor(IReadOnlyList<ItineraryDay> Days, DateOnly? Start, bool Editable);
     public sealed record OfferCards(IReadOnlyList<SupplierCatalogService.CatalogItem> Services, IReadOnlyList<PublishedPackageCatalog.PublicPackage> Packages,
         IReadOnlyDictionary<Guid, PlanOfferSelection> OfferSelections);
-    public sealed record SavedPlanPage(TripPlan Plan, OfferCards Offers, bool ConfirmRemoval);
+    public sealed record SavedPlanPage(TripPlan Plan, TripSummary Summary, IReadOnlyList<ItineraryDay> Days, PlanOffers Offers, bool ConfirmRemoval, bool Edit);
     public sealed record Selection(string Kind, Guid Id, DateOnly Date, short Party, long? ReviewedTotal, string? ReturnTo = null);
     public sealed record Listing(string Title, string Details, Guid Partner, string Currency, byte Digits,
         long Price, short Capacity, DateOnly? FixedDate, bool PerPerson, string? TitleArabic = null, string? DetailsArabic = null,
@@ -57,23 +65,62 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
     [HttpGet("journey")]
     public IActionResult Journey() => View();
 
+    // Always opens on empty questions. The same page with the itinerary below them is plan/result.
     [HttpGet("plan")]
-    public async Task<IActionResult> Plan(bool result, CancellationToken ct)
+    public async Task<IActionResult> Plan(CancellationToken ct)
     {
-        var draft = await Read<PlanInput>(PlanKey, ct);
-        if (!result && draft is not null) draft = draft with { Days = null };
-        var offers = draft?.Days is { Length: > 0 } ? await ai.Matches(draft.PlaceId, draft.Origin!, draft.Start, draft.End,
-            draft.Travelers, draft.Budget, draft.Interests, ct) : [];
-        return await ShowPlan(draft, offers, ct);
+        UnsavedPlan? unsaved = null;
+        if (await Draft(ct) is { } draft)
+            unsaved = await db.Places.AsNoTracking().Where(row => row.PlaceId == draft.PlaceId)
+                .Select(row => new UnsavedPlan(row.EnglishName, row.ArabicName, draft.Days!.Length)).FirstOrDefaultAsync(ct);
+        return await PlanView(null, unsaved, ct);
     }
 
-    private async Task<IActionResult> ShowPlan(PlanInput? draft, List<TravelerAiPlanner.Offer> offers, CancellationToken ct)
+    [HttpGet("plan/result")]
+    public async Task<IActionResult> PlanResult(CancellationToken ct) =>
+        await Draft(ct) is { } draft ? await PlanView(draft, null, ct) : RedirectToAction(nameof(Plan));
+
+    // The current unsaved itinerary. Drafts from before days had places are ignored.
+    private async Task<PlanInput?> Draft(CancellationToken ct) =>
+        await Read<PlanInput>(PlanKey, ct) is { Days.Length: > 0 } draft && draft.Start >= Today &&
+            ItineraryDay.Read(draft.Days[0]).AreaId is not null ? draft : null;
+
+    private async Task<IActionResult> PlanView(PlanInput? draft, UnsavedPlan? unsaved, CancellationToken ct)
     {
+        List<TravelerAiPlanner.Offer> offers = [];
+        if (draft?.Days is { Length: > 0 } days)
+            offers = await ai.Matches(draft.PlaceId, draft.Origin!, TripDays(days.Select(ItineraryDay.Read), draft.Start), draft.Travelers,
+                draft.Budget, draft.Interests, ct);
         var places = await NarrativePlaceOptions.Load(db, ct, draft is null ? [] : [draft.PlaceId]);
-        return View("Plan", new PlanPage(draft, places,
-            await db.Categories.AsNoTracking().OrderBy(row => row.EnglishName).ToListAsync(ct),
-            await LoadOfferCards(offers, draft?.Travelers ?? 1, "/jordan/plan?result=true#matching-offers", ct)));
+        var categories = await db.Categories.AsNoTracking().OrderBy(row => row.EnglishName).ToListAsync(ct);
+        TripSummary? summary = null;
+        if (draft?.Days is { } planned && places.FirstOrDefault(row => row.PlaceId == draft.PlaceId) is { } place)
+            summary = await Summary(place, draft.Arrival, draft.Start, draft.End, planned.Select(ItineraryDay.Read).ToList(), draft.Travelers, draft.Budget,
+                categories.Where(row => draft.Interests?.Contains((short)row.CategoryId) == true).ToList(), Preferences(draft), ct);
+        return View("Plan", new PlanPage(draft, summary, unsaved, places, categories, new PlanOffers(offers,
+            await LoadOfferCards(offers, draft?.Travelers ?? 1, "/jordan/plan/result#matching-offers", ct), categories)));
     }
+
+    private static TripPreferences Preferences(PlanInput draft) =>
+        new(draft.Style, draft.With, draft.EasyWalking, draft.AvoidWater, draft.Note);
+
+    private async Task<TripSummary> Summary(Place? place, string? from, DateOnly? start, DateOnly? end, IReadOnlyList<ItineraryDay> days, short travelers,
+        decimal? budget, IReadOnlyList<Category> interests, TripPreferences preferences, CancellationToken ct)
+    {
+        var airport = FindArrivalAirport(from);
+        var fromArabic = airport?.ArabicName ?? await db.Places.AsNoTracking().Where(row => row.EnglishName == from).Select(row => row.ArabicName).FirstOrDefaultAsync(ct);
+        // Name every area when there are only a few, so the title says where the trip really goes.
+        var areas = days.Select(day => day.Area).OfType<JordanStops.Area>().Distinct().ToList();
+        var few = areas.Count is 2 or 3;
+        return new(few ? string.Join(", ", areas.SkipLast(1).Select(area => area.English)) + " and " + areas[^1].English : place?.EnglishName ?? "Jordan",
+            few ? string.Join(" و", areas.Select(area => area.Arabic)) : place?.ArabicName ?? "الأردن",
+            place is null ? null : JordanStops.AreaOf(place.EnglishName, place.Governorate)?.Image, airport?.EnglishName ?? from, fromArabic ?? from,
+            start, end, days.Count, travelers, budget?.ToString("0.###"), interests, preferences);
+    }
+
+    private static List<TravelerAiPlanner.TripDay> TripDays(IEnumerable<ItineraryDay> days, DateOnly start) =>
+        days.Select((day, index) => new TravelerAiPlanner.TripDay(index + 1, start.AddDays(index), day.AreaId,
+            day.Drives.Any(drive => drive.Minutes >= ItineraryBuilder.LongDrive))).ToList();
 
     private async Task<OfferCards> LoadOfferCards(List<TravelerAiPlanner.Offer> offers, short travelers, string returnTo, CancellationToken ct)
     {
@@ -89,16 +136,11 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
             packages.OrderBy(item => Array.IndexOf(packageIds, item.Id)).ToList(), selections);
     }
 
-    [HttpPost("plan")]
-    public Task<IActionResult> Plan(PlanInput input, string intent, CancellationToken ct) =>
-        PreparePlan(input, intent == "save" ? "save" : "preview", ct);
-
     [HttpPost("plan/generate")]
     [EnableRateLimiting("roamly-ai")]
-    public Task<IActionResult> GeneratePlan(PlanInput input, CancellationToken ct) => PreparePlan(input, "ai", ct);
-
-    private async Task<IActionResult> PreparePlan(PlanInput input, string intent, CancellationToken ct)
+    public async Task<IActionResult> GeneratePlan(PlanInput input, CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated == true && !User.IsInRole("Traveler")) return Forbid();
         if (input.Origin == "Inbound")
         {
             var airport = FindArrivalAirport(input.Arrival);
@@ -116,96 +158,116 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         var length = input.End.DayNumber - input.Start.DayNumber + 1;
         if (!ModelState.IsValid || place is null || input.Origin is not ("Local" or "Inbound") ||
             string.IsNullOrWhiteSpace(input.Arrival) || input.Arrival.Length > 200 || input.Start < Today ||
-            length is < 1 or > 30 || input.Travelers is < 1 or > 100 || input.Budget is < 0 or > 100000 ||
-            input.Style is not ("Relaxed" or "Balanced" or "Active") || ids.Length != interests.Count)
+            length is < 1 or > 30 || (input.With is not null && !TripPreferences.Companions.Contains(input.With)) || input.Travelers is < 1 or > 100 || input.Budget is < 0 or > 100000 ||
+            input.Style is not ("Relaxed" or "Balanced" or "Active") || input.Note?.Length > 300 || ids.Length != interests.Count)
             return Error("Plan", "Check your dates, destination and trip details.");
 
-        var arabic = input.Language == "ar";
-        var options = string.Join(arabic ? "، " : ", ", interests.Select(row => arabic ? row.ArabicName : row.EnglishName));
-        var days = intent == "save" ? input.Days ?? [] : Enumerable.Range(1, length)
-            .Select(day => arabic
-                ? (day == 1 ? $"الوصول إلى {place.ArabicName} والتعرّف على المنطقة." : $"تجوّل في {place.ArabicName} على راحتك. {options}".Trim())
-                : (day == 1 ? $"Arrive at {place.EnglishName} and explore nearby." :
-                    $"Explore {place.EnglishName} at your own pace. {options}".Trim())).ToArray();
-        var generated = false;
-        List<TravelerAiPlanner.Offer>? matchedOffers = null;
-        if (intent == "ai")
+        var area = JordanStops.AreaOf(place.EnglishName, place.Governorate);
+        if (area is null) return Error("Plan", "Choose a destination from the list.");
+
+        var note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
+        input = input with { Interests = ids, Note = note, Days = null, WithoutAi = false };
+        var start = input.Origin == "Inbound" ? input.Arrival! : await StartArea(input.Arrival!, ct) ?? area.Id;
+        var request = new ItineraryBuilder.Request(start, area.Id, length, input.Style!, ids, input.EasyWalking, input.AvoidWater);
+
+        // The AI chooses among the stops of the areas this trip can reach, plus those the traveler named.
+        var named = JordanStops.NamedIn(note).Where(id => id != area.Id).ToArray();
+        var reach = ItineraryBuilder.Build(request with { Include = named }).Select(day => day.AreaId!).Append(area.Id).Concat(named).ToHashSet();
+        var choice = await ai.Choose(AiTrip(input, place.EnglishName, length), reach, named, ct);
+        if (choice is not null)
         {
-            if (User.Identity?.IsAuthenticated == true && !User.IsInRole("Traveler")) return Forbid();
-            matchedOffers = await ai.Matches(place.PlaceId, input.Origin!, input.Start, input.End, input.Travelers, input.Budget, ids, ct);
-            var localStart = input.Origin == "Local" ? await db.Places.AsNoTracking()
-                .Where(row => row.IsActive && (row.EnglishName == input.Arrival || row.ArabicName == input.Arrival))
-                .Select(row => arabic ? row.ArabicName : row.EnglishName).FirstOrDefaultAsync(ct) : null;
-            var arrivalLabel = input.Origin == "Inbound" && FindArrivalAirport(input.Arrival) is { } airport
-                ? (arabic ? airport.ArabicName : airport.EnglishName) : localStart ?? input.Arrival!;
-            var result = await ai.Draft(place, input.Origin!, arrivalLabel, input.Start, input.End, input.Travelers,
-                input.Budget, input.Style!, interests.Select(row => input.Language == "ar" ? row.ArabicName : row.EnglishName).ToArray(),
-                input.Language == "ar" ? "ar" : "en", matchedOffers, ct);
-            if (result is not null)
-            {
-                days = result;
-                generated = true;
-            }
-            else
-            {
-                ViewData["PlanUsedBasicDraft"] = true;
-                days[0] = arabic
-                    ? $"ابدأ من {arrivalLabel} وتوجّه إلى {place.ArabicName}. خذ وقتك لتتعرّف على المنطقة."
-                    : $"Start from {arrivalLabel} and head to {place.EnglishName}. Take time to get to know the area.";
-            }
+            input = input with { EasyWalking = input.EasyWalking || (note is not null && choice.EasyWalking), AvoidWater = input.AvoidWater || (note is not null && choice.AvoidWater) };
+            request = request with { EasyWalking = input.EasyWalking, AvoidWater = input.AvoidWater, Include = choice.Areas, Picks = choice.Stops };
         }
-        if (days.Length != length || days.Any(day => string.IsNullOrWhiteSpace(day) || day.Length > 1000))
-            return Error("Plan", "Include a short plan for every day.");
-        var previous = intent == "save" ? await Read<PlanInput>(PlanKey, ct) : null;
-        input = input with { Days = days, Interests = ids, Generated = generated || previous?.Generated == true };
+        var days = ItineraryBuilder.Build(request);
+        await Write(PlanKey, PlanKey, input with { Days = days.Select(day => day.ToString()).ToArray(), WithoutAi = choice is null }, ct);
+        return LocalRedirect("/jordan/plan/result#your-plan");
+    }
+
+    private static TravelerAiPlanner.Trip AiTrip(PlanInput input, string destination, int days) => new(
+        FindArrivalAirport(input.Arrival)?.EnglishName ?? input.Arrival!, destination, days, input.Travelers, input.With, input.Style!,
+        (input.Interests ?? []).Select(TravelerAiPlanner.Interest).ToArray(), input.Budget, input.EasyWalking, input.AvoidWater, input.Note);
+
+    // Writes the AI's texts for the next few days of the draft. The page calls it again until every day has one.
+    [HttpPost("plan/describe")]
+    [EnableRateLimiting("trip-texts")]
+    public async Task<IActionResult> DescribePlan(string? language, CancellationToken ct)
+    {
+        const int daysAtOnce = 2;
+        var draft = await Read<PlanInput>(PlanKey, ct);
+        if (draft?.Days is null || language is not ("ar" or "en")) return BadRequest();
+        var days = draft.Days.Select(ItineraryDay.Read).ToList();
+        var waiting = days.Select((day, index) => (Number: index + 1, Day: day))
+            .Where(row => row.Day.Visits.Count > 0 && row.Day.About?.Language != language).ToList();
+        var next = waiting.Take(daysAtOnce).ToList();
+        if (next.Count == 0) return Json(new { more = false });
+        var destination = await db.Places.Where(row => row.PlaceId == draft.PlaceId).Select(row => row.EnglishName).SingleAsync(ct);
+        var texts = await ai.Describe(AiTrip(draft, destination, days.Count), next, language == "ar", ct);
+        if (texts.Count == 0) return Json(new { more = false });
+        foreach (var (number, text) in texts) days[number - 1] = days[number - 1] with { About = new(language, text) };
+        await Update(PlanKey, draft with { Days = days.Select(day => day.ToString()).ToArray() }, ct);
+        return Json(new { days = texts.Select(row => new { number = row.Key, text = row.Value }), more = waiting.Count > next.Count && texts.Count == next.Count });
+    }
+
+    // Moves one day of a posted plan to another area. Null means the request does not make sense.
+    private static string[]? MoveDay(string[] days, int number, string? area, TripPreferences preferences, short[] interests)
+    {
+        var read = days.Select(ItineraryDay.Read).ToList();
+        if (number < 1 || number > read.Count || JordanStops.FindArea(area) is null || read[0].AreaId is not { } first) return null;
+        var start = read[0].Drives.FirstOrDefault(drive => drive.To == first)?.From ?? first;
+        return ItineraryBuilder.MoveDay(new(start, first, read.Count, preferences.Pace ?? "Balanced", interests, preferences.EasyWalking, preferences.AvoidWater),
+            read, number - 1, area!).Select(day => day.ToString()).ToArray();
+    }
+
+    private async Task<string?> StartArea(string name, CancellationToken ct)
+    {
+        var place = await db.Places.AsNoTracking().Where(row => row.IsActive && (row.EnglishName == name || row.ArabicName == name))
+            .Select(row => new { row.EnglishName, row.Governorate }).FirstOrDefaultAsync(ct);
+        return place is null ? null : JordanStops.AreaOf(place.EnglishName, place.Governorate)?.Id;
+    }
+
+    // Keeps only known stops and a short note, whatever the browser sent.
+    private static string[]? CleanDays(string[]? days, int count)
+    {
+        if (days?.Length != count) return null;
+        var read = days.Select(ItineraryDay.Read).ToArray();
+        return read.Any(day => day.Note.Length > ItineraryDay.NoteLimit) ? null : read.Select(day => day.ToString()).ToArray();
+    }
+
+    [HttpPost("plan/save")]
+    public async Task<IActionResult> SavePlan(string[]? days, int? moveDay, string? moveTo, CancellationToken ct)
+    {
+        var input = await Read<PlanInput>(PlanKey, ct);
+        if (input?.Days is null || input.Origin is null) return Error("Plan", "This draft has expired. Build your itinerary again.");
+        if (input.Start < Today) return Error("Plan", "Check your dates, destination and trip details.");
+        if (CleanDays(days, input.Days.Length) is not { } cleaned) return Error(nameof(PlanResult), "Shorten your note for each day to 1000 characters or less.");
+        if (moveDay is int number)
+        {
+            if (MoveDay(cleaned, number, moveTo, Preferences(input), input.Interests ?? []) is not { } moved) return Error(nameof(PlanResult), "Choose a place from the list.");
+            await Write(PlanKey, PlanKey, input with { Days = moved }, ct);
+            return LocalRedirect($"/jordan/plan/result#day-{number}");
+        }
+        input = input with { Days = cleaned };
         await Write(PlanKey, PlanKey, input, ct);
-        if (matchedOffers is not null) return await ShowPlan(input, matchedOffers, ct);
-        if (intent != "save") return RedirectToAction(nameof(Plan), new { result = true });
+        var place = await db.Places.SingleAsync(row => row.PlaceId == input.PlaceId, ct);
+        var chosen = input.Interests ?? [];
+        var interests = await db.Categories.Where(row => chosen.Contains(row.CategoryId)).ToListAsync(ct);
         var traveler = await Traveler(ct);
         if (traveler is null) return User.Identity?.IsAuthenticated == true ? Forbid() : Redirect(SignInUrl + "jordan-plan");
 
-        await using var saveTransaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var lockName = $"roamly-traveler-credit:{traveler.Value:N}";
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            DECLARE @result int;
-            EXEC @result=sp_getapplock @Resource={lockName}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=5000;
-            IF @result < 0 THROW 51076, 'Traveler billing is busy.', 1;
-            """, ct);
-        var account = await db.Accounts.SingleAsync(row => row.AccountId == traveler.Value, ct);
-        var now = DateTime.UtcNow;
-        if (account.FreePlanUsedUtc is null)
-            account.FreePlanUsedUtc = now;
-        else if (!await db.PlanPurchases.AnyAsync(row => row.AccountId == traveler.Value && row.Status == "Paid" &&
-                     row.ChargeKind == "Subscription" && row.StartsUtc <= now && row.EndsUtc > now, ct))
-        {
-            var credit = await db.PlanPurchases.Where(row => row.AccountId == traveler.Value && row.Status == "Paid"
-                && row.ChargeKind == "TripCredit" && row.CreditsRemaining > 0).OrderBy(row => row.PaidUtc).FirstOrDefaultAsync(ct);
-            if (credit is null)
-            {
-                if (!payments.IsSimulation(HttpContext))
-                {
-                    TempData["HostingError"] = "Your free plan has already been saved. Plan purchases are currently unavailable. Your draft is still here.";
-                    return RedirectToAction(nameof(Plan), new { result = true });
-                }
-                TempData["HostingNotice"] = "Choose a traveler plan to save another itinerary. Your draft is still here.";
-                return LocalRedirect("/travelerDashboard/pricing.html#traveler-plans");
-            }
-            credit.CreditsRemaining--;
-        }
-
         var trip = new TripPlan
         {
-            TravelerId = traveler.Value, Origin = input.Origin, ArrivalDetails = input.Origin == "Inbound" ? FindArrivalAirport(input.Arrival)?.EnglishName : input.Arrival, Preferences = input.Style,
+            TravelerId = traveler.Value, Origin = input.Origin, ArrivalDetails = input.Origin == "Inbound" ? FindArrivalAirport(input.Arrival)?.EnglishName : input.Arrival, Preferences = Preferences(input).ToString(),
             Title = place.EnglishName + " itinerary", StartDate = input.Start, EndDate = input.End, Travelers = input.Travelers,
             CurrencyCode = "JOD", BudgetMinor = (long?)(input.Budget * 1000), Categories = interests,
             TripPlanStops = [new TripPlanStop { StopNumber = 1, PlaceId = place.PlaceId, StartDate = input.Start, EndDate = input.End }],
-            TripPlanDays = days.Select((day, index) => new TripPlanDay { DayNumber = (short)(index + 1), Title = $"Day {index + 1}", Details = day }).ToList()
+            TripPlanDays = cleaned.Select((day, index) => new TripPlanDay { DayNumber = (short)(index + 1), Title = $"Day {index + 1}", Details = day }).ToList()
         };
         db.TripPlans.Add(trip);
         await db.SaveChangesAsync(ct);
-        await saveTransaction.CommitAsync(ct);
         Clear(PlanKey);
-        return RedirectToAction(nameof(Trips));
+        TempData["HostingNotice"] = "Your itinerary is saved in My Trips.";
+        return RedirectToAction(nameof(SavedPlan), new { id = trip.TripPlanId });
     }
 
     [HttpGet("reserve/{kind}/{id:guid}")]
@@ -222,7 +284,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
     {
         if (path is not { Length: > 0 and <= 1200 } || !Url.IsLocalUrl(path)) return null;
         var route = path.Split('?', '#')[0];
-        return route is "/jordan/plan" or "/jordan/offers" or "/jordan/packages" or "/experiences/local" ||
+        return route is "/jordan/plan/result" or "/jordan/offers" or "/jordan/packages" or "/experiences/local" ||
             (route.StartsWith("/jordan/my-trips/", StringComparison.Ordinal) &&
                 Guid.TryParse(route["/jordan/my-trips/".Length..], out _)) ? path : null;
     }
@@ -283,7 +345,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         var inventory = ActiveReservations(selection, now);
         var existing = await inventory.FirstOrDefaultAsync(row => row.TravelerId == traveler && row.CustomOfferId == null &&
             row.PartySize == selection.Party && row.ServiceDate == selection.Date && row.GrossMinor == total, ct);
-        if (existing is not null) return RedirectToAction(nameof(Trips));
+        if (existing is not null) return NextStep(existing);
         if (await inventory.SumAsync(row => (int)row.PartySize, ct) + selection.Party > listing.Capacity)
             return Error("Resume", "There are not enough places left for your group.");
         var requiresPayment = payments.IsSimulation(HttpContext) || payments.IsJoPaccSandbox(HttpContext);
@@ -294,20 +356,23 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
             PackageId = selection.Kind == "package" ? selection.Id : null, ServiceId = selection.Kind == "service" ? selection.Id : null,
             ServiceDate = selection.Date, PartySize = selection.Party, GrossMinor = total, PaymentMode = requiresPayment ? "Full" : "None",
             Status = requiresPayment ? "PendingPayment" : "Confirmed",
-            PaymentExpiresUtc = requiresPayment ? now.AddMinutes(selection.Kind == "service" ? 1440 : 30) : null, ConfirmedUtc = requiresPayment ? null : now,
+            PaymentExpiresUtc = requiresPayment ? now.Add(BookingSignatures.TimeToSignAndPay) : null, ConfirmedUtc = requiresPayment ? null : now,
             TermsSnapshotJson = JsonSerializer.Serialize(new { listing.Details, listing.DetailsArabic, selection.Date, selection.Party, Total = total })
         };
         db.Bookings.Add(booking);
-        if (ServiceBookingSignatures.Required(booking))
-            ServiceBookingSignatures.Notify(db, listing.Partner, booking.BookingId, "requested",
-                "A service booking is waiting for your signature.", $"/agreements/booking/{booking.BookingId}");
+        if (BookingSignatures.Required(booking))
+            BookingSignatures.Notify(db, listing.Partner, booking.BookingId, "requested",
+                "A booking is waiting for your signature.", $"/agreements/booking/{booking.BookingId}");
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         Clear(ReserveKey);
-        TempData["HostingNotice"] = !requiresPayment ? "Booking confirmed. No payment was collected." :
-            ServiceBookingSignatures.Required(booking) ? "Review and sign the agreement before payment." : null;
-        return RedirectToAction(nameof(Trips));
+        if (!requiresPayment) TempData["HostingNotice"] = "Booking confirmed. No payment was collected.";
+        return NextStep(booking);
     }
+
+    // A new booking opens on the step that comes next: the agreement.
+    private IActionResult NextStep(Booking booking) => booking.Status != "PendingPayment" ? RedirectToAction(nameof(Trips)) :
+        LocalRedirect(BookingSignatures.Required(booking) ? $"/agreements/booking/{booking.BookingId}" : $"/checkout/bookings/{booking.BookingId}");
 
     private IQueryable<Booking> ActiveReservations(Selection selection, DateTime now) =>
         db.Bookings.Where(row => (selection.Kind == "package" ? row.PackageId == selection.Id :
@@ -321,19 +386,19 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         if (traveler is null) return Challenge();
         var bookings = await db.Bookings.AsNoTracking().Include(row => row.CurrencyCodeNavigation)
             .Where(row => row.TravelerId == traveler).OrderByDescending(row => row.CreatedUtc).ToListAsync(ct);
-        var ids = bookings.Where(ServiceBookingSignatures.Required).Select(row => row.BookingId).ToArray();
+        var ids = bookings.Where(BookingSignatures.Required).Select(row => row.BookingId).ToArray();
         var signed = await db.AgreementSignatures.AsNoTracking()
             .Where(row => row.AgreementKind == "booking" && ids.Contains(row.AgreementId))
             .Select(row => new { row.AgreementId, row.SignerId }).ToListAsync(ct);
         await this.ShowArabicTitles(db, bookings.Select(row => row.BookingId), ct);
         return View(new TripPage(
-            await db.TripPlans.AsNoTracking().Include(row => row.TripPlanStops).ThenInclude(row => row.Place)
+            await db.TripPlans.AsNoTracking().AsSplitQuery().Include(row => row.TripPlanDays).Include(row => row.TripPlanStops).ThenInclude(row => row.Place)
                 .Where(row => row.TravelerId == traveler).OrderByDescending(row => row.SavedUtc).ToListAsync(ct),
             bookings, signed.GroupBy(row => row.AgreementId).ToDictionary(group => group.Key, group => group.Select(row => row.SignerId).ToHashSet())));
     }
 
     [HttpGet("my-trips/{id:guid}")]
-    public async Task<IActionResult> SavedPlan(Guid id, bool remove, CancellationToken ct)
+    public async Task<IActionResult> SavedPlan(Guid id, bool remove, bool edit, CancellationToken ct)
     {
         var traveler = await Traveler(ct);
         if (traveler is null) return Challenge();
@@ -343,22 +408,54 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
             .SingleOrDefaultAsync(row => row.TripPlanId == id && row.TravelerId == traveler, ct);
         if (plan is null) return NotFound();
 
+        var days = plan.TripPlanDays.OrderBy(day => day.DayNumber).Select(day => ItineraryDay.Read(day.Details)).ToList();
+        var past = plan.EndDate < Today;
         List<TravelerAiPlanner.Offer> matches = [];
-        if (!remove && plan.EndDate >= Today)
+        if (!remove && !edit && !past && plan.StartDate is DateOnly start && plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place is { } place)
         {
-            var interests = plan.Categories.Select(category => (short)category.CategoryId).ToArray();
-            var budget = plan.CurrencyCode == "JOD" ? plan.BudgetMinor / 1000m : null;
-            foreach (var stop in plan.TripPlanStops.OrderBy(stop => stop.StopNumber))
-            {
-                if ((stop.StartDate ?? plan.StartDate) is not DateOnly start || (stop.EndDate ?? plan.EndDate) is not DateOnly end) continue;
-                if (start < Today) start = Today;
-                if (end < start || end.DayNumber - start.DayNumber >= 30) continue;
-                matches.AddRange(await ai.Matches(stop.PlaceId, plan.Origin, start, end, plan.Travelers, budget, interests, ct));
-            }
+            // Plans saved before days had an area are spent at the chosen destination.
+            var fallback = JordanStops.AreaOf(place.EnglishName, place.Governorate)?.Id;
+            var upcoming = TripDays(days.Select(day => day.AreaId is null ? day with { AreaId = fallback } : day), start)
+                .Where(day => day.Date >= Today).ToList();
+            matches = await ai.Matches(place.PlaceId, plan.Origin, upcoming, plan.Travelers,
+                plan.CurrencyCode == "JOD" ? plan.BudgetMinor / 1000m : null, plan.Categories.Select(row => (short)row.CategoryId).ToArray(), ct);
         }
-        var cards = await LoadOfferCards(matches.DistinctBy(offer => offer.Id).ToList(), plan.Travelers,
-            $"/jordan/my-trips/{id}#matching-offers", ct);
-        return View(new SavedPlanPage(plan, cards, remove));
+        var cards = await LoadOfferCards(matches, plan.Travelers, $"/jordan/my-trips/{id}#matching-offers", ct);
+        return View(await SavedPage(plan, days, new PlanOffers(matches, cards, plan.Categories.ToList(), past), remove, edit && !past, ct));
+    }
+
+    private async Task<SavedPlanPage> SavedPage(TripPlan plan, IReadOnlyList<ItineraryDay> days, PlanOffers offers, bool remove, bool edit, CancellationToken ct)
+    {
+        var digits = plan.CurrencyCodeNavigation?.MinorUnitDigits ?? 3;
+        var summary = await Summary(plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place, plan.ArrivalDetails, plan.StartDate, plan.EndDate,
+            days, plan.Travelers, plan.BudgetMinor / (decimal)Math.Pow(10, digits), plan.Categories.ToList(), TripPreferences.Read(plan.Preferences), ct);
+        return new(plan, summary, days, offers, remove, edit);
+    }
+
+    [HttpPost("my-trips/{id:guid}/days")]
+    public async Task<IActionResult> UpdateSavedPlan(Guid id, string[]? days, int? moveDay, string? moveTo, CancellationToken ct)
+    {
+        var traveler = await Traveler(ct);
+        if (traveler is null) return Challenge();
+        var plan = await db.TripPlans.AsSplitQuery().Include(row => row.TripPlanDays).Include(row => row.TripPlanStops).ThenInclude(row => row.Place)
+            .Include(row => row.Categories).Include(row => row.CurrencyCodeNavigation)
+            .SingleOrDefaultAsync(row => row.TripPlanId == id && row.TravelerId == traveler, ct);
+        if (plan is null) return NotFound();
+        if (CleanDays(days, plan.TripPlanDays.Count) is not { } cleaned)
+            return Error(nameof(SavedPlan), "Shorten your note for each day to 1000 characters or less.", new { id, edit = true });
+        if (moveDay is int number)
+        {
+            // Nothing is stored yet: the edit page opens again with the moved day, and Save changes keeps it.
+            if (MoveDay(cleaned, number, moveTo, TripPreferences.Read(plan.Preferences), plan.Categories.Select(row => (short)row.CategoryId).ToArray()) is not { } moved)
+                return Error(nameof(SavedPlan), "Choose a place from the list.", new { id, edit = true });
+            ViewData["MovedDay"] = number;
+            return View(nameof(SavedPlan), await SavedPage(plan, moved.Select(ItineraryDay.Read).ToList(),
+                new PlanOffers([], await LoadOfferCards([], plan.Travelers, "", ct), []), false, true, ct));
+        }
+        foreach (var (day, text) in plan.TripPlanDays.OrderBy(day => day.DayNumber).Zip(cleaned)) day.Details = text;
+        await db.SaveChangesAsync(ct);
+        TempData["HostingNotice"] = "Your changes are saved.";
+        return RedirectToAction(nameof(SavedPlan), new { id });
     }
 
     [HttpPost("my-trips/{id:guid}/remove")]
@@ -448,6 +545,15 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
             HttpOnly = true, Secure = Request.IsHttps, SameSite = SameSiteMode.Lax,
             IsEssential = true, MaxAge = DraftLifetime, Path = "/jordan"
         });
+    }
+
+    // Changes the current draft in place, so its cookie and lifetime stay the same.
+    private async Task Update<T>(string key, T value, CancellationToken ct)
+    {
+        if (!Guid.TryParseExact(Request.Cookies[CookieName(key)], "N", out var id)) return;
+        var json = JsonSerializer.Serialize(value);
+        await db.TravelerContinuations.Where(row => row.Id == id && row.TravelerId == null)
+            .ExecuteUpdateAsync(row => row.SetProperty(draft => draft.PayloadJson, json), ct);
     }
 
     private void Clear(string key) => Response.Cookies.Delete(CookieName(key), new CookieOptions { Path = "/jordan" });

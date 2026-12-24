@@ -5,8 +5,8 @@
   let signature = null;
   const summarize = (container) => JSON.stringify([
     container.querySelector("[data-request-status]")?.dataset.requestStatus,
-    [...container.querySelectorAll(".account-workspace__request-details dd")].map(node => node.textContent),
-    [...container.querySelectorAll(".hosting-message p, .account-workspace__card > p [data-user-content]")]
+    [...container.querySelectorAll(".hosting-facts dd")].map(node => node.textContent),
+    [...container.querySelectorAll(".hosting-message p, .hosting-note [data-user-content]")]
       .map((node) => node.textContent)
   ]);
   signature = summarize(panel);
@@ -27,6 +27,11 @@
       // The rendered conversation and message form remain available while offline.
     }
   }
+  // The supplier reads the reason in the language the host chose it in.
+  document.querySelector("[data-decline-form]")?.addEventListener("click", event => {
+    const reason = event.target.closest("[data-value-ar]");
+    if (reason) reason.value = document.documentElement.lang === "ar" ? reason.dataset.valueAr : reason.dataset.valueEn;
+  });
   setInterval(refresh, 10000);
   document.addEventListener("visibilitychange", refresh);
 })();

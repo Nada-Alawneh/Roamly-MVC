@@ -1,0 +1,6 @@
+@using Roamly.Web.Services.Hosting
+@model IReadOnlyList<string>
+@foreach (var dish in Model.Select(HostDetails.Find).OfType<HostDetails.Dish>().Take(3))
+{
+    <i class="dish-plate" aria-hidden="true" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)"></i>
+}

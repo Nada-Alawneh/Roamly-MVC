@@ -1,74 +1,12 @@
-@{ Layout = null; }
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Booking Guide | Roamly</title>
-  <meta name="description" content="Learn how to explore destinations, create and save a Roamly itinerary, and understand your trip planning options.">
-  <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="../shared/css/base.css">
-  <link rel="stylesheet" href="../shared/css/layout.css">
-  <link rel="stylesheet" href="../shared/css/components.css">
-  <link rel="stylesheet" href="css/booking-guide.css">
-  <link rel="stylesheet" href="../shared/css/features.css">
-<script src="../shared/js/platform.js" defer></script>  <link rel="stylesheet" href="../shared/css/jordan-identity.css">
-</head>
-<body>
-  @await Html.PartialAsync("_TravelerHeader")
-
-  <main id="main" tabindex="-1" class="booking-guide-page">
-    <section class="booking-hero" aria-labelledby="booking-title">
-      <div class="booking-hero__glow" aria-hidden="true"></div>
-      <div class="container booking-hero__inner">
-        <div class="booking-hero__copy"><p class="booking-kicker"><span></span> YOUR ROAMLY BOOKING GUIDE</p><h1 id="booking-title">Choose your way through <em>Jordan.</em></h1><p>Save a plan, book a local experience, or choose a complete package in Jordan.</p><div class="booking-hero__actions"><a class="btn btn--primary btn--lg" href="ai-planner.html">Start planning <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><a class="booking-hero__link" href="#booking-steps">See how it works <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a></div></div>
-        <div class="booking-hero__visual" aria-label="A visual guide from inspiration to itinerary">
-          <div class="booking-ticket">
-            <div class="booking-ticket__top"><span class="booking-ticket__brand"><img src="/shared/assets/img/logo.png" alt="Roamly" width="118" height="48"></span><span class="booking-ticket__tag">YOUR TRIP, YOUR WAY</span></div>
-            <div class="booking-ticket__route"><div><small>START WITH</small><strong>An idea</strong><span>Choose a place or feeling</span></div><div class="booking-ticket__path"><i class="fa-solid fa-plane" aria-hidden="true"></i></div><div><small>SHAPE INTO</small><strong>Your itinerary</strong><span>Made around your details</span></div></div>
-            <div class="booking-ticket__divider"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-            <div class="booking-ticket__bottom"><span><i class="fa-solid fa-compass" aria-hidden="true"></i> EXPLORE</span><span><i class="fa-solid fa-sliders" aria-hidden="true"></i> PERSONALIZE</span><span><i class="fa-regular fa-bookmark" aria-hidden="true"></i> SAVE</span></div>
-          </div>
-          <span class="booking-visual__orbit booking-visual__orbit--one" aria-hidden="true"></span><span class="booking-visual__orbit booking-visual__orbit--two" aria-hidden="true"></span>
-          <span class="booking-visual__spark booking-visual__spark--one" aria-hidden="true"></span><span class="booking-visual__spark booking-visual__spark--two" aria-hidden="true"></span>
-        </div>
-      </div>
-      <a class="booking-hero__scroll" href="#booking-steps">SCROLL TO EXPLORE <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
-    </section>
-
-    <section class="booking-intro container" aria-label="Booking overview"><div><p class="booking-kicker booking-kicker--light">THE SHORT VERSION</p><h2>Find what fits your Jordan trip.</h2></div><p>Explore the Jordanian Narrative, build and save your own itinerary, or view bookable options from local partners.</p></section>
-
-    <section class="booking-steps" id="booking-steps" aria-labelledby="steps-title"><div class="container"><div class="booking-section-heading"><p class="booking-kicker booking-kicker--light">YOUR JOURNEY, STEP BY STEP</p><h2 id="steps-title">Explore, plan or book.</h2><p>Choose the path that suits your trip.</p></div>
-      <div class="booking-steps__grid">
-        <article class="booking-step"><span class="booking-step__num">01</span><span class="booking-step__icon"><i class="fa-solid fa-compass" aria-hidden="true"></i></span><h3>Explore freely</h3><p>Read the Jordanian Narrative one place at a time.</p><a href="jordan-narrative.html">Explore destinations <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></article>
-        <article class="booking-step"><span class="booking-step__num">02</span><span class="booking-step__icon"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span><h3>Save your own itinerary</h3><p>Choose dates, budget and interests, then build a day-by-day Jordan itinerary.</p><a href="ai-planner.html">Open AI Planner <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></article>
-        <article class="booking-step"><span class="booking-step__num">03</span><span class="booking-step__icon"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span><h3>Book a local experience</h3><p>Choose a single activity and message the provider if you have a question.</p><a href="adventure-marketplace.html">Browse local experiences <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></article>
-        <article class="booking-step"><span class="booking-step__num">04</span><span class="booking-step__icon"><i class="fa-regular fa-bookmark" aria-hidden="true"></i></span><h3>Choose a complete package</h3><p>See the itinerary, accommodation and activities included by the travel office.</p><a href="/jordan/packages">Browse Jordan packages <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></article>
-      </div>
-    </div></section>
-
-    <section class="booking-next container" aria-labelledby="next-title"><div class="booking-next__copy"><p class="booking-kicker booking-kicker--light">BEFORE YOU CONFIRM</p><h2 id="next-title">Review what’s included.</h2><p>Review the total, meeting point and cancellation terms for the activity or package you choose.</p><a class="booking-inline-link" href="ai-planner.html">See the planner <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div><div class="booking-next__card"><span class="booking-next__icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span><strong>Before you book</strong><p>Ask the provider or travel office about changes before you confirm.</p><a href="Contact-Us.html">Questions? Contact us <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div></section>
-
-    <section class="booking-faq" aria-labelledby="booking-faq-title"><div class="container booking-faq__inner"><div><p class="booking-kicker booking-kicker--light">GOOD TO KNOW</p><h2 id="booking-faq-title">A few quick answers.</h2><p>Need help with something specific? Our contact page is the best place to start.</p><a class="btn btn--dark" href="Contact-Us.html">Contact Roamly support</a></div><div class="booking-faq__list">
-      <details><summary>Can I use the planner before I create an account?<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><p>Yes. Browse the site and customize the planner freely. Sign in is requested when you generate your first itinerary.</p></details>
-      <details><summary>How many plans can I generate for free?<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><p>One itinerary generation is included per account. To generate more, compare the plans on our Pricing page.</p></details>
-      <details><summary>Does Book Trip reserve flights or accommodation?<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><p>No. It opens your trip cost summary. No payment is processed and no reservation is made through Roamly.</p></details>
-      <details><summary>Where do I find a plan I saved?<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><p>Sign in, open the account menu, and choose My Itineraries to review your saved plans.</p></details>
-    </div></div></section>
-
-    <section class="booking-final container"><div><p class="booking-kicker booking-kicker--light">READY WHEN YOU ARE</p><h2>Start with somewhere.</h2><p>Your first itinerary is one idea away.</p></div><a class="btn btn--primary btn--lg" href="ai-planner.html">Plan your first trip <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></section>
-  </main>
-
-  @await Html.PartialAsync("_TravelerFooter")
-  <script src="../shared/js/main.js" defer></script>
-<script src="../shared/js/sidebar-controls.js" defer></script><script src="../shared/js/translations-ar.js?v=concierge-map-1" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
-<script src="../shared/js/roamly-features.js" defer></script>
-<script src="../shared/js/integration.js" defer></script>
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
-    <script src="/shared/js/identity-session.js" defer></script>
-}
-</body>
-</html>
+@{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Booking Guide"; }
+<header class="workspace-page-heading">
+    <div><h1 data-text-en="How do you want to travel?" data-text-ar="كيف بدك تكون رحلتك؟">How do you want to travel?</h1><p>Three ways to travel. Each one takes three steps.</p></div>
+</header>
+@await Html.PartialAsync("_TripWays", false)
+<section class="account-workspace__card" aria-labelledby="booking-faq-title">
+    <h2 id="booking-faq-title">Common questions</h2>
+    <details name="booking-questions"><summary>Can I use the planner before I create an account?</summary><p>Yes. You can create a full itinerary without an account. Sign in when you want to save it.</p></details>
+    <details name="booking-questions"><summary>Does saving a plan book anything?</summary><p>No. Your plan is a guide. You book each experience or package yourself when you are ready.</p></details>
+    <details name="booking-questions"><summary>What should I check before I pay?</summary><p>Review the total, meeting point and cancellation terms for the activity or package you choose.</p></details>
+    <details name="booking-questions"><summary>Where do I find a plan I saved?</summary><p>Sign in, open the account menu, and choose My Trips to see your saved plans and bookings.</p></details>
+</section>

@@ -2,17 +2,6 @@
     const toggle = document.querySelector("[data-workspace-nav-toggle]");
     const rail = document.querySelector("[data-workspace-rail]");
     const account = document.querySelector("[data-workspace-account]");
-    try {
-        const email = account?.dataset.profileEmail;
-        const photo = email && JSON.parse(localStorage.getItem("roamlyUserProfile:" + email) || "{}").avatar;
-        if (typeof photo === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(photo)) {
-            const avatar = account.querySelector(".workspace-account__avatar");
-            avatar.style.backgroundImage = 'url("' + photo + '")';
-            avatar.textContent = "";
-        }
-    } catch {
-        // The account initials are available without a local profile photo.
-    }
     function setRail(open) {
         if (!toggle || !rail) return;
         rail.classList.toggle("is-open", open);
@@ -43,11 +32,22 @@
         }
     });
     window.matchMedia("(max-width: 820px)").addEventListener("change", () => setRail(false));
-    const revealProfile = () => {
-        if (!["#hosting-profile", "#supplier-profile", "#agency-profile"].includes(location.hash)) return;
-        const profile = document.getElementById(location.hash.slice(1));
-        if (profile instanceof HTMLDetailsElement) profile.open = true;
+    // Older notifications point at sections that now have their own page.
+    const moved = {
+        "#supplier-profile": "/supplierDashboard/catalog/profile", "#supplier-bookings-title": "/supplierDashboard/catalog/bookings",
+        "#supplier-team-title": "/supplierDashboard/catalog/team", "#agency-profile": "/agencyDashboard/package-studio/profile",
+        "#agency-bookings-title": "/agencyDashboard/package-studio/bookings"
     };
-    window.addEventListener("hashchange", revealProfile);
-    revealProfile();
+    const reveal = () => {
+        const id = location.hash.slice(1);
+        const target = id && document.getElementById(id);
+        if (target instanceof HTMLDetailsElement) target.open = true;
+        else if (!target && moved[location.hash]) location.replace(moved[location.hash]);
+    };
+    window.addEventListener("hashchange", reveal);
+    document.addEventListener("click", event => {
+        const link = event.target.closest('a[href^="#"]');
+        if (link && link.hash === location.hash) reveal();
+    });
+    reveal();
 })();

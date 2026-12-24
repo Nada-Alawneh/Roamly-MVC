@@ -5,50 +5,63 @@
     ViewData["Title"] = "Reserve your trip";
     var listing = Model.Listing;
     var choice = Model.Selection;
-    var unit = Math.Pow(10, listing.Digits);
-    var total = listing.Price * (listing.PerPerson ? choice.Party : 1);
-    var returnPath = choice.ReturnTo ?? (choice.Kind == "package" ? "/jordan/offers?kind=packages" : "/jordan/offers?kind=services");
+    var package = choice.Kind == "package";
+    var unit = (decimal)Math.Pow(10, listing.Digits);
+    var total = ((listing.Price * (listing.PerPerson ? choice.Party : 1)) / unit).ToString($"F{listing.Digits}") + " " + listing.Currency;
+    var returnPath = choice.ReturnTo ?? (package ? "/jordan/offers?kind=packages" : "/jordan/offers?kind=services");
+    var paying = PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context);
+    var steps = !paying ? new[] { "Reservation", "Confirmation" } : new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" };
+    var review = choice.ReviewedTotal != null;
 }
-<nav class="account-workspace__actions reservation-actions" aria-label="Reservation navigation">
-    <a class="btn btn--soft" href="@returnPath">@(returnPath.EndsWith("#matching-offers", StringComparison.Ordinal) ? "Back to matching offers" : "Back to listings")</a>
-</nav>
-<section class="account-workspace__card">
-    <h1 data-text-en="@listing.Title" data-text-ar="@(listing.TitleArabic ?? "عرض سياحي")">@listing.Title</h1>
-    <p data-text-en="@listing.Details" data-text-ar="@(listing.DetailsArabic ?? "الوصف العربي قيد الإعداد.")" style="overflow-wrap:anywhere;white-space:pre-wrap">@listing.Details</p>
-    <p>@((listing.Price / (decimal)unit).ToString($"F{listing.Digits}")) @listing.Currency @(listing.PerPerson ? "per traveler" : "per group")</p>
-    <form method="post" action="/jordan/reserve" class="account-workspace__review hosting-form">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="kind" value="@choice.Kind">
-        <input type="hidden" name="id" value="@choice.Id">
-        <input type="hidden" name="returnTo" value="@choice.ReturnTo">
-        <label>Date <input class="input" type="date" name="date" required value="@choice.Date.ToString("yyyy-MM-dd")" readonly="@(choice.ReviewedTotal != null || listing.FixedDate != null)"></label>
-        <label>Travelers <input class="input" type="number" name="party" required min="@(listing.FixedPartySize ?? 1)" max="@listing.Capacity" value="@choice.Party" readonly="@(choice.ReviewedTotal != null || listing.FixedPartySize != null)"></label>
-        @if (listing.FixedPartySize != null)
-        {
-            <p data-text-en="Included activities are arranged for this group size." data-text-ar="الأنشطة المشمولة مرتّبة لهذا العدد من المسافرين.">Included activities are arranged for this group size.</p>
-        }
-        @if (choice.ReviewedTotal != null)
-        {
-            <input type="hidden" name="reviewedTotal" value="@total">
-            <p><strong>Total @((total / (decimal)unit).ToString($"F{listing.Digits}")) @listing.Currency</strong></p>
-            @if (choice.Kind == "service" && (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context)))
+@section Styles {
+    <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/trip-ways.css" asp-append-version="true">
+}
+<p class="workspace-back"><a href="@returnPath">@(returnPath.EndsWith("#matching-offers", StringComparison.Ordinal) ? "Back to matching offers" : "Back to listings")</a></p>
+@await Html.PartialAsync("_CheckoutSteps", (steps, 0))
+<div class="reserve-grid">
+    <section class="account-workspace__card">
+        <h1 data-text-en="@listing.Title" data-text-ar="@(listing.TitleArabic ?? "عرض سياحي")">@listing.Title</h1>
+        <p class="reserve-price"><bdi>@((listing.Price / unit).ToString($"F{listing.Digits}")) @listing.Currency</bdi> <span>@(listing.PerPerson ? "per traveler" : "per group")</span></p>
+        <p data-text-en="@listing.Details" data-text-ar="@(listing.DetailsArabic ?? "الوصف العربي قيد الإعداد.")" style="overflow-wrap:anywhere;white-space:pre-wrap">@listing.Details</p>
+    </section>
+    <section class="account-workspace__card">
+        <form method="post" action="/jordan/reserve" class="account-workspace__review">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="kind" value="@choice.Kind">
+            <input type="hidden" name="id" value="@choice.Id">
+            <input type="hidden" name="returnTo" value="@choice.ReturnTo">
+            @if (review)
             {
-                <p>Send the request and sign the agreement. Payment opens after the supplier signs too.</p>
+                <h2>Check your booking</h2>
+                <input type="hidden" name="date" value="@choice.Date.ToString("yyyy-MM-dd")">
+                <input type="hidden" name="party" value="@choice.Party">
+                <input type="hidden" name="reviewedTotal" value="@choice.ReviewedTotal">
+                <dl class="account-workspace__request-details">
+                    <div><dt>Date</dt><dd dir="ltr">@choice.Date.ToString("yyyy-MM-dd")</dd></div>
+                    <div><dt>Travelers</dt><dd>@choice.Party</dd></div>
+                </dl>
+                <p class="reserve-total"><span>Total</span> <bdi>@total</bdi></p>
+                <p>@(!paying ? "No payment is collected when you confirm this booking."
+                    : package ? "Next: sign the agreement. You pay after the travel agency signs too."
+                    : "Next: sign the agreement. You pay after the supplier signs too.")</p>
+                <div class="account-workspace__actions reservation-actions">
+                    <button class="btn btn--primary">@(!User.IsInRole("Traveler") ? "Sign in to reserve" : !paying ? "Reserve" : "Send booking request")</button>
+                    <a class="btn btn--soft" href="@Url.Action("Reserve", "TravelerJourney", new { choice.Kind, choice.Id, date = choice.Date.ToString("yyyy-MM-dd"), choice.Party, choice.ReturnTo })">Change date or group</a>
+                </div>
             }
-            else if (!PaymentMode.IsSimulation(Context) && !PaymentMode.IsJoPaccSandbox(Context))
+            else
             {
-                <p data-text-en="No payment is collected when you confirm this booking." data-text-ar="لن يُحصّل أي مبلغ عند تأكيد هذا الحجز.">No payment is collected when you confirm this booking.</p>
+                <h2>Choose the date and group</h2>
+                <label>Date <input class="input" type="date" name="date" required value="@choice.Date.ToString("yyyy-MM-dd")" readonly="@(listing.FixedDate != null)"></label>
+                @if (listing.FixedDate != null) { <p>The date is set by the offer.</p> }
+                <label>Travelers <input class="input" type="number" name="party" required min="@(listing.FixedPartySize ?? 1)" max="@listing.Capacity" value="@choice.Party" readonly="@(listing.FixedPartySize != null)"></label>
+                @if (listing.FixedPartySize != null)
+                {
+                    <p data-text-en="Included activities are arranged for this group size." data-text-ar="الأنشطة المشمولة مرتّبة لهذا العدد من المسافرين.">Included activities are arranged for this group size.</p>
+                }
+                <div class="account-workspace__actions reservation-actions"><button class="btn btn--primary">Review reservation</button></div>
             }
-            <div class="account-workspace__actions reservation-actions">
-                <a class="btn btn--soft" href="@Url.Action("Reserve", "TravelerJourney", new { choice.Kind, choice.Id, date = choice.Date.ToString("yyyy-MM-dd"), choice.Party, choice.ReturnTo })">Back to reservation details</a>
-                <button class="btn btn--primary">@(User.IsInRole("Traveler")
-                    ? (choice.Kind == "service" && (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context)) ? "Send booking request" : "Reserve")
-                    : "Sign in to reserve")</button>
-            </div>
-        }
-        else
-        {
-            <div class="account-workspace__actions reservation-actions"><button class="btn btn--primary">Review reservation</button></div>
-        }
-    </form>
-</section>
+        </form>
+    </section>
+</div>

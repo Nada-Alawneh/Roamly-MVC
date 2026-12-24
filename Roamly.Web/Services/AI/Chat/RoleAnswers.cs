@@ -9,7 +9,7 @@ namespace Roamly.Web.Services.AI;
 
 // Exact answers about the signed-in account's own records. Every query is scoped to the owner and role,
 // so numbers, statuses and amounts come from the database and never from the language model.
-public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catalog)
+public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catalog, HostAnswers host)
 {
     private const int Shown = 6;
 
@@ -41,6 +41,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
 
     public async Task<string?> Find(string role, Guid owner, string question, bool recordSelected, bool arabic, CancellationToken ct)
     {
+        if (role == "Host" && await host.Find(owner, question, arabic, ct) is { } answer) return answer;
         var q = Normalize(question);
         // Writing help and how-to questions belong to the assistant, not to a record lookup.
         if (Has(q, "draft", "write", "improve", "describe", "suggest", "how do i", "how can i", "اكتب", "صيغ", "حسن", "اوصف", "اقترح", "كيف "))
@@ -187,7 +188,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
                     lines.Add(T("Platform commission: ", "عمولة المنصة: ") + (commission.Count == 0 ? "0"
                         : string.Join(" + ", commission.Select(row => Money(row.Total, row.Key)))));
                 }
-                if (role is "Traveler" or "Supplier" or "Agency")
+                if (role is "Supplier" or "Agency")
                     lines.Add(await Section("subscription", role, owner, arabic, take, ct) ?? "");
                 lines.Add(T("Open Billing and receipts to view or print each invoice.", "افتح «الفواتير والإيصالات» لعرض كل فاتورة أو طباعتها."));
                 return string.Join("\n\n", lines.Where(line => line.Length > 0));
@@ -197,6 +198,8 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
                 var rows = db.PlanPurchases.AsNoTracking().Where(row => row.AccountId == owner && row.Status == "Paid");
                 var items = await rows.OrderByDescending(row => row.PaidUtc).Take(take).Select(row => new
                     { row.PlanCodeNavigation.DisplayName, row.AmountMinor, row.CurrencyCode, row.EndsUtc }).ToListAsync(ct);
+                // Travelers have no subscription. Purchases made before planning became free still have invoices.
+                if (role == "Traveler" && items.Count == 0) return RoamlyHelp.TravelerPricing(arabic);
                 return List(T("Plan and subscription invoices", "فواتير الاشتراك والخطط"), await rows.CountAsync(ct), items.Select(row =>
                     $"{row.DisplayName} · {Money(row.AmountMinor, row.CurrencyCode)}" +
                     (row.EndsUtc is DateTime end ? $" · {T("until", "لغاية")} {end:yyyy-MM-dd}" : "")));

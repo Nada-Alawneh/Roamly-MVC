@@ -1,6 +1,6 @@
 @model Roamly.Web.Controllers.InboxController.Entry
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Contact supplier"; }
-<p><a href="/experiences/local">Browse experiences</a></p>
+<p><a href="/jordan/offers?kind=services">Browse experiences</a></p>
 <section class="account-workspace__card">
     <h1>Contact supplier</h1>
     <h2 offer-title="@Model.Other" offer-title-arabic="@((string?)ViewData["OfferTitleArabic"])"></h2>

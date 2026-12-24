@@ -1,30 +1,35 @@
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Media;
 
 namespace Roamly.Web.Services.Hosting;
 
-public sealed class HostingService(RoamlyDbContext db)
+public sealed class HostingService(RoamlyDbContext db, PhotoStore photos)
 {
     public static TimeZoneInfo JordanTime { get; } = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
 
-    public sealed record HostOption(Guid Id, string Name, int? PlaceId, string? Area, string? ArabicArea, string? Dishes, string? Availability);
+    public sealed record HostCard(Guid Id, string Name, string? Avatar, int? PlaceId, string? Area, string? ArabicArea, string? Town,
+        HostDetails Details, int Hosted, IReadOnlyList<string> Photos);
     public sealed record PlaceOption(int Id, string EnglishName, string ArabicName);
     public sealed record RequestCard(Guid Id, string Dish, string Supplier, string Host, DateTime StartsUtc,
         short PartySize, long FeeMinor, string Currency, byte MinorUnitDigits, string Status, string? Notes,
-        string? DecisionReason, string? PrivateMeetingDetails, Guid? ServiceId, byte[] Version);
+        string? DecisionReason, string? PrivateMeetingDetails, Guid? ServiceId, byte[] Version, string? SupplierPhoto, string? HostPhoto);
 
-    public async Task<List<HostOption>> AvailableHostsAsync(CancellationToken ct) =>
-        await (from account in ApprovedHosts()
+    /// <summary>Approved hosts who accept requests, with everything a supplier needs to choose one.</summary>
+    public async Task<List<HostCard>> HostsAsync(CancellationToken ct, Guid? only = null) =>
+        (await (from account in ApprovedHosts()
+               where only == null || account.AccountId == only
                join profile in db.LocalHostProfiles.AsNoTracking() on account.AccountId equals profile.Id into profiles
                from profile in profiles.DefaultIfEmpty()
                join place in db.Places.AsNoTracking() on profile.PlaceId equals place.PlaceId into places
                from place in places.DefaultIfEmpty()
                orderby account.DisplayName
-            select new HostOption(account.AccountId, account.DisplayName, profile == null ? null : profile.PlaceId,
-                place == null ? null : place.EnglishName, place == null ? null : place.ArabicName,
-                profile == null ? null : profile.TraditionalDishes, profile == null ? null : profile.ProfileNotes))
-            .ToListAsync(ct);
+               select new { account.AccountId, account.DisplayName, account.AvatarStorageKey, account.HomeLocation, Place = place, Profile = profile,
+                   Hosted = db.HostingRequests.Count(request => request.HostId == account.AccountId && request.Status == "Accepted") }).ToListAsync(ct))
+            .Select(row => new HostCard(row.AccountId, row.DisplayName, row.AvatarStorageKey, row.Place?.PlaceId, row.Place?.EnglishName, row.Place?.ArabicName,
+                row.HomeLocation, HostDetails.Read(row.Profile?.TraditionalDishes, row.Profile?.ProfileNotes), row.Hosted, photos.FoodPhotos(row.AccountId)))
+            .ToList();
 
     private IQueryable<Account> ApprovedHosts() => db.Accounts.AsNoTracking().Where(account =>
         account.RoleCode == "Host" && !account.IsSuspended &&
@@ -40,19 +45,28 @@ public sealed class HostingService(RoamlyDbContext db)
         where (request.SupplierId == actorId || request.HostId == actorId) &&
             (requestId == null || request.Id == requestId)
         orderby request.Status == "Pending" descending, request.StartsUtc
-        select new RequestCard(request.Id, request.Dish, supplier.DisplayName, host.DisplayName, request.StartsUtc,
+        select new RequestCard(request.Id, request.Dish, supplier.PartnerProfileAccount != null ? supplier.PartnerProfileAccount.BusinessName : supplier.DisplayName, host.DisplayName, request.StartsUtc,
             request.PartySize, request.FeeMinor, request.CurrencyCode, currency.MinorUnitDigits, request.Status,
-            request.DietaryNotes, request.DecisionReason, request.PrivateMeetingDetails, request.ServiceId, request.Version);
+            request.DietaryNotes, request.DecisionReason, request.PrivateMeetingDetails, request.ServiceId, request.Version,
+            supplier.AvatarStorageKey, host.AvatarStorageKey);
 
-    public Task<List<PlaceOption>> PlacesAsync(CancellationToken ct) =>
-        db.Places.AsNoTracking().Where(place => place.IsActive).OrderBy(place => place.EnglishName)
-            .Select(place => new PlaceOption(place.PlaceId, place.EnglishName, place.ArabicName)).ToListAsync(ct);
+    /// <summary>Areas grouped by governorate, each one written with its governorate so the list is easy to scan.</summary>
+    public async Task<List<PlaceOption>> PlacesAsync(CancellationToken ct)
+    {
+        var places = await db.Places.AsNoTracking().Where(place => place.IsActive)
+            .Select(place => new { place.PlaceId, place.EnglishName, place.ArabicName, place.Governorate }).ToListAsync(ct);
+        var arabic = places.GroupBy(place => place.EnglishName).ToDictionary(group => group.Key, group => group.First().ArabicName);
+        arabic["Balqa"] = "البلقاء";
+        return places.OrderBy(place => place.Governorate).ThenByDescending(place => place.EnglishName == place.Governorate).ThenBy(place => place.EnglishName)
+            .Select(place => place.Governorate is null || place.EnglishName == place.Governorate || !arabic.TryGetValue(place.Governorate, out var area)
+                ? new PlaceOption(place.PlaceId, place.EnglishName, place.ArabicName)
+                : new PlaceOption(place.PlaceId, $"{place.Governorate} · {place.EnglishName}", $"{area} · {place.ArabicName}")).ToList();
+    }
 
     public Task<LocalHostProfile?> ProfileAsync(Guid hostId, CancellationToken ct) =>
         db.LocalHostProfiles.AsNoTracking().SingleOrDefaultAsync(profile => profile.Id == hostId, ct);
 
-    public async Task<bool> SaveProfileAsync(Guid hostId, int placeId, string? dishes, string? availability,
-        bool accepting, CancellationToken ct)
+    public async Task<bool> SaveProfileAsync(Guid hostId, int placeId, HostDetails details, bool accepting, CancellationToken ct)
     {
         if (!await db.Places.AnyAsync(place => place.PlaceId == placeId && place.IsActive, ct)) return false;
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
@@ -63,8 +77,8 @@ public sealed class HostingService(RoamlyDbContext db)
             db.LocalHostProfiles.Add(profile);
         }
         profile.PlaceId = placeId;
-        profile.TraditionalDishes = dishes;
-        profile.ProfileNotes = availability;
+        profile.TraditionalDishes = details.DishText;
+        profile.ProfileNotes = details.NoteText;
         profile.AcceptingRequests = accepting;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

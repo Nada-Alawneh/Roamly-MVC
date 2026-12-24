@@ -22,7 +22,7 @@ public sealed class AgreementsController(RoamlyDbContext db, UserManager<RoamlyI
     public sealed record Signer(Guid Id, string Name);
     public sealed record Page(string Kind, Guid Id, string Heading, string Terms, string BackLink,
         List<Signer> Signers, List<AgreementSignature> Signatures, bool CanSign, string TermsVersion,
-        bool BeforePayment, bool PaymentRequiredForService, bool CanPay, string? TermsArabic);
+        bool BeforePayment, bool SigningClosed, bool WithAgency, bool CanPay, string? TermsArabic);
     private sealed record Point(int X, int Y);
 
     [HttpGet("{kind}/{id:guid}")]
@@ -39,7 +39,7 @@ public sealed class AgreementsController(RoamlyDbContext db, UserManager<RoamlyI
         var terms = signatures.FirstOrDefault()?.Terms ?? doc.Terms;
         return View(new Page(kind, id, doc.Heading, terms, doc.BackLink, parties, signatures,
             doc.CanSign && terms == doc.Terms && signatures.All(row => row.SignerId != actor.AccountId), VersionOf(terms),
-            doc.BeforePayment, doc.PaymentRequiredForService, doc.BeforePayment && doc.First == actor.AccountId &&
+            doc.BeforePayment, doc.SigningClosed, doc.WithAgency, doc.BeforePayment && doc.First == actor.AccountId &&
                 signatures.Any(row => row.SignerId == doc.First) && signatures.Any(row => row.SignerId == doc.Second),
             terms == doc.Terms ? doc.TermsArabic : null));
     }
@@ -79,8 +79,8 @@ public sealed class AgreementsController(RoamlyDbContext db, UserManager<RoamlyI
             Terms = doc.Terms, InkJson = JsonSerializer.Serialize(strokes, JsonSerializerOptions.Web), SignedUtc = DateTime.UtcNow
         });
         if (doc.BeforePayment && signatures.Count == 1)
-            ServiceBookingSignatures.Notify(db, doc.First, id, "ready",
-                "Both signatures are saved. You can now pay for your service booking.", $"/checkout/bookings/{id}");
+            BookingSignatures.Notify(db, doc.First, id, "ready",
+                "Both signatures are saved. You can now pay for your booking.", $"/checkout/bookings/{id}");
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         TempData["HostingNotice"] = "Signature saved.";

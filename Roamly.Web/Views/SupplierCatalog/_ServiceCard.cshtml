@@ -1,0 +1,51 @@
+@model (Roamly.Web.Controllers.SupplierCatalogController.Workspace Workspace, Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem Service)
+@{
+    var service = Model.Service;
+    var published = service.Status == "Published";
+    // Entries kept after a failed save open the form again.
+    var retry = (ViewData["SupplierOfferDraft"] as Roamly.Web.Controllers.SupplierCatalogController.OfferInput)?.Id == service.Id;
+    var team = Model.Workspace.Team.Where(member => member.Active && member.Branches.Contains(service.BranchId)).ToList();
+}
+<article class="account-workspace__card record" id="service-@service.Id" data-search-record>
+    <div class="record__head">
+        <h3 data-text-en="@service.Title" data-text-ar="@service.TitleArabic" data-search-text>@service.Title</h3>
+        @if (service.Status is not ("Published" or "Draft")) { <span class="account-workspace__status">@service.Status</span> }
+    </div>
+    <dl class="account-workspace__request-details">
+        <div><dt>Area</dt><dd data-search-text data-text-en="@service.Place" data-text-ar="@service.ArabicPlace">@service.Place</dd></div>
+        <div><dt>Branch</dt><dd data-search-text data-text-en="@service.Branch" data-text-ar="@service.ArabicBranch">@service.Branch</dd></div>
+        <div><dt>Price</dt><dd><bdi>@((service.PriceMinor / (decimal)Math.Pow(10, service.Digits)).ToString($"F{service.Digits}")) @service.Currency</bdi> / <span>@service.PricingUnit</span></dd></div>
+    </dl>
+    <div class="record__actions">
+        <form method="post" action="/supplierDashboard/catalog/publication">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="serviceId" value="@service.Id">
+            <button type="submit" class="btn @(published ? "btn--soft" : "btn--primary")" name="publish" value="@(published ? "false" : "true")">@(published ? "Unpublish" : "Publish")</button>
+        </form>
+    </div>
+    <div class="record__more">
+    @if (service.RequestId is Guid requestId) { <a href="/hosting/@requestId">View accepted hosting request</a> }
+    @if (service.RequestId is null && service.Currency == "JOD")
+    {
+        <details open="@retry"><summary>Edit service</summary>@await Html.PartialAsync("_ServiceForm", (Model.Workspace, (Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem?)service))</details>
+    }
+    @if (team.Count > 0)
+    {
+        <details>
+            <summary>Assigned team</summary>
+            <form method="post" action="/supplierDashboard/catalog/assignment" class="account-workspace__review">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="serviceId" value="@service.Id">
+                <fieldset class="supplier-catalog__branches">
+                    <legend>Active team members for this branch</legend>
+                    @foreach (var member in team)
+                    {
+                        <label><input type="checkbox" name="team" value="@member.Id" checked="@Model.Workspace.Assignments.Any(row => row.ServiceId == service.Id && row.EmployeeId == member.Id)"> <span data-user-content>@member.Name</span></label>
+                    }
+                </fieldset>
+                <div><button type="submit" class="btn btn--primary">Save service team</button></div>
+            </form>
+        </details>
+    }
+    </div>
+</article>

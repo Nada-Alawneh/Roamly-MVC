@@ -4,12 +4,12 @@ public static class RoamlyHelp
 {
     public static string Workspace(string? role, bool arabic) => (role, arabic) switch
     {
-        ("Supplier", false) => "In Supplier Studio, open the service catalog to create or publish experiences. Open Hosting to arrange a cooking experience and Inbox to follow up with a traveler or agency.",
-        ("Supplier", true) => "من لوحة المزوّد افتح دليل الخدمات لإضافة تجربة أو نشرها. افتح الاستضافة للتنسيق مع مضيفة محلية، والرسائل للتواصل مع المسافر أو المكتب.",
-        ("Agency", false) => "Open Agency Studio to build a package day by day, add transport and accommodation, and agree on supplier activities before publishing. Open Inbox to answer package questions.",
-        ("Agency", true) => "من لوحة المكتب أنشئ الباقة يومًا بيوم، وأضف النقل والإقامة، واتفق مع المزوّد على الأنشطة قبل النشر. استخدم الرسائل للرد على استفسارات الباقات.",
-        ("Host", false) => "Open Hosting to review the date, guest count and fee. Ask the supplier a question in the request thread before accepting or declining.",
-        ("Host", true) => "افتحي الاستضافة لمراجعة الموعد والعدد والأجر. تقدري تسألي المزوّد داخل الطلب قبل الموافقة أو الرفض.",
+        ("Supplier", false) => "Open Services to add a service as a draft and publish it. Sign new requests in Service bookings, and send your price to travel agencies in Agency activity requests. Choose a host by her dishes in Local hosts and send her a request, then follow her answer in Hosting requests.",
+        ("Supplier", true) => "من «الخدمات» أضف خدمة كمسودة وانشرها. من «حجوزات الخدمات» وقّع الطلبات الجديدة، ومن «طلبات الأنشطة من المكاتب» ابعث سعرك للمكتب. واختار مضيفة من «المضيفات المحليات» حسب أكلاتها وابعثلها طلب، وتابع الرد من «طلبات الاستضافة».",
+        ("Agency", false) => "Open Packages to create a package, fill in its days with transport and hotels, agree activity prices with suppliers, then publish. Sign new bookings in Package reservations, and Package conversations holds traveler questions.",
+        ("Agency", true) => "من «الباقات» أنشئ باقة وعبّي أيامها مع النقل والفنادق، واتفق مع المزوّدين على أسعار الأنشطة، وبعدها انشرها. وقّع الحجوزات الجديدة من «حجوزات الباقات»، واستفسارات المسافرين بمحادثات الباقات.",
+        ("Host", false) => "Open My requests to see the dish, date, guests and your fee. Accept it, decline it, or ask the supplier a question on the same page.",
+        ("Host", true) => "افتحي «طلباتي» لتشوفي الطبخة والموعد وعدد الضيوف وأجرك. من نفس الصفحة بتوافقي أو بتعتذري أو بتسألي المزوّد.",
         ("Admin", false) => "Open Accounts and approvals to review applications, or Booking cases to follow up on unresolved booking changes. Use Billing and receipts for payment records.",
         ("Admin", true) => "افتح الحسابات والموافقات لمراجعة الطلبات، أو حالات الحجز لمتابعة التغييرات المعلّقة، والفواتير والإيصالات للاطّلاع على سجلات الدفع.",
         (_, true) => "من «خطّط لرحلتي» تقدري تجهّزي خطة، ومن «الخدمات والباقات» تتصفّحي العروض. افتحي «رحلاتي» بعد تسجيل الدخول لتشوفي الخطط والحجوزات، و«الحكاية الأردنية» لتتعرّفي على الأماكن.",
@@ -36,9 +36,15 @@ public static class RoamlyHelp
             "where can i ask about cancellations" or "وين بقدر أسأل عن الإلغاء" or "أين أسأل عن الإلغاء" =>
                 arabic ? "افتح الحجز من «رحلاتي»، وراجع شروط الإلغاء الخاصة فيه. إذا بدك تستفسر، راسل المزوّد أو المكتب من «الرسائل»."
                     : "Open the booking in My Trips and review its cancellation terms. Use Inbox to ask the supplier or agency about that booking.",
+            "is trip planning free" or "is planning free" or "is it free" or "هل التخطيط مجاني" or "هل الخطة مجانية" or "التخطيط مجاني" =>
+                TravelerPricing(arabic),
             _ => null
         };
     }
+
+    public static string TravelerPricing(bool arabic) => arabic
+        ? "التخطيط وحفظ الخطط مجاني، وما في اشتراك للمسافر. الدفع بس لما تحجز خدمة أو باقة، حسب السعر المعروض."
+        : "Planning and saving itineraries is free, and travelers do not pay a subscription. You pay only when you book a service or package, at the price shown.";
 
     public static string Unavailable(bool arabic) => arabic
         ? "ما قدرت أجيب هسا جواب موثوق لهالسؤال. جرّب تحدد الوجهة أو العرض أو السجل اللي بتسأل عنه."

@@ -1,0 +1,23 @@
+@model Roamly.Web.Controllers.AgencyPackageStudioController.Studio
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Office profile";
+}
+<header class="workspace-page-heading"><div><h1>Office profile</h1><p>Travelers and suppliers see this name on your packages.</p></div></header>
+@await Html.PartialAsync("_MyPhoto")
+<section class="account-workspace__card">
+    <form method="post" action="/agencyDashboard/package-studio/profile" class="account-workspace__review hosting-form">
+        @Html.AntiForgeryToken()
+        <label>Agency name <input class="input" name="name" value="@Model.Profile?.BusinessName" maxlength="160" required></label>
+        <label>Contact number <input class="input" name="phone" type="tel" value="@Model.Profile?.ContactPhone" maxlength="32" required></label>
+        @if (Model.Profile is null)
+        {
+            <label>Tourism license number <input class="input" name="registrationNumber" maxlength="100" required></label>
+        }
+        else
+        {
+            <p class="hosting-form__wide"><strong>Tourism license number</strong> <span data-user-content>@Model.Profile.RegistrationNumber</span></p>
+        }
+        <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save agency profile</button></div>
+    </form>
+</section>

@@ -13,13 +13,12 @@ using Roamly.Web.Services.Email;
 namespace Roamly.Web.Services.Auth;
 
 public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfiguration configuration,
-    IServer server,
+    IServer server, AccountMailSignal signal,
     ILogger<AccountMailDelivery> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
-        do
+        while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
@@ -30,7 +29,9 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
             {
                 logger.LogWarning("Could not process the account email queue ({ErrorType}).", error.GetType().Name);
             }
-        } while (await timer.WaitForNextTickAsync(stoppingToken));
+            // Codes and other account emails wake the queue at once. Everything else leaves within 15 seconds.
+            await signal.WaitAsync(TimeSpan.FromSeconds(15), stoppingToken);
+        }
     }
 
     private const int BatchSize = 20;
@@ -47,6 +48,14 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
         if (local.Count == 0 || local.Any(address => address.Port == site.Port)) return configured;
         var actual = local.OrderBy(address => address.Scheme == Uri.UriSchemeHttp ? 0 : 1).First();
         return new UriBuilder(site) { Scheme = actual.Scheme, Port = actual.Port }.Uri.AbsoluteUri;
+    }
+
+    // Retry soon at first, then less often as the email gets older, and stop after three days.
+    private static DateTime? NextAttempt(DateTime createdUtc)
+    {
+        var age = DateTime.UtcNow - createdUtc;
+        if (age > TimeSpan.FromDays(3)) return null;
+        return DateTime.UtcNow + TimeSpan.FromMinutes(Math.Clamp(age.TotalMinutes, 1, 360));
     }
 
     private async Task<int> DeliverBatchAsync(CancellationToken stoppingToken)
@@ -97,10 +106,14 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
                     var mail = JsonSerializer.Deserialize<AccountMailService.MailContent>(item.PayloadJson, JsonSerializerOptions.Web)
                         ?? throw new JsonException("Missing email content.");
                     var arabic = mail.Language == "ar";
-                    var verify = item.EventKey.StartsWith("email-verify:", StringComparison.Ordinal);
-                    if (verify || item.EventKey.StartsWith("password-reset:", StringComparison.Ordinal))
+                    var isCode = item.EventKey.StartsWith(EmailCodeService.EventPrefix, StringComparison.Ordinal);
+                    if (isCode || item.EventKey.StartsWith("password-reset:", StringComparison.Ordinal))
                     {
-                        if (item.IsSuspended || item.CreatedUtc < now.AddHours(-1))
+                        // An old request is useless to the person, and an older code must never replace a newer one.
+                        var expired = item.CreatedUtc < (isCode ? now - EmailCodeService.Lifetime : now.AddHours(-1));
+                        if (item.IsSuspended || expired || (isCode && await db.Notifications.AnyAsync(other =>
+                                other.AccountId == item.AccountId && other.EventKey.StartsWith(EmailCodeService.EventPrefix) &&
+                                other.CreatedUtc > item.CreatedUtc, stoppingToken)))
                         {
                             await reserved.ExecuteUpdateAsync(set => set.SetProperty(notice => notice.Status, "Failed")
                                 .SetProperty(notice => notice.NextAttemptUtc, (DateTime?)null), stoppingToken);
@@ -110,34 +123,29 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
                         var users = scope.ServiceProvider.GetRequiredService<UserManager<RoamlyIdentityUser>>();
                         var user = await users.FindByEmailAsync(item.Email);
                         if (user is null || user.AccountId != item.AccountId)
-                            throw new FormatException("Password recovery recipient is no longer valid.");
+                            throw new FormatException("The account email recipient is no longer valid.");
                         if (!Uri.TryCreate(signInUrl, UriKind.Absolute, out var site) ||
                             (site.Scheme != "https" && !(site.Scheme == "http" && site.IsLoopback)))
-                            throw new InvalidOperationException("A valid Roamly site URL is required for password recovery.");
+                            throw new InvalidOperationException("A valid Roamly site URL is required for account emails.");
 
-                        if (verify && user.EmailConfirmed)
+                        if (isCode)
                         {
-                            await reserved.ExecuteUpdateAsync(set => set.SetProperty(notice => notice.Status, "Failed")
-                                .SetProperty(notice => notice.NextAttemptUtc, (DateTime?)null), stoppingToken);
-                            continue;
-                        }
-
-                        if (verify)
-                        {
-                            var otp = await users.GenerateUserTokenAsync(user, TokenOptions.DefaultEmailProvider, Roamly.Web.Controllers.EmailVerificationController.CodePurpose);
-                            var codePage = QueryHelpers.AddQueryString(new Uri(site, "/account/email/verify").AbsoluteUri, "userId", user.Id.ToString());
-                            await sender.SendAsync(item.Email, arabic ? "رمز تأكيد بريدك على روملي" : "Your Roamly verification code",
-                                (arabic ? "رمز التأكيد (صالح لبضع دقائق):" : "Your verification code (valid for a few minutes):") + $"\n{otp}",
+                            var otp = await scope.ServiceProvider.GetRequiredService<EmailCodeService>().IssueAsync(user);
+                            var minutes = (int)EmailCodeService.Lifetime.TotalMinutes;
+                            var codePage = QueryHelpers.AddQueryString(new Uri(site, "/travelerDashboard/sign-in.html").AbsoluteUri, "step", "code");
+                            await sender.SendAsync(item.Email, arabic ? "رمز روملي" : "Your Roamly code",
+                                arabic ? $"الرمز: {otp}\nصالح لمدة {minutes} دقائق ولمرة وحدة. ما تشاركه مع حدا.\nإذا ما طلبته، تجاهل الرسالة."
+                                    : $"Code: {otp}\nIt works once, for {minutes} minutes. Never share it with anyone.\nIf you didn’t request it, ignore this email.",
                                 timeout.Token, item.DisplayName, arabic ? "أدخل الرمز" : "Enter the code", codePage, mail.Language);
                         }
                         else
                         {
-                        var token = await users.GeneratePasswordResetTokenAsync(user);
-                        var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-                        var resetUrl = QueryHelpers.AddQueryString(new Uri(site, "/account/password/reset").AbsoluteUri,
-                            new Dictionary<string, string?> { ["userId"] = user.Id.ToString(), ["code"] = code });
-                        await sender.SendAsync(item.Email, mail.Subject, mail.Message, timeout.Token,
-                            item.DisplayName, arabic ? "اختار كلمة مرور جديدة" : "Choose a new password", resetUrl, mail.Language);
+                            var token = await users.GeneratePasswordResetTokenAsync(user);
+                            var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+                            var resetUrl = QueryHelpers.AddQueryString(new Uri(site, "/account/password/reset").AbsoluteUri,
+                                new Dictionary<string, string?> { ["userId"] = user.Id.ToString(), ["code"] = code });
+                            await sender.SendAsync(item.Email, mail.Subject, mail.Message, timeout.Token,
+                                item.DisplayName, arabic ? "اختار كلمة مرور جديدة" : "Choose a new password", resetUrl, mail.Language);
                         }
                     }
                     else
@@ -150,7 +158,8 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
             catch (Exception error) when (!stoppingToken.IsCancellationRequested &&
                 error is SmtpException or InvalidOperationException or OperationCanceledException or JsonException or FormatException)
             {
-                var retryAt = error is JsonException or FormatException ? (DateTime?)null : DateTime.UtcNow.AddMinutes(5);
+                var retryAt = error is JsonException or FormatException ? null : NextAttempt(item.CreatedUtc);
+                db.ChangeTracker.Clear();
                 await reserved.ExecuteUpdateAsync(set => set.SetProperty(notice => notice.Status, "Failed")
                     .SetProperty(notice => notice.NextAttemptUtc, retryAt), stoppingToken);
                 logger.LogWarning("Account email {NotificationId} could not be sent ({ErrorType}).", item.Id, error.GetType().Name);

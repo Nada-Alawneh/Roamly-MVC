@@ -150,26 +150,6 @@
   function entitlement(user = email()) {
     return read("roamlyEntitlement:" + user, { credits: 0, expiresAt: null, plan: null });
   }
-  function generationAccess(user = email()) {
-    if (!user || account()?.role !== "traveler") return "signin";
-    if (localStorage.getItem("roamlyFreePlanUsed:" + user) !== "1") return "free";
-    const paid = entitlement(user);
-    if (paid.expiresAt && Date.parse(paid.expiresAt) > Date.now()) return "subscription";
-    if (paid.credits > 0) return "credit";
-    return "upgrade";
-  }
-  function consumeGeneration() {
-    const user = email(),
-      access = generationAccess(user);
-    if (access === "signin" || access === "upgrade") return false;
-    if (access === "free") localStorage.setItem("roamlyFreePlanUsed:" + user, "1");
-    if (access === "credit") {
-      const value = entitlement(user);
-      value.credits--;
-      write("roamlyEntitlement:" + user, value);
-    }
-    return true;
-  }
   function supplierPlan(name, amount, months, earningsExport = true) {
     return {
       name,
@@ -181,9 +161,6 @@
     };
   }
   const plans = {
-    solo: { name: "Solo Explorer", amount: 299, currency: "USD", credits: 1 },
-    pro: { name: "Pro Unlimited", amount: 499, currency: "JOD", months: 1 },
-    family: { name: "Family Annual", amount: 3999, currency: "USD", months: 12 },
     "supplier-starter": {
       name: "Supplier Registration",
       amount: 3300,
@@ -569,8 +546,6 @@
     saveTripMembers,
     splitRecipients,
     entitlement,
-    generationAccess,
-    consumeGeneration,
     plans,
     supplierRegistered,
     partnerRegistered,

@@ -1,4 +1,6 @@
 @model Roamly.Web.Controllers.BookingCheckoutController.Page
+@using Microsoft.EntityFrameworkCore
+@inject Roamly.Web.Data.RoamlyDbContext Db
 @{
     Layout = "~/Views/Shared/_TravelerLayout.cshtml";
     ViewData["Title"] = "Booking payment";
@@ -7,14 +9,16 @@
     var isOpen = booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow;
     var total = (booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}") + " " + booking.CurrencyCode;
     var paid = booking.Status == "Confirmed";
-    var steps = booking.ServiceId != null
-        ? new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }
-        : new[] { "Reservation", "Payment", "Confirmation" };
+    var steps = new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" };
+    var provider = await Db.PartnerProfiles.Where(row => row.AccountId == booking.PartnerId).Select(row => row.BusinessName).FirstOrDefaultAsync();
+    var photo = await Db.OfferMedia.Where(row => row.MediaKind == "Image" && ((booking.ServiceId != null && row.ServiceId == booking.ServiceId) || (booking.PackageId != null && row.PackageId == booking.PackageId)))
+        .OrderBy(row => row.SortOrder).Select(row => row.StorageKey).FirstOrDefaultAsync();
+    var each = (booking.GrossMinor / (decimal)Math.Pow(10, digits) / Math.Max((short)1, booking.PartySize)).ToString($"F{digits}") + " " + booking.CurrencyCode;
 }
 @section Styles {
     <link rel="stylesheet" href="/shared/css/jopacc-checkout.css">
 }
-<p><a href="/jordan/my-trips">My Trips</a></p>
+<p class="workspace-back"><a href="/jordan/my-trips#booking-@booking.BookingId">Back to My Trips</a></p>
 @if (paid || isOpen) {
     @await Html.PartialAsync("_CheckoutSteps", (steps, paid ? steps.Length : steps.Length - 2))
 }
@@ -29,13 +33,23 @@
         </div>
     </section>
 }
+<div class="pay-page">
+<aside class="account-workspace__card order-summary">
+    @if (photo is not null) { <img src="@photo" alt="" loading="lazy"> }
+    <h2>Order summary</h2>
+    <strong data-pay-title offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></strong>
+    <dl>
+        <div><dt>Provided by</dt><dd data-user-content>@provider</dd></div>
+        <div><dt>Visit date</dt><dd dir="ltr">@booking.ServiceDate.ToString("yyyy-MM-dd")</dd></div>
+        <div><dt>Guests</dt><dd>@booking.PartySize</dd></div>
+        <div><dt>Price per person</dt><dd dir="auto">@each</dd></div>
+        <div class="order-summary__total"><dt>Total</dt><dd dir="auto">@total</dd></div>
+    </dl>
+</aside>
 <section class="account-workspace__card">
     <h1>Booking payment</h1>
-    <h2 data-pay-title offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h2>
     <dl class="account-workspace__request-details">
         <div><dt>Booking status</dt><dd>@(booking.Status == "PendingPayment" ? "Payment pending" : booking.Status)</dd></div>
-        <div><dt>Travelers</dt><dd>@booking.PartySize</dd></div>
-        <div><dt>Total for one payment</dt><dd dir="auto">@total</dd></div>
     </dl>
     @if (Model.Sandbox && (isOpen || Model.Attempt?.MessageId != null))
     {
@@ -69,6 +83,7 @@
                     <p>Pay the full booking total in one payment.</p>
                 </div>
             </div>
+            <div class="pay-method"><span aria-hidden="true">✓</span><div><strong>JoPACC test payment</strong><small>Payment simulation. No card or bank details are needed and no money moves.</small></div></div>
             <form method="post" action="/checkout/bookings/@booking.BookingId/simulation" data-checkout="@(Model.CanRetry ? null : "true")" data-item-from="[data-pay-title]" data-amount="@total">
                 @Html.AntiForgeryToken()
                 @if (Model.CanRetry)
@@ -84,5 +99,6 @@
         </section>
     }
 </section>
+</div>
 @if (isOpen && Model.Attempt is null) { @await Html.PartialAsync("_CancelReservation", (booking.BookingId, false)) }
 @await Html.PartialAsync("_PayDialog")

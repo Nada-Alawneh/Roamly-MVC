@@ -3,11 +3,13 @@
 <h1>Refund requests</h1>
 <p><a href="/adminDashboard/cases">Case overview</a> · <a href="/billing?type=refund">Refund receipts</a></p>
 @if (Model.Count == 0) { <p class="account-workspace__card">No refund requests yet.</p> }
+<div class="workspace-card-list" data-list-pager="8">
 @foreach (var entry in Model)
 {
-    <article class="account-workspace__card">
-        <h2 offer-title="@entry.Title" offer-booking="entry.BookingId"></h2>
-        <p>@entry.Status · <time>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(entry.RequestedUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time></p>
-        <a class="btn" href="/refunds/@entry.BookingId">Review refund</a>
+    <article class="account-workspace__card record">
+        <div class="record__head"><h2 offer-title="@entry.Title" offer-booking="entry.BookingId"></h2><span class="account-workspace__status">@entry.Status</span></div>
+        <dl class="account-workspace__request-details"><div><dt>Date and time in Jordan</dt><dd dir="ltr">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(entry.RequestedUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</dd></div></dl>
+        <div class="record__actions"><a class="btn @(entry.Status == "Requested" ? "btn--primary" : "btn--soft")" href="/refunds/@entry.BookingId">Review refund</a></div>
     </article>
 }
+</div>

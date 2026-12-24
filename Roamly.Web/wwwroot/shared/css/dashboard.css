@@ -1,0 +1,105 @@
+/* Account dashboards: what waits, the main numbers, then the charts. Colours pass the colour-blind check on this card colour. */
+.role-workspace .account-workspace__content { inline-size: min(100% - 32px, 1240px); }
+.board-tasks h2, .board-chart h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
+.board-tasks:not(:has(ul)) { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.25rem; padding-block: .85rem; }
+.board-tasks:not(:has(ul)) :is(h2, p) { margin: 0; }
+.board-tasks .work-queue { gap: .5rem; }
+.board-tasks .work-queue li { padding: .6rem .9rem; }
+.board-tasks__count { display: inline-grid; place-items: center; min-inline-size: 1.7rem; margin-inline-start: .4rem; padding: .05rem .4rem; border-radius: 1rem; background: #101b30; color: #f5ce76; font-size: .9rem; }
+
+.board-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.board-figure { display: grid; align-content: start; gap: .2rem; padding: 1rem 1.15rem; border: 1px solid #ded5c5; border-radius: 14px; background: #fffdf9; color: #101b30; text-decoration: none; }
+.board-figure:is(:hover, :focus-visible) { border-color: #c49a49; background: #fff9ed; }
+.board-figure > span { color: #5a6272; font-weight: 650; }
+.board-figure > strong { font-size: 1.9rem; line-height: 1.25; }
+.board-figure small { font-size: .95rem; font-weight: 700; }
+.board-figure em { color: #5a6272; font-size: .86rem; font-style: normal; }
+.board-figure em bdi { font-weight: 750; }
+.board-figure .is-up bdi { color: #17694e; }
+.board-figure .is-down bdi { color: #9b3b27; }
+
+.board-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+.board-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 12px; }
+@media (min-width: 64.01rem) { .board-panels:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.board-chart { min-inline-size: 0; padding: 1rem 1.15rem; }
+.board-chart h2 { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.board-chart h2 :is(small, a) { flex: none; }
+.board-chart h2 small { color: #5a6272; font-size: .85rem; }
+.board-chart h2 a { color: #74490c; font-size: .9rem; }
+.account-workspace__card .board-empty { display: grid; place-items: center; min-block-size: 5rem; margin: 0; padding: 1rem; border: 1px dashed #dccfb4; border-radius: .75rem; color: #5a6272; text-align: center; }
+
+/* One column or one dot for each day or month. The whole slot reacts, not only the mark. */
+.plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .6rem; padding-block-start: .5rem; }
+.plot__axis { position: relative; inline-size: 2.9rem; }
+.plot__axis span { position: absolute; inset-inline-end: 0; transform: translateY(50%); color: #5a6272; font-size: .78rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.plot__area { position: relative; block-size: 12rem; }
+.plot__grid { position: absolute; inset-inline: 0; border-block-end: 1px solid #ece5d6; }
+.plot__area svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+[dir="rtl"] .plot__area svg { transform: scaleX(-1); }
+.plot__area polygon { fill: #2a5fa8; opacity: .1; }
+.plot__area polyline { fill: none; stroke: #2a5fa8; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot ol { position: absolute; inset: 0; display: flex; margin: 0; padding: 0; list-style: none; }
+.plot li { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; min-inline-size: 0; }
+.plot__mark { inline-size: min(24px, calc(100% - 2px)); border-radius: 4px 4px 0 0; background: #b5811c; }
+.plot li:is(:hover, :focus-visible) { background: rgb(16 27 48 / 5%); outline: none; }
+.plot li:is(:hover, :focus-visible) .plot__mark { background: #8f6410; }
+.plot--line .plot__mark { position: absolute; inline-size: 12px; block-size: 12px; border: 2px solid #fffdf9; border-radius: 50%; background: #2a5fa8; transform: translateY(50%); opacity: 0; }
+.plot--line li:is(:hover, :focus-visible, :last-child) .plot__mark { background: #2a5fa8; opacity: 1; }
+.plot__tip { position: absolute; z-index: 3; inset-block-end: calc(100% - 2.2rem); display: none; gap: .1rem; padding: .45rem .7rem; border-radius: .55rem; background: #101b30; color: #f4e6c6; font-size: .85rem; white-space: nowrap; pointer-events: none; }
+.plot__tip strong { color: #fff; font-size: 1rem; }
+.plot li:is(:hover, :focus-visible) .plot__tip { display: grid; }
+.plot .is-first .plot__tip { inset-inline-start: 100%; }
+.plot .is-last .plot__tip { inset-inline-end: 100%; }
+.plot__labels { grid-column: 2; display: flex; color: #5a6272; font-size: .78rem; }
+.plot__labels > span { flex: 1; display: flex; justify-content: center; min-inline-size: 0; white-space: nowrap; }
+.plot__labels > span > span { flex: none; }
+.plot__labels--30 > span:not(:nth-child(5n + 3)) { visibility: hidden; }
+
+.board-table { margin-block-start: .6rem; }
+.board-table summary { color: #74490c; font-size: .88rem; font-weight: 700; cursor: pointer; }
+.board-table table { inline-size: 100%; margin-block-start: .5rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.board-table :is(th, td) { padding: .35rem .25rem; border-block-end: 1px solid #ece5d6; text-align: start; }
+
+.ring { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 1.75rem; }
+.ring__chart { position: relative; inline-size: 9.5rem; }
+.ring__chart svg { display: block; inline-size: 100%; transform: rotate(-90deg); }
+.ring__chart circle { fill: none; stroke-width: 5; }
+.account-workspace__card .ring__chart p { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; text-align: center; }
+.ring__chart strong { font-size: 1.8rem; line-height: 1.1; }
+.ring__chart p span { color: #5a6272; font-size: .85rem; }
+.ring ul { flex: 1 1 9rem; display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.ring li { display: flex; align-items: center; gap: .6rem; }
+.ring li i { flex: none; inline-size: .8rem; block-size: .8rem; border-radius: .2rem; }
+.ring li strong { margin-inline-start: auto; }
+
+.rank, .agenda { display: grid; gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .75rem; }
+.rank li > span { overflow-wrap: anywhere; }
+.rank small { color: #5a6272; font-weight: 600; }
+.rank i { grid-column: 1 / -1; block-size: 8px; }
+.rank .rank__track { border-radius: 4px; background: #f3e6c9; }
+.rank b { display: block; block-size: 100%; border-start-end-radius: 4px; border-end-end-radius: 4px; background: #b5811c; }
+.agenda { gap: 0; }
+.agenda li + li { border-block-start: 1px solid #ece5d6; }
+.agenda a { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0 .9rem; padding-block: .55rem; color: #101b30; text-decoration: none; }
+.agenda a:hover strong { text-decoration: underline; }
+.agenda time { grid-row: 1 / span 2; align-self: center; color: #74490c; font-size: .9rem; font-weight: 700; }
+.agenda a > span { color: #5a6272; font-size: .9rem; }
+
+@media (max-width: 64rem) { .board-charts { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 60rem) { .board-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 30rem) {
+    .board-figure { padding: .8rem .85rem; }
+    .board-figure > strong { font-size: 1.5rem; }
+    .plot__axis { inline-size: 2.3rem; }
+    .plot__labels--12 > span:nth-child(odd) { visibility: hidden; }
+    .plot__labels--30 > span:not(:nth-child(10n + 3)) { visibility: hidden; }
+}
+@media (forced-colors: active) { .plot__mark, .rank b, .ring li i { forced-color-adjust: none; } }
+
+.board-glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.board-glance h2 { font-size: 1rem; border-bottom: 2px solid #c49a49; padding-bottom: .5rem; }
+.board-glance h2 a { color: inherit; text-decoration: none; }
+.board-glance ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.board-glance li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dashed #e6d8bb; padding-bottom: .25rem; }
+.board-glance li bdi { font-weight: 700; color: #101b30; }

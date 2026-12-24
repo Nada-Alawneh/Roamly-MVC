@@ -21,26 +21,36 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("roamly-ai", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.Identity?.Name ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(5) }));
+    options.AddPolicy("trip-texts", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.Identity?.Name ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 40, Window = TimeSpan.FromMinutes(5) }));
     options.AddPolicy("contact", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15) }));
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("email-code", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 40, Window = TimeSpan.FromMinutes(15) }));
+    options.AddPolicy("registration", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(15) }));
     options.AddPolicy("password-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) }));
 });
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<JordanLocationService>();
 builder.Services.AddScoped<HostingService>();
+builder.Services.AddSingleton<Roamly.Web.Services.Media.PhotoStore>();
 builder.Services.AddScoped<SupplierCatalogService>();
 builder.Services.AddScoped<PackageChangeService>();
+builder.Services.AddScoped<Roamly.Web.Services.Dashboards.DashboardService>();
 builder.Services.AddScoped<TravelerAiPlanner>();
 builder.Services.AddScoped<RoleAiContext>();
 builder.Services.AddScoped<TravelerLookupPlanner>();
 builder.Services.AddScoped<AssistantAnswers>();
 builder.Services.AddScoped<RoleAnswers>();
+builder.Services.AddScoped<HostAnswers>();
 builder.Services.AddScoped<BookingAllocationService>();
 builder.Services.AddScoped<AgreementTerms>();
 builder.Services.AddScoped<SimulatedBookingPayment>();
@@ -67,6 +77,8 @@ builder.Services.AddIdentity<RoamlyIdentityUser, IdentityRole<Guid>>(options =>
 })
 .AddEntityFrameworkStores<RoamlyDbContext>()
 .AddDefaultTokenProviders();
+// Password reset links say they work for one hour.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
 builder.Services.AddAuthentication().AddCookie("Roamly.Applicant", options =>
 {
     options.LoginPath = "/travelerDashboard/sign-in.html";
@@ -85,6 +97,8 @@ builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp")
 builder.Services.AddTransient<SmtpIdentityEmailSender>();
 builder.Services.AddTransient<IEmailSender<RoamlyIdentityUser>>(services => services.GetRequiredService<SmtpIdentityEmailSender>());
 builder.Services.AddScoped<AccountMailService>();
+builder.Services.AddScoped<EmailCodeService>();
+builder.Services.AddSingleton<AccountMailSignal>();
 builder.Services.AddHostedService<AccountMailDelivery>();
 
 var app = builder.Build();
@@ -99,6 +113,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/status/500");
 }
+app.UseMiddleware<Roamly.Web.Services.ClosedRequestMiddleware>();
 app.UseStatusCodePagesWithReExecute("/status/{0}");
 
 app.UseRouting();

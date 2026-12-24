@@ -11,15 +11,6 @@ document.querySelectorAll("[data-service-editor]").forEach(form => {
     }
 });
 
-function openServiceEditor() {
-    const id = location.hash.slice(1);
-    const editor = id === "new-service" ? document.getElementById(id) :
-        /^service-[a-f0-9-]{36}$/i.test(id) ? document.getElementById(id)?.querySelector("details") : null;
-    if (editor) editor.open = true;
-}
-window.addEventListener("hashchange", openServiceEditor);
-openServiceEditor();
-
 const serviceChat = document.querySelector("[data-service-chat]");
 if (serviceChat) {
     const messages = document.querySelector("[data-service-messages]");

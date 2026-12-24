@@ -21,7 +21,7 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
     SignInManager<RoamlyIdentityUser> signIn, PaymentEnvironment mode) : Controller
 {
     public sealed record Option(string Code, string Name, byte Months, long Price, string Currency, byte Digits);
-    public sealed record Page(List<Option> Plans, bool Registered, long RegistrationFee, string? RegistrationCurrency,
+    public sealed record Page(List<Option> Plans, bool Registered, string? RegistrationCode, string? RegistrationName, long RegistrationFee, string? RegistrationCurrency,
         byte RegistrationDigits, DateTime? ActiveUntil, DateTime? ScheduledUntil, bool Simulation, Guid Intent,
         DateTime? ManualAccessUntilUtc, string Workspace);
 
@@ -34,12 +34,12 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             .OrderBy(row => row.PeriodMonths).Select(row => new Option(row.PlanCode, row.DisplayName, row.PeriodMonths!.Value,
                 row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits)).ToListAsync(ct);
         var registration = await EligiblePlans(owner.RoleCode).Where(row => row.IsRegistration)
-            .Select(row => new { row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits })
+            .Select(row => new { row.PlanCode, row.DisplayName, row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits })
             .SingleOrDefaultAsync(ct);
         var purchases = Paid(owner);
         var now = DateTime.UtcNow;
         return View(new Page(plans, await purchases.AnyAsync(row => row.ChargeKind == "Registration", ct),
-            registration?.PriceMinor ?? 0, registration?.CurrencyCode, registration?.MinorUnitDigits ?? 0,
+            registration?.PlanCode, registration?.DisplayName, registration?.PriceMinor ?? 0, registration?.CurrencyCode, registration?.MinorUnitDigits ?? 0,
             await purchases.Where(row => row.ChargeKind == "Subscription" && row.StartsUtc <= now && row.EndsUtc > now)
                 .MaxAsync(row => row.EndsUtc, ct),
             await purchases.Where(row => row.ChargeKind == "Subscription" && row.EndsUtc > now).MaxAsync(row => row.EndsUtc, ct),
@@ -49,6 +49,7 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             owner.RoleCode == "Agency" ? "/agencyDashboard/package-studio" : "/supplierDashboard/catalog/overview"));
     }
 
+    // Two separate payments, always in this order: the one-time registration fee, then a monthly or annual plan.
     [HttpPost("")]
     public async Task<IActionResult> Pay(string? planCode, Guid intent, string? scenario, long reviewedTotal, CancellationToken ct)
     {
@@ -63,7 +64,8 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
                 "The simulated subscription checkout was abandoned.";
             return RedirectToAction(nameof(Index));
         }
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        // The lock below already keeps one checkout per account. Wider range locks only made two new partners block each other.
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
         var lockKey = $"roamly-subscription:{owner.AccountId:N}";
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             DECLARE @result int;
@@ -77,34 +79,36 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             return RedirectToAction(nameof(Index));
         }
         var plans = EligiblePlans(owner.RoleCode);
-        var plan = await plans.SingleOrDefaultAsync(row => row.PlanCode == planCode && !row.IsRegistration && row.PeriodMonths > 0, ct);
-        var purchases = Paid(owner);
-        var needsRegistration = !await purchases.AnyAsync(row => row.ChargeKind == "Registration", ct);
-        var registration = needsRegistration ? await plans.SingleOrDefaultAsync(row => row.IsRegistration, ct) : null;
-        if (plan is null || (needsRegistration && (registration is null || registration.CurrencyCode != plan.CurrencyCode)) ||
-            plan.PriceMinor + (registration?.PriceMinor ?? 0) != reviewedTotal)
+        var plan = await plans.SingleOrDefaultAsync(row => row.PlanCode == planCode && (row.IsRegistration || row.PeriodMonths > 0), ct);
+        if (plan is null || plan.PriceMinor != reviewedTotal)
         {
             TempData["HostingError"] = "The selected plan or total changed. Review the current price before paying.";
             return RedirectToAction(nameof(Index));
         }
+        var purchases = Paid(owner);
+        var registered = await purchases.AnyAsync(row => row.ChargeKind == "Registration", ct);
+        if (plan.IsRegistration == registered)
+        {
+            TempData["HostingError"] = registered ? "The registration fee is already paid. Choose your plan." : "Pay the registration fee first.";
+            return RedirectToAction(nameof(Index));
+        }
         var now = DateTime.UtcNow;
-        var paidThrough = await purchases.Where(row => row.ChargeKind == "Subscription" && row.EndsUtc > now)
+        var paidThrough = plan.IsRegistration ? null : await purchases.Where(row => row.ChargeKind == "Subscription" && row.EndsUtc > now)
             .MaxAsync(row => row.EndsUtc, ct);
-        var start = paidThrough ?? now;
-        var registrationId = Guid.NewGuid();
+        DateTime? start = plan.IsRegistration ? null : paidThrough ?? now;
         var purchaseId = Guid.NewGuid();
-        if (registration is not null)
-            db.PlanPurchases.Add(new PlanPurchase { PurchaseId = registrationId, AccountId = owner.AccountId, PlanCode = registration.PlanCode,
-                ChargeKind = "Registration", Status = "Paid", AmountMinor = registration.PriceMinor,
-                CurrencyCode = registration.CurrencyCode, PaymentReference = $"{reference}-registration", PaidUtc = now });
         db.PlanPurchases.Add(new PlanPurchase { PurchaseId = purchaseId, AccountId = owner.AccountId, PlanCode = plan.PlanCode,
-            ChargeKind = "Subscription", Status = "Paid", AmountMinor = plan.PriceMinor, CurrencyCode = plan.CurrencyCode,
-            StartsUtc = start, EndsUtc = start.AddMonths(plan.PeriodMonths!.Value), PaymentReference = reference, PaidUtc = now });
-        if (registration is not null)
-            await InvoiceMail.QueueAsync(db, owner.AccountId, "subscription", registrationId, registration.DisplayName, registration.PriceMinor, registration.CurrencyCode, ct);
+            ChargeKind = plan.IsRegistration ? "Registration" : "Subscription", Status = "Paid", AmountMinor = plan.PriceMinor,
+            CurrencyCode = plan.CurrencyCode, StartsUtc = start, EndsUtc = start?.AddMonths(plan.PeriodMonths!.Value),
+            PaymentReference = reference, PaidUtc = now });
         await InvoiceMail.QueueAsync(db, owner.AccountId, "subscription", purchaseId, plan.DisplayName, plan.PriceMinor, plan.CurrencyCode, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        if (plan.IsRegistration)
+        {
+            TempData["HostingNotice"] = "Registration fee paid. Now choose your plan.";
+            return RedirectToAction(nameof(Index));
+        }
         // The plan is paid, so an applicant session becomes a full one and the workspace opens without another sign-in.
         if (!(await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded &&
             await users.Users.SingleOrDefaultAsync(row => row.AccountId == owner.AccountId, ct) is { } member)

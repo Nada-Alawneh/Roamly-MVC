@@ -1,8 +1,8 @@
 @model Roamly.Web.Services.Catalog.NarrativeOfferIdeas.Destination
 @{ var kind = ViewData["Kind"] as string; }
-<section class="narrative-ideas" aria-labelledby="narrative-ideas-title">
-    <div class="account-workspace__card workspace-section-lead">
-        <h2 id="narrative-ideas-title">Ideas for your visit</h2>
+<details class="account-workspace__card record-toggle narrative-ideas">
+    <summary><strong>Ideas for your visit</strong></summary>
+    <div>
         <p>Use these ideas to plan your trip. Check the published listings for prices and booking.</p>
     </div>
     @if (kind != "packages")
@@ -29,4 +29,4 @@
             <p>When booking, check the meeting point, transport, meals and entry tickets with the provider.</p>
         </article>
     }
-</section>
+</details>

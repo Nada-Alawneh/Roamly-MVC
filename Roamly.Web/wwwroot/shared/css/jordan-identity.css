@@ -1,8 +1,0 @@
-:root{--ro-jordan-navy:#111b30;--ro-jordan-gold:#e8ae4d;--ro-jordan-cream:#f6f3ed;--ro-jordan-border:#e7e0d4;--ro-workspace-header:linear-gradient(104deg,#0b1120,#17243c);--ro-workspace-control-height:44px;--ro-workspace-control-radius:9px}
-.roamly-ai-preview{margin:0 0 15px;padding:12px 15px;border:1px solid var(--ro-jordan-border);border-radius:12px;background:var(--ro-jordan-cream);color:var(--ro-jordan-navy)}
-.roamly-ai-preview summary{cursor:pointer;font-weight:750}
-.roamly-ai-preview p{margin:6px 0;color:#445169}
-.roamly-ai-preview small{font-weight:700;color:#6d4e22}
-.jordan-actions,.ro-home-actions{gap:10px}
-.jordan-actions .jordan-learn,.jordan-place-links .jordan-learn,.jordan-continue{min-height:44px;padding:9px 14px;border-radius:10px}
-.subscription-actions small{flex-basis:100%;text-align:center;color:var(--muted)}

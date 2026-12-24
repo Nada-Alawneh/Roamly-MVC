@@ -1,24 +1,7 @@
-.offer-catalog-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .55rem;
-}
-
-.offer-catalog-tabs a[aria-current="page"] {
-    background: #101b30;
-    color: #ffe2a2;
-    border-color: #101b30;
-}
-
-.offer-catalog-filters {
-    align-items: end;
-    gap: .85rem;
-}
-
 .offer-catalog-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-    align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    align-items: stretch;
     gap: 1.15rem;
 }
 
@@ -26,15 +9,15 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: .75rem;
-    padding: clamp(.9rem, 2vw, 1.4rem);
+    gap: .6rem;
+    padding: .85rem;
     border-block-start: 3px solid #c49a49;
 }
 
 .offer-catalog-grid > :is(.supplier-catalog__public, .offer-package) :is(img, video) {
     display: block;
     inline-size: 100%;
-    max-block-size: 15rem;
+    max-block-size: 11rem;
     aspect-ratio: 16 / 9;
     object-fit: cover;
     border-radius: .75rem;
@@ -45,10 +28,11 @@
     background: #101b30;
 }
 
+.offer-catalog-grid > article p { margin-block: 0 .35rem; }
 .offer-catalog-grid .catalog-package__media { margin-block: 0 .35rem; }
 .offer-catalog-grid article h2 {
     margin-block: .25rem .4rem;
-    font-size: clamp(1.2rem, 2vw, 1.5rem);
+    font-size: 1.15rem;
     line-height: 1.35;
 }
 
@@ -59,8 +43,6 @@
 }
 
 .account-workspace__content .offer-catalog-grid .catalog-actions > .btn,
-.account-workspace__content .offer-catalog-tabs > .btn,
-.account-workspace__content .offer-catalog-filters .btn,
 .account-workspace__content .workspace-page-heading .btn {
     min-block-size: 48px;
     padding: .75rem 1.15rem;
@@ -93,8 +75,7 @@
 
 .offer-details > details { padding-inline: .45rem; }
 
-.narrative-destination-picker summary { margin-block-end: .5rem; }
-.narrative-ideas { display: grid; gap: 1rem; }
+.narrative-ideas[open] { display: grid; gap: .75rem; }
 .narrative-ideas__experience { border-block-start: 3px solid #c49a49; }
 .narrative-ideas h3 { margin-block: 0 .4rem; }
 .narrative-ideas__package { border-inline-start: 4px solid #c49a49; }

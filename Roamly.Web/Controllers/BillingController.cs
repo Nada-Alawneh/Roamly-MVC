@@ -15,7 +15,10 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
 {
     public sealed record Entry(Guid Id, string Type, string Title, string Status, DateTime Date, long Amount, string Currency,
         byte Digits, string? Reference, Guid? BookingId, bool Simulation, string? AccountName);
-    public sealed record InvoicePage(Entry Record, string Party);
+    public sealed record InvoicePage(Entry Record, Party From, Party To, IReadOnlyList<Line> Lines, IReadOnlyList<Line> Breakdown, string? PaidBy);
+    /// <summary>Text people wrote stays as it is; site wording is translated by the page.</summary>
+    public sealed record Party(string Name, string? Detail, string? Email);
+    public sealed record Line(string Label, string Value, bool Written = false);
     public sealed record Page(bool Admin, string Filter, List<Entry> Entries, Guid? ApplicationId);
 
     [HttpGet("")]
@@ -46,7 +49,61 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
         var entry = (await Entries(account, type, ct)).FirstOrDefault(row => row.Id == id);
         if (entry is null) return NotFound();
         if (entry.BookingId is Guid booking) await this.ShowArabicTitles(db, [booking], ct);
-        return View(new InvoicePage(entry, entry.AccountName ?? account.DisplayName));
+        return View(await Details(account, entry, ct));
+    }
+
+    // Who issued it, who it is for and what it pays for, read from the records behind the entry.
+    private async Task<InvoicePage> Details(Account viewer, Entry entry, CancellationToken ct)
+    {
+        var roamly = new Party("Roamly", "Jordan travel platform", null);
+        async Task<Party> Of(Guid id) => await db.Accounts.AsNoTracking().Where(row => row.AccountId == id)
+            .Select(row => new Party(row.PartnerProfileAccount != null ? row.PartnerProfileAccount.BusinessName : row.DisplayName,
+                row.RoleCode == "Agency" ? "Travel agency" : row.RoleCode == "Host" ? "Local host" : row.RoleCode, row.Email)).SingleAsync(ct);
+        string Money(long minor) => (minor / (decimal)Math.Pow(10, entry.Digits)).ToString("F" + entry.Digits, System.Globalization.CultureInfo.InvariantCulture) + " " + entry.Currency;
+        List<Line> lines = [], breakdown = [];
+
+        if (entry.Type == "subscription")
+        {
+            var plan = await db.PlanPurchases.AsNoTracking().Where(row => row.PurchaseId == entry.Id)
+                .Select(row => new { row.AccountId, row.ChargeKind, row.StartsUtc, row.EndsUtc }).SingleAsync(ct);
+            lines.Add(new("Charge", plan.ChargeKind == "Registration" ? "One-time registration fee" : "Partner subscription"));
+            if (plan.StartsUtc is DateTime from && plan.EndsUtc is DateTime until)
+                lines.Add(new("Period", $"{from:yyyy-MM-dd} → {until:yyyy-MM-dd}", true));
+            return new(entry, roamly, await Of(plan.AccountId), lines, breakdown, entry.Simulation ? "Payment simulation" : null);
+        }
+
+        var booking = await db.Bookings.AsNoTracking().Where(row => row.BookingId == entry.BookingId)
+            .Select(row => new { row.TravelerId, row.PartnerId, row.ServiceDate, row.PartySize, row.GrossMinor, row.CommissionMinor, Package = row.PackageId != null || row.CustomOfferId != null })
+            .SingleAsync(ct);
+        var partner = await Of(booking.PartnerId);
+        lines.Add(new("Type", booking.Package ? "Travel package" : "Local experience"));
+        lines.Add(new("Provided by", partner.Name, true));
+        lines.Add(new("Visit date", booking.ServiceDate.ToString("yyyy-MM-dd"), true));
+        lines.Add(new("Guests", booking.PartySize.ToString(), true));
+        var method = entry.Simulation ? "JoPACC payment simulation. No real money moved." : null;
+        var admin = viewer.RoleCode == "Admin";
+        switch (entry.Type)
+        {
+            case "payment":
+                var payer = await db.PaymentShares.AsNoTracking().Where(row => row.ShareId == entry.Id).Select(row => row.PayerId).SingleAsync(ct);
+                return new(entry, roamly, await Of(payer), lines, breakdown, method);
+            case "refund":
+                return new(entry, roamly, await Of(booking.TravelerId), lines, breakdown, method);
+            case "commission":
+                breakdown.Add(new("Booking total", Money(booking.GrossMinor), true));
+                return new(entry, partner, roamly, lines, breakdown, method);
+            default:
+                var beneficiary = await db.BookingPayouts.AsNoTracking().Where(row => row.Id == entry.Id).Select(row => row.BeneficiaryId).SingleAsync(ct);
+                // The provider sees how the total was shared. A host or a second supplier sees only the own amount.
+                if (beneficiary == booking.PartnerId || admin)
+                {
+                    breakdown.Add(new("Booking total", Money(booking.GrossMinor), true));
+                    if (booking.CommissionMinor is long fee) breakdown.Add(new("Roamly commission (20%)", "− " + Money(fee), true));
+                    var others = booking.GrossMinor - (booking.CommissionMinor ?? 0) - entry.Amount;
+                    if (others > 0) breakdown.Add(new("Paid to others on this booking", "− " + Money(others), true));
+                }
+                return new(entry, roamly, await Of(beneficiary), lines, breakdown, method);
+        }
     }
 
     private async Task<List<Entry>> Entries(Account account, string type, CancellationToken ct)

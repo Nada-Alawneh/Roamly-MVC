@@ -1,0 +1,50 @@
+@model Roamly.Web.Controllers.TravelerJourneyController.PlanOffers
+@{
+    var cards = new ViewDataDictionary(ViewData) { ["PlanOfferSelections"] = Model.Cards.OfferSelections };
+    // An offer can disappear between matching and loading, so only those with a card are shown.
+    var services = Model.Cards.Services.ToDictionary(item => item.Id);
+    var packages = Model.Cards.Packages.ToDictionary(item => item.Id);
+    var offers = Model.Ranked.Where(offer => services.ContainsKey(offer.Id) || packages.ContainsKey(offer.Id)).ToList();
+}
+<section id="matching-offers" class="account-workspace__card plan-offers" aria-labelledby="matching-offers-title" data-offer-pager>
+    <header class="plan-offers__head">
+        <div>
+            <h2 id="matching-offers-title">Offers that fit this trip</h2>
+            @if (offers.Count > 0) { <p>Chosen for your places, dates, interests, group size and budget. The best fit comes first.</p> }
+        </div>
+        <div class="plan-offers__pager" data-pager-controls hidden>
+            <button type="button" class="btn btn--soft" data-pager-previous>Previous</button>
+            <span dir="ltr" data-pager-position role="status"></span>
+            <button type="button" class="btn btn--primary" data-pager-next>Next</button>
+        </div>
+    </header>
+    @if (offers.Count == 0)
+    {
+        <p>No published offer fits these places, dates and interests yet. Your plan works without one.</p>
+        <div class="account-workspace__actions"><a class="btn btn--soft" href="/jordan/offers">Browse all offers</a></div>
+    }
+    else
+    {
+        <ul class="plan-offers__list offer-catalog-grid" data-pager-list>
+            @foreach (var offer in offers)
+            {
+                var matched = Model.Categories.Where(row => offer.MatchedInterests?.Contains((short)row.CategoryId) == true).ToList();
+                <li class="plan-offer">
+                    <p class="plan-offer__fit">
+                        <strong>@(offer.Kind == "service" ? "Experience" : "Complete package")</strong>
+                        @if (offer.DayNumber is int day) { <span data-text-en="Fits day @day" data-text-ar="مناسب لليوم @(Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(day.ToString()))">Fits day @day</span> }
+                        @foreach (var row in matched) { <span data-text-en="@row.EnglishName" data-text-ar="@row.ArabicName">@row.EnglishName</span> }
+                    </p>
+                    @if (services.TryGetValue(offer.Id, out var service))
+                    {
+                        @await Html.PartialAsync("~/Views/SupplierCatalog/_PublicServices.cshtml", new[] { service }, cards)
+                    }
+                    else
+                    {
+                        @await Html.PartialAsync("~/Views/AgencyPackageStudio/_PublicPackages.cshtml", new[] { packages[offer.Id] }, cards)
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

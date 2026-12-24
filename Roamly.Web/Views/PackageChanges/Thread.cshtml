@@ -1,92 +1,111 @@
 @model Roamly.Web.Controllers.PackageChangesController.ThreadPage
+@using Roamly.Web.Services.Hosting
 @{
     Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Package conversation";
     var now = DateTime.UtcNow;
+    var english = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+    var arabic = System.Globalization.CultureInfo.GetCultureInfo("ar-JO");
+    var waiting = !Model.Agency && Model.Offers.Any(offer => offer.BookingId is null && offer.ExpiresUtc > now && offer.Status is ("Offered" or "Accepted"));
 }
-<p><a href="/package-changes">Package conversations</a></p>
-<h1 offer-title="@Model.Package.Title" offer-title-arabic="@Model.Package.TitleArabic"></h1>
-<section class="account-workspace__card">
-    <h2>Messages</h2>
-    <p><a href="/package-changes/@Model.Id">Refresh conversation</a></p>
-    @foreach (var message in Model.Messages)
-    {
-        <article class="account-workspace__card">
-            <strong data-user-content>@message.Sender</strong>
-            <p data-user-content style="overflow-wrap:anywhere;white-space:pre-wrap">@message.Body</p>
-        </article>
-    }
-    <form method="post" action="/package-changes/@Model.Id/messages" class="account-workspace__review hosting-form">
-        @Html.AntiForgeryToken()
-        <label>Your message <textarea class="input" name="body" rows="3" maxlength="2000" required></textarea></label>
-        <div><button class="btn btn--primary" type="submit">Send message</button></div>
-    </form>
+<p class="workspace-back"><a href="/package-changes">Back to package conversations</a></p>
+<header class="workspace-page-heading"><div><h1 offer-title="@Model.Package.Title" offer-title-arabic="@Model.Package.TitleArabic"></h1>
+    <p>@(Model.Agency ? "Agree on the changes in the chat, then send the traveler one offer with the final price." : "Tell the agency what you want to change. It sends you an offer with the final price.")</p></div></header>
+<nav class="page-tabs" aria-label="Package conversation" data-tabs data-tabs-start="@(waiting ? "offers" : "messages")">
+    <a href="#messages">Messages</a>
+    <a href="#offers"><span>Offers</span> <b dir="ltr">@Model.Offers.Count</b></a>
+    @if (Model.Agency) { <a href="#new-offer"><span aria-hidden="true">+</span> <span>Send an offer</span></a> }
+</nav>
+<section class="page-panel" id="messages" aria-labelledby="messages-title">
+    <h2 id="messages-title">Messages</h2>
+    <div class="account-workspace__card">
+        @if (Model.Messages.Count == 0) { <p>No messages yet.</p> }
+        <ol class="hosting-messages">
+            @foreach (var message in Model.Messages)
+            {
+                <li class="@(message.IsMine ? "hosting-message hosting-message--mine" : "hosting-message")">
+                    @if (!message.IsMine) { <strong data-user-content>@message.Sender</strong> }
+                    <p dir="auto" data-user-content>@message.Body</p>
+                </li>
+            }
+        </ol>
+        <form method="post" action="/package-changes/@Model.Id/messages" class="hosting-compose">
+            @Html.AntiForgeryToken()
+            <label for="package-compose">Your message</label>
+            <textarea class="input" id="package-compose" name="body" rows="2" maxlength="2000" dir="auto" required></textarea>
+            <button class="btn btn--primary" type="submit">Send</button>
+        </form>
+    </div>
 </section>
-<section class="account-workspace__card">
-    <h2>Private offers</h2>
-    @if (Model.Offers.Count == 0) { <p>No private offers yet.</p> }
+<section class="page-panel" id="offers" aria-labelledby="offers-title">
+    <h2 id="offers-title">Offers</h2>
+    @if (Model.Offers.Count == 0) { <p class="account-workspace__card">@(Model.Agency ? "You have not sent an offer yet." : "The agency has not sent an offer yet.")</p> }
+    <div class="workspace-card-list" data-list-pager="3">
     @foreach (var offer in Model.Offers)
     {
-        var price = offer.TotalMinor / (decimal)Math.Pow(10, offer.Digits);
         var active = offer.ExpiresUtc > now;
-        <article class="account-workspace__card">
-            <h3>@price.ToString($"F{offer.Digits}") @offer.Currency <small>Total</small></h3>
-            <p>@(!active && offer.Status is ("Offered" or "Accepted") ? "Expired" : offer.Status) · @offer.PartySize travelers</p>
-            @if (offer.ExpiresUtc is DateTime expiry)
-            {
-                <p><span>Offer valid until (Jordan time)</span>: <time>@TimeZoneInfo.ConvertTimeFromUtc(expiry, Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time></p>
-            }
-            @if (offer.Terms is { } terms)
-            {
-                <dl class="account-workspace__request-details">
-                    <div><dt>Dates</dt><dd>@terms.Start.ToString("yyyy-MM-dd") → @terms.End.ToString("yyyy-MM-dd")</dd></div>
-                    <div><dt>Pickup point</dt><dd data-user-content>@terms.Pickup</dd></div>
-                    <div><dt>Accommodation</dt><dd data-user-content>@terms.Hotel</dd></div>
-                    <div><dt>Transport</dt><dd data-user-content>@terms.Transport</dd></div>
-                </dl>
-                <h4>Revised itinerary</h4>
-                <p data-user-content style="overflow-wrap:anywhere;white-space:pre-wrap">@terms.Itinerary</p>
-            }
-            @if (offer.Status == "Accepted") { <p><a class="btn btn--soft" href="/agreements/offer/@offer.Id">Review and sign agreement</a></p> }
-            @if (!Model.Agency)
-            {
-                if (offer.BookingId is Guid bookingId)
+        <article class="account-workspace__card record">
+            <div class="record__head"><h2 dir="ltr">@((offer.TotalMinor / (decimal)Math.Pow(10, offer.Digits)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)) <span>@offer.Currency</span></h2>
+                <span class="account-workspace__status">@(!active && offer.BookingId is null && offer.Status is ("Offered" or "Accepted") ? "Expired" : offer.Status)</span></div>
+            <dl class="account-workspace__request-details">
+                <div><dt>Travelers</dt><dd><bdi>@offer.PartySize</bdi></dd></div>
+                @if (offer.Terms is { } terms)
                 {
-                    <a class="btn" href="/package-changes/reservation/@bookingId">View reservation</a>
+                    <div><dt>Dates</dt><dd><span data-text-en="@terms.Start.ToString("d MMMM", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(terms.Start.ToString("d MMMM", arabic))">@terms.Start.ToString("d MMMM", english)</span> - <span data-text-en="@terms.End.ToString("d MMMM yyyy", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(terms.End.ToString("d MMMM yyyy", arabic))">@terms.End.ToString("d MMMM yyyy", english)</span></dd></div>
+                    <div><dt>Pickup point</dt><dd dir="auto" data-user-content>@terms.Pickup</dd></div>
+                    <div><dt>Accommodation</dt><dd dir="auto" data-user-content>@terms.Hotel</dd></div>
+                    <div><dt>Transport</dt><dd dir="auto" data-user-content>@terms.Transport</dd></div>
                 }
-                else if (active && offer.Status is ("Offered" or "Accepted"))
+                @if (offer.ExpiresUtc is DateTime expiry && offer.BookingId is null)
                 {
-                    var decision = offer.Status == "Offered" ? "accept" : "book";
-                    <form method="post" action="/package-changes/@Model.Id/@decision">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="offerId" value="@offer.Id">
-                        <button class="btn btn--primary" type="submit">@(decision == "accept" ? "Accept offer" : "Reserve this offer")</button>
-                    </form>
+                    <div><dt>Offer valid until</dt><dd><bdi>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(expiry, DateTimeKind.Utc), HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</bdi></dd></div>
                 }
+            </dl>
+            @if (offer.Terms is { } program) { <p class="offer-program" dir="auto" data-user-content>@program.Itinerary</p> }
+            @if (!Model.Agency && offer.BookingId is Guid bookingId)
+            {
+                <div class="record__actions"><a class="btn btn--primary" href="/package-changes/reservation/@bookingId">View reservation</a></div>
+            }
+            else if (!Model.Agency && active && offer.Status is ("Offered" or "Accepted"))
+            {
+                <form class="record__actions" method="post" action="/package-changes/@Model.Id/@(offer.Status == "Offered" ? "accept" : "book")">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="offerId" value="@offer.Id">
+                    <button class="btn btn--primary" type="submit">@(offer.Status == "Offered" ? "Accept and reserve" : "Reserve this offer")</button>
+                </form>
             }
         </article>
     }
+    </div>
 </section>
 @if (Model.Agency)
 {
-    <section class="account-workspace__card">
-        <h2>Send a private offer</h2>
-        <form method="post" action="/package-changes/@Model.Id/offer" class="account-workspace__review hosting-form">
+    <section class="page-panel" id="new-offer" aria-labelledby="new-offer-title">
+        <h2 id="new-offer-title">Send an offer</h2>
+        <div class="account-workspace__card">
+        <form method="post" action="/package-changes/@Model.Id/offer" class="account-workspace__review hosting-form" data-step-form="new">
             @Html.AntiForgeryToken()
-            <label>Travelers <input class="input" name="partySize" type="number" min="1" max="@(Model.Package.Capacity ?? 100)" required></label>
-            <label>Traveler origin <select class="input" name="origin" required>
-                @if (Model.Package.Audience != "Inbound") { <option value="Local">From within Jordan</option> }
-                @if (Model.Package.Audience != "Local") { <option value="Inbound">Arriving from abroad</option> }
-            </select></label>
-            <label>Total price for the group (JOD) <input class="input" name="total" type="number" min="0.001" max="100000" step="0.001" required></label>
-            <label>Offer validity <select class="input" name="validHours"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">72 hours</option><option value="168">7 days</option></select></label>
-            <label>Start date <input class="input" name="start" type="date" value="@Model.Package.Start?.ToString("yyyy-MM-dd")" required></label>
-            <label>End date <input class="input" name="end" type="date" value="@Model.Package.End?.ToString("yyyy-MM-dd")" required></label>
-            <label>Pickup point <input class="input" name="pickup" maxlength="200" required></label>
-            <label>Accommodation <input class="input" name="hotel" maxlength="500" required></label>
-            <label>Transport <input class="input" name="transport" maxlength="500" required></label>
-            <label>Revised itinerary <textarea class="input" name="itinerary" rows="5" maxlength="4000" required></textarea></label>
-            <div><button class="btn btn--primary" type="submit">Send private offer</button></div>
+            <fieldset class="form-part hosting-form__wide">
+                <legend><span class="form-part__number" dir="ltr" data-user-content>1</span> <span>Group and price</span></legend>
+                <label>Travelers <input class="input" name="partySize" type="number" min="1" max="@(Model.Package.Capacity ?? 100)" required></label>
+                <label>Where does the traveler come from? <select class="input" name="origin" required>
+                    @if (Model.Package.Audience != "Inbound") { <option value="Local">From within Jordan</option> }
+                    @if (Model.Package.Audience != "Local") { <option value="Inbound">Arriving from abroad</option> }
+                </select></label>
+                <label>Total price for the group (JOD) <input class="input" name="total" type="number" min="0.001" max="100000" step="0.001" required></label>
+                <label>How long is the offer valid? <select class="input" name="validHours"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">72 hours</option><option value="168">7 days</option></select></label>
+            </fieldset>
+            <fieldset class="form-part hosting-form__wide">
+                <legend><span class="form-part__number" dir="ltr" data-user-content>2</span> <span>Dates and program</span></legend>
+                <label>Start date <input class="input" name="start" type="date" value="@Model.Package.Start?.ToString("yyyy-MM-dd")" required></label>
+                <label>End date <input class="input" name="end" type="date" value="@Model.Package.End?.ToString("yyyy-MM-dd")" required></label>
+                <label>Pickup point <input class="input" name="pickup" maxlength="200" dir="auto" required></label>
+                <label>Accommodation <input class="input" name="hotel" maxlength="500" dir="auto" required></label>
+                <label>Transport <input class="input" name="transport" maxlength="500" dir="auto" required></label>
+                <label class="hosting-form__wide">The new program <textarea class="input" name="itinerary" rows="4" maxlength="4000" dir="auto" required></textarea></label>
+            </fieldset>
+            <div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit">Send the offer</button></div>
         </form>
+        </div>
     </section>
 }

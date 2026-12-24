@@ -20,11 +20,11 @@ namespace Roamly.Web.Controllers;
 public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
     SupplierCatalogService catalog) : Controller
 {
-    public sealed record Entry(Guid Id, string Kind, string Other, string? Role, DateTime Updated, int Unread, string? Preview);
+    public sealed record Entry(Guid Id, string Kind, string Other, string? Role, DateTime Updated, int Unread, string? Preview, string? Photo = null);
     public sealed record InboxPage(List<Entry> Threads, Guid? ApplicationId, bool Admin, int NoticeCount, string? RoleFilter, bool UnreadOnly,
         IReadOnlyList<string> PartnerRoles);
     public sealed record Line(long Id, string Name, bool Mine, string Body, DateTime SentUtc);
-    public sealed record ThreadPage(Guid Id, string Kind, List<Line> Messages, string? Related, string Name, string? OtherRole);
+    public sealed record ThreadPage(Guid Id, string Kind, List<Line> Messages, string? Related, string Name, string? OtherRole, string? Photo);
     public sealed record NoticeItem(Guid Id, string Title, string? Link, DateTime CreatedUtc, bool Read);
     private sealed record Actor(Guid Id, string Role, bool Applicant);
     public sealed record NoticeContent(string Title, string? Link);
@@ -43,6 +43,8 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
             Kind = row.Conversation.ConversationKind,
             Other = row.Conversation.ConversationParticipants.Where(other => other.AccountId != actor.Id)
                 .Select(other => other.Account.DisplayName).FirstOrDefault() ?? "Roamly",
+            Photo = row.Conversation.ConversationParticipants.Where(other => other.AccountId != actor.Id)
+                .Select(other => other.Account.AvatarStorageKey).FirstOrDefault(),
             Role = row.Conversation.ConversationParticipants.Where(other => other.AccountId != actor.Id)
                 .Select(other => other.Account.RoleCode).FirstOrDefault(),
             Preview = db.Messages.Where(message => message.ConversationId == row.ConversationId)
@@ -52,7 +54,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
             Unread = db.Messages.Count(message => message.ConversationId == row.ConversationId && message.SenderId != actor.Id &&
                 (row.LastReadUtc == null || message.SentUtc > row.LastReadUtc))
         }).Where(row => !unreadOnly || row.Unread > 0).OrderByDescending(row => row.Updated).ToListAsync(ct);
-        var entries = rows.Select(row => new Entry(row.Id, row.Kind, row.Other, row.Role, row.Updated, row.Unread, row.Preview)).ToList();
+        var entries = rows.Select(row => new Entry(row.Id, row.Kind, row.Other, row.Role, row.Updated, row.Unread, row.Preview, row.Photo)).ToList();
         var application = actor.Applicant ? await db.AccountReviews.Where(row => row.AccountId == actor.Id && row.Status == "Pending")
             .OrderByDescending(row => row.CreatedUtc).Select(row => (Guid?)row.Id).FirstOrDefaultAsync(ct) : null;
         var unread = await Notices(actor).CountAsync(row => row.ReadUtc == null, ct);
@@ -67,6 +69,8 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         var conversation = await Threads(actor).Where(row => row.ConversationId == id)
             .Select(row => row.Conversation).SingleOrDefaultAsync(ct);
         if (conversation is null) return NotFound();
+        // A hosting request has its chat beside its details, so there is only one place to read and answer.
+        if (conversation is { ConversationKind: "HostRequest", HostingRequestId: Guid request }) return LocalRedirect($"/hosting/{request}#chat");
         var lines = await db.Messages.Where(row => row.ConversationId == id)
             .OrderByDescending(row => row.MessageId).Take(100)
             .Select(row => new Line(row.MessageId, row.ConversationParticipant.Account.DisplayName,
@@ -85,8 +89,8 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
             _ => null
         };
         var recipient = await db.ConversationParticipants.Where(row => row.ConversationId == id && row.AccountId != actor.Id)
-            .Select(row => new { row.Account.DisplayName, row.Account.RoleCode }).FirstOrDefaultAsync(ct);
-        return View(new ThreadPage(id, conversation.ConversationKind, lines, related, recipient?.DisplayName ?? "Roamly", recipient?.RoleCode));
+            .Select(row => new { row.Account.DisplayName, row.Account.RoleCode, row.Account.AvatarStorageKey }).FirstOrDefaultAsync(ct);
+        return View(new ThreadPage(id, conversation.ConversationKind, lines, related, recipient?.DisplayName ?? "Roamly", recipient?.RoleCode, recipient?.AvatarStorageKey));
     }
 
     [HttpPost("{id:guid}/messages")]
@@ -186,7 +190,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         {
             var content = JsonSerializer.Deserialize<NoticeContent>(row.PayloadJson, JsonSerializerOptions.Web);
             var link = content?.Link;
-            return new NoticeItem(row.Id, content?.Title ?? "Roamly notification",
+            return new NoticeItem(row.Id, Title(row.EventKey, actor.Role) ?? content?.Title ?? "Roamly notification",
                 link != null && Url.IsLocalUrl(link) ? link : null, row.CreatedUtc, row.ReadUtc != null);
         }).ToList());
     }
@@ -204,6 +208,19 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         var link = JsonSerializer.Deserialize<NoticeContent>(row.PayloadJson, JsonSerializerOptions.Web)?.Link;
         return link is not null && Url.IsLocalUrl(link) ? LocalRedirect(link) : RedirectToAction(nameof(Notifications));
     }
+
+    // The database writes one general title for every change. The person reads what happened instead.
+    private static string? Title(string eventKey, string role) => (eventKey.Split(':')[0], eventKey.Split(':')[^1], role) switch
+    {
+        ("hosting", "Pending", "Host") => "You have a new hosting request.",
+        ("hosting", "Accepted", "Supplier") => "The host accepted your request.",
+        ("hosting", "Rejected", "Supplier") => "The host declined your request.",
+        ("booking", "PendingPayment", "Traveler") => "Your booking is saved. Sign the agreement next.",
+        ("booking", "PendingPayment", _) => "You have a new booking request.",
+        ("booking", "Confirmed", _) => "A booking is confirmed.",
+        ("booking", "Cancelled", _) => "A booking was cancelled.",
+        _ => null
+    };
 
     private IQueryable<Notification> Notices(Actor actor) => db.Notifications.AsNoTracking().Where(row =>
         row.AccountId == actor.Id && row.Channel == "InApp" &&

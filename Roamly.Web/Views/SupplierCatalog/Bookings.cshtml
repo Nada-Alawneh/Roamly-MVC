@@ -1,0 +1,7 @@
+@model Roamly.Web.Controllers.SupplierCatalogController.Workspace
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Service bookings";
+}
+<header class="workspace-page-heading"><div><h1>Service bookings</h1><p>You sign, the traveler signs and pays, and the booking is confirmed.</p></div></header>
+@await Html.PartialAsync("_PartnerBookings", Model.Bookings)

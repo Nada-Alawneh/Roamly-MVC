@@ -5,33 +5,48 @@
     var admin = User.IsInRole("Admin");
     var host = User.IsInRole("Host");
     var applicant = User.Identities.Any(identity => identity.AuthenticationType == "Roamly.Applicant") && !User.IsInRole("Admin") && !supplier && !agency && !User.IsInRole("Host") && !User.IsInRole("Traveler");
-    var home = admin ? "/adminDashboard/account-reviews" : host ? "/hosting" : supplier ? "/supplierDashboard/catalog/overview" : agency ? "/agencyDashboard/package-studio" : "/travelerDashboard/index.html";
+    var home = admin ? "/adminDashboard/overview" : host ? "/hosting/overview" : supplier ? "/supplierDashboard/catalog/overview" : agency ? "/agencyDashboard/package-studio" : "/travelerDashboard/index.html";
     var roleTitle = admin ? "Admin workspace" : host ? "Local host" : supplier ? "Supplier Studio" : agency ? "Agency Studio" : applicant ? "Application status" : "Traveler";
-    var links = new List<(string Path, string Label)>();
-    if (admin)
+    // Sidebar groups in the order the work happens: daily work, then messages, then money.
+    var groups = new List<(string? Title, List<(string Path, string Label)> Links)>();
+    if (supplier)
     {
-        links.AddRange([("/adminDashboard/account-reviews", "Accounts and approvals"), ("/adminDashboard/cases", "Case overview"), ("/booking-alternatives", "Booking cases"), ("/refunds", "Refund requests")]);
+        groups.Add((null, [(home, "My dashboard")]));
+        groups.Add(("My work", [("/supplierDashboard/catalog", "Services"), ("/supplierDashboard/catalog/bookings", "Service bookings"),
+            ("/agencyDashboard/package-studio/supplier", "Agency activity requests"), ("/supplierDashboard/catalog/team", "Service team")]));
+        groups.Add(("Local hosting", [("/hosting/hosts", "Local hosts"), ("/hosting", "Hosting requests")]));
     }
-    else if (host) links.Add(("/hosting", "Hosting requests"));
-    else if (supplier)
+    else if (agency)
     {
-        links.AddRange([(home, "My dashboard"), ("/supplierDashboard/catalog", "Services and team"),
-            ("/hosting", "Hosting requests"), ("/agencyDashboard/package-studio/supplier", "Agency activity requests"),
-            ("/booking-alternatives", "Booking alternatives")]);
+        groups.Add((null, [(home, "My dashboard")]));
+        groups.Add(("My work", [("/agencyDashboard/package-studio/packages", "Packages"), ("/agencyDashboard/package-studio/bookings", "Package reservations"),
+            ("/package-changes", "Package conversations")]));
     }
-    else if (agency) links.AddRange([(home, "My dashboard"), ("/package-changes", "Package conversations"),
-        ("/booking-alternatives", "Booking alternatives")]);
-    else if (!applicant) links.Add(("/jordan/my-trips", "My trips"));
-    if (User.Identity?.IsAuthenticated == true)
+    else if (admin) groups.Add((null, [(home, "My dashboard"), ("/adminDashboard/account-reviews", "Accounts and approvals"), ("/adminDashboard/cases", "Case overview"), ("/booking-alternatives", "Booking cases"), ("/refunds", "Refund requests")]));
+    else if (host) groups.Add((null, [(home, "My dashboard"), ("/hosting", "My requests"), ("/inbox", "My messages"), ("/earnings", "My earnings"), ("/hosting/profile", "My profile"), ("/assistant", "Roamly helper")]));
+    else if (!applicant) groups.Add((null, [("/jordan/my-trips", "My trips")]));
+    // Every working account can read its own steps right under its first page.
+    if (!applicant && groups.Count > 0) groups[0].Links.Insert(1, ("/flow-chart", "Flow chart"));
+    if (User.Identity?.IsAuthenticated == true && !host)
     {
-        links.Add(("/inbox", "Inbox"));
-        if (!applicant) links.Add(("/assistant", "AI assistant"));
-        if (supplier || agency || host) links.Add(("/earnings", "My transfers"));
-        if (!applicant) links.Add(("/billing", "Billing and receipts"));
-        if (supplier || agency) links.Add(("/subscriptions", "Manage subscription"));
+        var partner = supplier || agency;
+        List<(string, string)> messages = [("/inbox", "Inbox")], money = [];
+        if (!applicant) messages.Add(("/assistant", "AI assistant"));
+        if (partner) money.Add(("/earnings", "My transfers"));
+        if (!applicant) money.Add(("/billing", "Billing and receipts"));
+        if (partner) money.Add(("/subscriptions", "Manage subscription"));
+        groups.Add((partner ? "Messages and help" : null, messages));
+        if (money.Count > 0) groups.Add((partner ? "Money" : null, money));
     }
-    var activePath = links.Where(link => Context.Request.Path.StartsWithSegments(link.Path))
+    var path = Context.Request.Path;
+    var activePath = groups.SelectMany(group => group.Links).Where(link => path.StartsWithSegments(link.Path))
         .OrderByDescending(link => link.Path.Length).Select(link => link.Path).FirstOrDefault();
+    // A single package belongs to Packages, and drafting a service with AI belongs to Services.
+    if (agency && activePath == home && path.Value?.TrimEnd('/') is string package && package != home && !package.EndsWith("/profile", StringComparison.Ordinal)) activePath = "/agencyDashboard/package-studio/packages";
+    if (supplier && path.StartsWithSegments("/supplierDashboard/service-assistant")) activePath = "/supplierDashboard/catalog";
+    // Changing a confirmed booking belongs to the bookings page.
+    if (path.StartsWithSegments("/booking-alternatives") && !admin) activePath = supplier ? "/supplierDashboard/catalog/bookings" : "/agencyDashboard/package-studio/bookings";
+    if (!host && path.Value?.TrimEnd('/').EndsWith("/profile", StringComparison.Ordinal) == true) activePath = null;
 }
 <!doctype html>
 <html lang="en">
@@ -47,14 +62,17 @@
     <link rel="stylesheet" href="/shared/css/hosting.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/role-workspace.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/workspace-navigation.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/page-flow.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/people.css" asp-append-version="true">
     @await RenderSectionAsync("Styles", required: false)
     <script src="/shared/js/identity-session.js" defer></script>
+    <script src="/shared/js/page-flow.js" asp-append-version="true" defer></script>
     <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script>
     <script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
     <script src="/shared/js/workspace-search.js" asp-append-version="true" defer></script>
     <script src="/shared/js/workspace-navigation.js" asp-append-version="true" defer></script>
 </head>
-<body class="account-workspace account-workspace--private role-workspace">
+<body class="account-workspace account-workspace--private role-workspace @(host ? "role-workspace--host" : null) @(host || supplier || agency || admin ? "no-concierge" : null)">
     <a class="skip-link" href="#main">Skip to content</a>
     <aside id="workspace-sidebar" class="role-workspace__rail" data-workspace-rail>
         <header class="role-workspace__brand">
@@ -64,9 +82,13 @@
             <strong>@roleTitle</strong>
         </header>
         <nav class="role-workspace__links" aria-label="Workspace navigation">
-            @foreach (var link in links)
+            @foreach (var group in groups)
             {
-                <a href="@link.Path" aria-current="@(activePath == link.Path ? "page" : null)">@link.Label</a>
+                @if (group.Title is not null) { <p class="role-workspace__group">@group.Title</p> }
+                @foreach (var link in group.Links)
+                {
+                    <a href="@link.Path" aria-current="@(activePath == link.Path ? "page" : null)">@link.Label</a>
+                }
             }
         </nav>
     </aside>
@@ -87,10 +109,6 @@
         {
             <p class="account-workspace__card" role="status">@notice</p>
         }
-        @if (Context.Request.Path.Value?.TrimEnd('/') is string here && (here == home || (supplier && here == "/supplierDashboard/catalog/overview")))
-        {
-            @await Html.PartialAsync("_NextSteps")
-        }
         @RenderBody()
     </main>
     <footer class="workspace-footer">
@@ -104,6 +122,7 @@
         <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
     }
     @await RenderSectionAsync("Scripts", required: false)
-<script src="/shared/js/concierge.js" asp-append-version="true" defer></script>
+@* The floating helper belongs to travelers. Every other role has its own assistant page. *@
+@if (!host && !supplier && !agency && !admin) { <script src="/shared/js/concierge.js" asp-append-version="true" defer></script> }
 </body>
 </html>

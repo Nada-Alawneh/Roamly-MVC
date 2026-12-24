@@ -1,5 +1,3 @@
-@using Microsoft.EntityFrameworkCore
-@inject Roamly.Web.Data.RoamlyDbContext Db
 @{ Layout = null; }
 <!doctype html>
 <html lang="en">
@@ -7,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pricing · Roamly</title>
-  <meta name="description" content="Choose the Roamly plan that fits how you travel.">
+  <meta name="description" content="Planning trips is free for travelers. See the plans for suppliers and travel agencies.">
   <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
   <link rel="stylesheet" href="../shared/css/base.css">
@@ -23,85 +21,35 @@
   <main id="main" tabindex="-1">
     <section class="page-hero page-hero--center">
       <div class="container page-hero__inner">
-        <p class="eyebrow">Flexible Plans</p>
-        <h1 class="page-hero__title">Choose Your Perfect Plan </h1>
-        <p class="page-hero__lead">Choose access for planning trips or managing your supplier business.</p>
+        <p class="eyebrow">Pricing</p>
+        <h1 class="page-hero__title">Free for travelers, clear for partners</h1>
+        <p class="page-hero__lead">Travelers pay only for what they book. Suppliers and agencies choose a plan to publish and receive bookings.</p>
         <nav class="pricing-audiences" aria-label="Plan types" data-pricing-audiences><a class="btn btn--soft" href="#traveler-plans" aria-current="true">Traveler pricing</a><a class="btn btn--soft" href="#supplier-plans">Supplier pricing</a><a class="btn btn--soft" href="#agency-plans">Agency pricing</a></nav>
       </div>
     </section>
 
     <div class="container container--narrow page-main pricing-main">
       <section id="traveler-plans" aria-labelledby="traveler-plans-title">
-      <h2 id="traveler-plans-title">Traveler plans</h2>
-      @if (TempData["HostingNotice"] is string notice) { <p class="pricing-notice" role="status">@notice</p> }
-      <p>Your first itinerary is free. Pick a plan when you want to save another one.</p>
-      @await Html.PartialAsync("_TravelerPlanStatus")
-      <div class="plans">
-        @foreach (var plan in Roamly.Web.Services.Payments.TravelerPlanCatalog.All)
-        {
-            var price = await Db.Plans.AsNoTracking().Where(row => row.PlanCode == plan.Code && row.IsActive)
-                .Select(row => new { row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits }).FirstOrDefaultAsync(Context.RequestAborted);
-            if (price is null) { continue; }
-            var featured = plan.Code == "traveler-monthly";
-            <article class="card plan-card @(featured ? "plan-card--featured" : null)">
-              <div class="plan-card__body">
-                <span class="pill @(featured ? "pill--amber-outline" : "pill--slate")">@plan.Tag</span>
-                <h3 class="plan-card__name">@plan.Name</h3>
-                <p class="plan-card__desc">@plan.Summary</p>
-                <p class="plan-card__price"><span class="plan-card__amount" dir="auto">@((price.PriceMinor / (decimal)Math.Pow(10, price.MinorUnitDigits)).ToString("0.00")) @price.CurrencyCode</span> <span class="plan-card__unit">@plan.Unit</span></p>
-                <ul class="plan-card__features">@foreach (var feature in plan.Features) { <li>@feature</li> }</ul>
-              </div>
-              @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Traveler")) {
-                <a class="btn @(featured ? "btn--primary" : "btn--soft") btn--block plan-card__cta" href="/traveler-plans/@plan.Code">Select Plan</a>
-              } else {
-                <p class="plan-card__note">For traveler accounts</p>
-              }
-            </article>
-        }
+      <h2 id="traveler-plans-title">Traveler pricing</h2>
+      <p>There is no traveler subscription. You pay only when you book a service or package.</p>
+      <div class="plans plans--single">
+        <article class="card plan-card">
+          <div class="plan-card__body">
+            <h3 class="plan-card__name">Trip planning</h3>
+            <p class="plan-card__price"><span class="plan-card__amount">Free</span></p>
+            <ul class="plan-card__features">
+              <li>Create, save and edit as many itineraries as you like</li>
+              <li>See offers that match your trip</li>
+              <li>When you book, you pay the price shown on the offer</li>
+            </ul>
+          </div>
+          @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Traveler"))
+          {
+              <a class="btn btn--primary btn--block plan-card__cta" href="/jordan/plan">Plan my trip</a>
+          }
+          else { <p class="plan-card__note">For traveler accounts</p> }
+        </article>
       </div>
-      <p>Plans are for saving itineraries. Bookings and trip expenses are paid separately.</p>
-
-      <section class="card compare" aria-labelledby="compare-title">
-        <h2 class="compare__title" id="compare-title">Detailed Feature Comparison</h2>
-        <div class="compare__scroll" role="region" aria-labelledby="compare-title" tabindex="0">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Feature</th>
-                <th scope="col">Single Trip</th>
-                <th scope="col" class="is-featured">Monthly Unlimited</th>
-                <th scope="col">Annual Unlimited</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Saved itineraries</th>
-                <td>1 more</td>
-                <td class="is-strong">Unlimited</td>
-                <td class="is-strong">Unlimited</td>
-              </tr>
-              <tr>
-                <th scope="row">Edit your itinerary</th>
-                <td class="is-yes">✔ Yes</td>
-                <td class="is-yes">✔ Yes</td>
-                <td class="is-yes">✔ Yes</td>
-              </tr>
-              <tr>
-                <th scope="row">Compare published offers</th>
-                <td class="is-yes">✔ Yes</td>
-                <td class="is-yes">✔ Yes</td>
-                <td class="is-yes">✔ Yes</td>
-              </tr>
-              <tr>
-                <th scope="row">Travel bookings included</th>
-                <td class="is-yes">Separate</td>
-                <td class="is-yes">Separate</td>
-                <td class="is-yes">Separate</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
       </section>
       <section id="supplier-plans" aria-labelledby="supplier-plans-title" hidden>
         <h2 id="supplier-plans-title">Supplier plans</h2>

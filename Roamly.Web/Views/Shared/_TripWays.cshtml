@@ -1,0 +1,42 @@
+@model bool
+@* The three ways to travel, always in this order: from arranging everything yourself to having it all arranged. Model: true when the page already has a section title above. *@
+@{
+    var ways = new[]
+    {
+        (Name: ("Your own plan", "خطة على ذوقك"), For: ("You like to arrange the trip yourself.", "إذا بتحب ترتّب رحلتك بنفسك."),
+            Image: "wadi-rum.jpg", Cost: ("Free", "مجاني"),
+            Steps: new[] { ("Tell us your dates, budget and interests", "اكتب مواعيدك وميزانيتك واهتماماتك"), ("Get your plan, day by day", "بتطلعلك الخطة يوم بيوم"), ("Change what you like and save it", "عدّل اللي بدك إياه واحفظها") },
+            Link: "/jordan/plan", Action: ("Make my plan", "جهّز خطتي")),
+        (Name: ("A local experience", "تجربة محلية"), For: ("You want one activity with local people.", "إذا بدك نشاط واحد مع أهل البلد."),
+            Image: "salt.jpg", Cost: ("You pay the price of the experience", "بتدفع سعر التجربة بس"),
+            Steps: new[] { ("Choose the experience and date", "اختر التجربة والتاريخ"), ("You and the supplier sign the agreement", "بتوقّع الاتفاقية إنت والمزوّد"), ("Pay, and your booking is confirmed", "ادفع وبيتأكد حجزك") },
+            Link: "/jordan/offers?kind=services", Action: ("See experiences", "شوف التجارب")),
+        (Name: ("A complete package", "باقة كاملة"), For: ("You want everything arranged for you.", "إذا بدك كل شي جاهز ومرتّب."),
+            Image: "petra.jpg", Cost: ("You pay the price of the package", "بتدفع سعر الباقة بس"),
+            Steps: new[] { ("Choose a package and its dates", "اختر الباقة وموعدها"), ("You and the travel agency sign the agreement", "بتوقّع الاتفاقية إنت والمكتب"), ("Pay, and your booking is confirmed", "ادفع وبيتأكد حجزك") },
+            Link: "/jordan/offers?kind=packages", Action: ("See packages", "شوف الباقات"))
+    };
+}
+<link rel="stylesheet" href="/shared/css/trip-ways.css" asp-append-version="true">
+<ol class="trip-ways">
+    @for (var index = 0; index < ways.Length; index++)
+    {
+        var way = ways[index];
+        <li class="trip-way">
+            <div class="trip-way__media">
+                <img src="/shared/assets/img/jordan/chapters/@way.Image" alt="" width="480" height="270" loading="lazy">
+                <span class="trip-way__number" dir="ltr" data-user-content aria-hidden="true">@(index + 1)</span>
+            </div>
+            <div class="trip-way__body">
+                @if (Model) { <h3 data-text-en="@way.Name.Item1" data-text-ar="@way.Name.Item2">@way.Name.Item1</h3> }
+                else { <h2 data-text-en="@way.Name.Item1" data-text-ar="@way.Name.Item2">@way.Name.Item1</h2> }
+                <p class="trip-way__for" data-text-en="@way.For.Item1" data-text-ar="@way.For.Item2">@way.For.Item1</p>
+                <ol class="trip-way__steps">
+                    @foreach (var step in way.Steps) { <li data-text-en="@step.Item1" data-text-ar="@step.Item2">@step.Item1</li> }
+                </ol>
+                <p class="trip-way__cost" data-text-en="@way.Cost.Item1" data-text-ar="@way.Cost.Item2">@way.Cost.Item1</p>
+                <a class="btn btn--primary" href="@way.Link" data-text-en="@way.Action.Item1" data-text-ar="@way.Action.Item2">@way.Action.Item1</a>
+            </div>
+        </li>
+    }
+</ol>

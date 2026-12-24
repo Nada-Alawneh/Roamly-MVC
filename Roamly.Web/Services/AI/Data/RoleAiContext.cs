@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Services.Catalog;
+using Roamly.Web.Services.Hosting;
 
 namespace Roamly.Web.Services.AI;
 
@@ -41,6 +42,54 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
                 Destination = arabic ? row.Place.ArabicName : row.Place.EnglishName, row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits }).ToListAsync(ct);
         return services.Concat(packages.Select(row => new PublicOffer(row.Title, row.Destination, "Package",
             row.PriceMinor / (decimal)Math.Pow(10, row.MinorUnitDigits), row.CurrencyCode, "Person"))).ToArray();
+    }
+
+    /// <summary>A compact picture of everything this role may see, so the assistant can answer and write without a chosen record.</summary>
+    public async Task<object> Snapshot(string role, Guid owner, bool arabic, CancellationToken ct)
+    {
+        string Money(long minor) => (minor / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + (arabic ? " دينار" : " JOD");
+        var today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime).ToString("yyyy-MM-dd");
+        switch (role)
+        {
+            case "Supplier":
+            {
+                var services = await db.SupplierServices.Where(row => row.SupplierId == owner).OrderByDescending(row => row.UpdatedUtc).Take(40)
+                    .Select(row => new { row.Title, row.TitleArabic, Place = row.Place.EnglishName, PlaceArabic = row.Place.ArabicName, row.PriceMinor, row.Capacity, row.Status, row.Description }).ToListAsync(ct);
+                return new { Today = today, Services = services.Select(row => $"{(arabic ? row.TitleArabic ?? row.Title : row.Title)} | {(arabic ? row.PlaceArabic : row.Place)} | {Money(row.PriceMinor)} | {row.Capacity} | {row.Status} | {(row.Description.Length > 160 ? row.Description[..160] : row.Description)}"),
+                    Bookings = await db.Bookings.Where(row => row.PartnerId == owner).GroupBy(row => row.Status).Select(group => new { Status = group.Key, Count = group.Count() }).ToListAsync(ct),
+                    HostingRequests = await db.HostingRequests.Where(row => row.SupplierId == owner).GroupBy(row => row.Status).Select(group => new { Status = group.Key, Count = group.Count() }).ToListAsync(ct) };
+            }
+            case "Agency":
+            {
+                var packages = await db.AgencyPackages.Where(row => row.AgencyId == owner).OrderBy(row => row.StartDate).Take(30)
+                    .Select(row => new { row.Title, row.TitleArabic, row.StartDate, row.EndDate, row.Capacity, row.PriceMinor, row.Status,
+                        Days = row.PackageDays.OrderBy(day => day.DayNumber).Select(day => arabic ? day.TitleArabic ?? day.Title : day.Title).ToList() }).ToListAsync(ct);
+                return new { Today = today, Packages = packages.Select(row => $"{(arabic ? row.TitleArabic ?? row.Title : row.Title)} | {row.StartDate:yyyy-MM-dd}..{row.EndDate:yyyy-MM-dd} | {Money(row.PriceMinor)} | {row.Capacity} | {row.Status} | {row.Days.Count} days: {string.Join(", ", row.Days)}"),
+                    Bookings = await db.Bookings.Where(row => row.PartnerId == owner).GroupBy(row => row.Status).Select(group => new { Status = group.Key, Count = group.Count() }).ToListAsync(ct),
+                    ActivityRequests = await db.CoordinationRequests.Where(row => row.AgencyId == owner).GroupBy(row => row.Status).Select(group => new { Status = group.Key, Count = group.Count() }).ToListAsync(ct) };
+            }
+            case "Host":
+            {
+                var requests = await db.HostingRequests.Where(row => row.HostId == owner).OrderByDescending(row => row.StartsUtc).Take(12)
+                    .Select(row => new { row.Dish, row.PartySize, row.StartsUtc, row.FeeMinor, row.Status, row.DietaryNotes }).ToListAsync(ct);
+                return new { Today = today, Dishes = await db.LocalHostProfiles.Where(row => row.Id == owner).Select(row => row.TraditionalDishes).FirstOrDefaultAsync(ct),
+                    Requests = requests.Select(row => $"{row.Dish} | {TimeZoneInfo.ConvertTimeFromUtc(row.StartsUtc, HostingService.JordanTime):yyyy-MM-dd HH:mm} | {row.PartySize} | {Money(row.FeeMinor)} | {row.Status} | {row.DietaryNotes}") };
+            }
+            case "Admin":
+                return new { Today = today,
+                    Accounts = await db.Accounts.GroupBy(row => row.RoleCode).Select(group => new { Role = group.Key, Count = group.Count() }).ToListAsync(ct),
+                    Applications = await db.AccountReviews.GroupBy(row => row.Status).Select(group => new { Status = group.Key, Count = group.Count() }).ToListAsync(ct),
+                    Bookings = await db.Bookings.GroupBy(row => row.Status).Select(group => new { Status = group.Key, Count = group.Count() }).ToListAsync(ct),
+                    RefundsWaiting = await db.BookingRefunds.CountAsync(row => row.Status == "Requested", ct),
+                    PublishedServices = await db.SupplierServices.CountAsync(row => row.Status == "Published", ct),
+                    PublishedPackages = await db.AgencyPackages.CountAsync(row => row.Status == "Published", ct) };
+            default:
+            {
+                var offers = await PublicOffers("", null, arabic, ct);
+                return new { Today = today, Destinations = await db.SupplierServices.Where(row => row.Status == "Published")
+                    .Select(row => arabic ? row.Place.ArabicName : row.Place.EnglishName).Distinct().ToListAsync(ct), SampleOffers = offers.Offers };
+            }
+        }
     }
 
     public Task<List<Record>> Records(string role, Guid owner, CancellationToken ct) => role switch

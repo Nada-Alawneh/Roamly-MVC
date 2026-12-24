@@ -500,6 +500,60 @@ namespace Roamly.Web.Data.Migrations
                     b.ToTable("AgreementSignatures", "roamly");
                 });
 
+            modelBuilder.Entity("Roamly.Web.Data.Entities.AssistantChat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId", "UpdatedUtc");
+
+                    b.ToTable("AssistantChats", "roamly");
+                });
+
+            modelBuilder.Entity("Roamly.Web.Data.Entities.AssistantMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("FromUser")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("HotelArea")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatId");
+
+                    b.ToTable("AssistantMessages", "roamly");
+                });
+
             modelBuilder.Entity("Roamly.Web.Data.Entities.Booking", b =>
                 {
                     b.Property<Guid>("BookingId")
@@ -2709,6 +2763,26 @@ namespace Roamly.Web.Data.Migrations
                     b.Navigation("Place");
                 });
 
+            modelBuilder.Entity("Roamly.Web.Data.Entities.AssistantChat", b =>
+                {
+                    b.HasOne("Roamly.Web.Data.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("Roamly.Web.Data.Entities.AssistantMessage", b =>
+                {
+                    b.HasOne("Roamly.Web.Data.Entities.AssistantChat", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ChatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Roamly.Web.Data.Entities.Booking", b =>
                 {
                     b.HasOne("Roamly.Web.Data.Entities.Currency", "CurrencyCodeNavigation")
@@ -3484,6 +3558,11 @@ namespace Roamly.Web.Data.Migrations
                     b.Navigation("PackageDays");
 
                     b.Navigation("PackageStops");
+                });
+
+            modelBuilder.Entity("Roamly.Web.Data.Entities.AssistantChat", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("Roamly.Web.Data.Entities.Booking", b =>

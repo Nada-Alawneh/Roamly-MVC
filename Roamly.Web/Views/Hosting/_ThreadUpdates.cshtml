@@ -1,26 +1,19 @@
 @model Roamly.Web.Controllers.HostingController.Thread
-<section class="account-workspace__card">
-    @await Html.PartialAsync("_RequestSummary", Model.Request)
+<section class="account-workspace__card hosting-card">
+    @await Html.PartialAsync("_RequestSummary", (Model.Request, Model.IsSupplier))
     @if (!string.IsNullOrWhiteSpace(Model.Request.PrivateMeetingDetails))
     {
-        <p><strong>Private meeting details</strong> <span data-user-content>@Model.Request.PrivateMeetingDetails</span></p>
-    }
-    @if (Model.IsSupplier && Model.Request.Status == "Accepted")
-    {
-        <p><a href="/supplierDashboard/catalog#services">Manage the cooking experience</a></p>
+        <p class="hosting-note"><strong>Arrival details</strong> <span dir="auto" data-user-content>@Model.Request.PrivateMeetingDetails</span></p>
     }
 </section>
-<section class="account-workspace__card" aria-labelledby="hosting-messages-title">
-    <h2 id="hosting-messages-title">Messages</h2>
-    @if (Model.Messages.Count == 0)
-    {
-        <p>Ask about the dish, ingredients or timing here.</p>
-    }
+<section class="account-workspace__card" id="chat" aria-labelledby="hosting-messages-title">
+    <h2 id="hosting-messages-title">@(Model.IsSupplier ? "Chat with the host" : "Chat with the supplier")</h2>
+    @if (Model.Messages.Count == 0) { <p>@(Model.IsSupplier ? "Ask about the dish, ingredients or timing here." : "Not sure about something? Write your question here.")</p> }
     <ol class="hosting-messages">
         @foreach (var message in Model.Messages)
         {
             <li class="@(message.IsMine ? "hosting-message hosting-message--mine" : "hosting-message")">
-                <strong data-user-content>@message.Sender</strong>
+                @if (!message.IsMine) { <strong data-user-content>@message.Sender</strong> }
                 <p dir="auto" data-user-content>@message.Body</p>
             </li>
         }

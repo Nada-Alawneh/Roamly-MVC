@@ -5,7 +5,9 @@
     var price = package.PriceMinor / (decimal)Math.Pow(10, package.Digits);
     var selection = selections?.GetValueOrDefault(package.Id);
     <article class="account-workspace__card catalog-package offer-package">
-        <div class="catalog-package__media" hidden="@(package.Media.Count == 0)">
+        @{ var areaImage = package.Media.Count == 0 ? Roamly.Web.Services.Itineraries.JordanStops.AreaOf(package.Place, package.Governorate)?.Image : null; }
+        <div class="catalog-package__media" hidden="@(package.Media.Count == 0 && areaImage is null)">
+            @if (areaImage is not null) { <img src="/shared/assets/img/jordan/chapters/@areaImage" alt="" loading="lazy"> }
             @foreach (var item in package.Media.Take(1))
             {
                 if (item.Kind == "Image") { <img src="@item.Url" alt="" loading="lazy" referrerpolicy="no-referrer"> }
@@ -17,11 +19,11 @@
         <p><time datetime="@package.Start.ToString("yyyy-MM-dd")">@package.Start.ToString("yyyy-MM-dd")</time> – <time datetime="@package.End.ToString("yyyy-MM-dd")">@package.End.ToString("yyyy-MM-dd")</time></p>
         <dl class="account-workspace__request-details">
             <div><dt>Price per person</dt><dd>@price.ToString($"F{package.Digits}") @package.Currency</dd></div>
-            <div><dt>Travelers</dt><dd>@package.Capacity</dd></div>
+            <div><dt>@(package.Days.Any(day => day.Activities.Count > 0) ? "Fixed group size" : "Largest group")</dt><dd>@package.Capacity</dd></div>
         </dl>
         @if (selection is not null) { @await Html.PartialAsync("_PlanOfferTerms", selection) }
         <details class="offer-details">
-            <summary>View itinerary</summary>
+            <summary>See the program, day by day</summary>
             <p data-text-en="@package.Description" data-text-ar="@(package.DescriptionArabic ?? "الوصف العربي قيد الإعداد.")">@package.Description</p>
             @if (package.Media.Count > 1)
             {

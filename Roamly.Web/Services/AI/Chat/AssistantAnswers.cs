@@ -15,7 +15,7 @@ public sealed class AssistantAnswers(OllamaClient ollama, IConfiguration setting
         additionalProperties = false
     };
 
-    public async Task<Answer?> Draft(RoleAiContext.Context facts, string text, string? language, CancellationToken ct)
+    public async Task<Answer?> Draft(RoleAiContext.Context facts, string text, string? language, CancellationToken ct, string? role = null)
     {
         var instructions = """
             You are the Roamly workspace assistant. Return JSON exactly as {"text":"plain text"}.
@@ -31,9 +31,21 @@ public sealed class AssistantAnswers(OllamaClient ollama, IConfiguration setting
             Do not claim to perform actions or changes. Never expose secrets, identifiers
             used internally, internal field labels, other account data, or private addresses. Start with the exact answer.
             Write complete sentences that end with punctuation. Do not put double quotation marks inside the text.
-            Do not use Markdown.
-            Use one or two short sentences for a simple question. For a list or summary, use up to three short bullet lines.
+            Format for easy reading: a short opening sentence, then, when it helps, lines that start with "- " for points
+            or "1. " for steps, and short headings that end with a colon on their own line. No tables, no other Markdown.
+            Keep a simple question to one or two sentences. Writing requests may be up to twelve short lines.
+            You may use general knowledge about Jordan's places, food and customs when writing or giving advice, but every
+            price, date, count and status must come from the facts. Never say something is included (transport, meals,
+            insurance, a guide, tickets) unless a record's own description states it. Records are listed as "title | details | price | status", sometimes followed by a description.
             """;
+        instructions += role switch
+        {
+            "Supplier" => "\nThe user is an experience provider. Help write attractive, honest offer texts, replies to travelers and agencies, and practical next steps.",
+            "Agency" => "\nThe user is a travel agency. Help design day-by-day programs from the recorded packages, write package texts and replies to travelers. When one recorded package already has the requested number of days and area, present that package day by day instead of mixing others.",
+            "Host" => "\nThe user is a local host, an older woman who cooks for guests. Use very simple warm words and short lines.",
+            "Admin" => "\nThe user runs the platform. Give clear summaries with numbers and draft polite decision messages. Never decide for them.",
+            _ => "\nThe user is a traveler. Recommend from the published offers when they fit, and give warm practical travel advice. Call a place near Amman only if it is As-Salt, Jerash, Madaba, the Dead Sea or Ajloun; Petra, Dana, Wadi Rum and Aqaba are hours away."
+        };
         var arabicAnswer = language == "ar";
         var recorded = facts.Facts;
         // The small model garbles the currency code inside Arabic sentences, so give it the Arabic name.
@@ -43,14 +55,14 @@ public sealed class AssistantAnswers(OllamaClient ollama, IConfiguration setting
         Task<Answer?> Ask(string reminder) => ollama.GenerateAsync<Answer>(instructions + reminder + (arabicAnswer
             ? "\nاكتب قيمة الحقل text باللغة العربية كاملة. ترجم الحالات والمسميات، حتى لو كانت البيانات الأصلية بالإنجليزية."
             : "\nWrite the text field entirely in English, even if the source records or question are in Arabic."),
-            new { facts.Task, Facts = recorded, Question = text, Language = arabicAnswer ? "Arabic" : "English" }, 220, ct,
-            settings["Ollama:AssistantModel"] ?? settings["Ollama:PlannerModel"] ?? "gemma3:4b", AnswerSchema,
-            (settings.GetValue<int?>("Ollama:AssistantGpuLayers") ?? settings.GetValue<int?>("Ollama:PlannerGpuLayers")), 2048);
+            new { facts.Task, Facts = recorded, Question = text, Language = arabicAnswer ? "Arabic" : "English" }, 700, ct,
+            settings["Ollama:AssistantModel"] ?? ollama.Model, AnswerSchema,
+            settings.GetValue<int?>("Ollama:AssistantGpuLayers") ?? -1, 8192);
         var answer = await Ask("");
         // The model sometimes closes its text early, leaving half a sentence. Ask once more before showing that.
         if (EndsEarly(answer?.Text) && await Ask("\nYour last answer stopped in the middle of a sentence. Finish every sentence.") is { } second &&
             (!EndsEarly(second.Text) || second.Text!.Length > answer!.Text!.Length)) answer = second;
-        if (answer?.Text?.Replace("**", "", StringComparison.Ordinal).Trim() is not { Length: > 0 and <= 3200 } result) return null;
+        if (answer?.Text?.Replace("**", "", StringComparison.Ordinal).Trim() is not { Length: > 0 and <= 4000 } result) return null;
         var arabic = result.Count(ch => ch is >= '\u0621' and <= '\u064a');
         var latin = result.Count(char.IsAsciiLetter);
         return language == "ar" ? (arabic >= 5 && arabic > latin ? new Answer(result) : null)

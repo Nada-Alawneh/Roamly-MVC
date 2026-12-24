@@ -9,7 +9,7 @@ namespace Roamly.Web.Areas.Admin.Controllers;
 public sealed class PagesController : Controller
 {
     [HttpGet("admin.html")]
-    public IActionResult Admin() => LocalRedirect("/adminDashboard/account-reviews");
+    public IActionResult Admin() => LocalRedirect("/adminDashboard/overview");
 
     [HttpGet("profile.html")]
     public IActionResult Profile() => LocalRedirect("/adminDashboard/account-reviews");

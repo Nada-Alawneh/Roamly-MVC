@@ -1,0 +1,23 @@
+.trip-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.trip-way { display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; border: 1px solid #d9c8ab; border-block-start: 3px solid #c49a49; border-radius: 1rem; background: #fffdf8; color: #101b30; box-shadow: 0 8px 25px #13213b12; text-align: start; }
+.trip-way__media { position: relative; }
+.trip-way__media img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.trip-way__number { position: absolute; inset-block-end: -1.35rem; inset-inline-start: 1.25rem; display: grid; place-items: center; inline-size: 2.7rem; block-size: 2.7rem; border: 3px solid #fffdf8; border-radius: 50%; background: #101b30; color: #f5ce76; font-size: 1.2rem; font-weight: 800; }
+.trip-way__body { display: flex; flex: 1; flex-direction: column; gap: .75rem; padding: 2rem 1.25rem 1.25rem; }
+.trip-way :is(h2, h3) { margin: 0; color: #101b30; font-size: 1.4rem; line-height: 1.35; }
+.trip-way p { margin: 0; line-height: 1.65; }
+.trip-way__for { color: #4b5568; }
+.trip-way__steps { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; counter-reset: way; }
+.trip-way__steps li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); align-items: start; gap: .6rem; line-height: 1.55; counter-increment: way; }
+.trip-way__steps li::before { content: counter(way); display: grid; place-items: center; inline-size: 1.6rem; block-size: 1.6rem; border-radius: 50%; background: #f6e8c8; color: #6b4d17; font-size: .85rem; font-weight: 800; }
+.trip-way__cost { margin-block-start: auto !important; padding: .55rem .8rem; border-radius: .6rem; background: #fbf4e7; color: #6b4d17; font-weight: 700; }
+.trip-way .btn { justify-content: center; min-block-size: 48px; padding: .75rem 1rem; text-align: center; }
+
+/* One offer being booked: what it is on one side, the booking form on the other. */
+.reserve-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; gap: 1rem; }
+.reserve-grid > .account-workspace__card { margin: 0; }
+.reserve-grid h1 { margin: 0 0 .5rem; font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.3; }
+.reserve-grid img { display: block; inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .75rem; margin-block-end: 1rem; }
+.reserve-price { font-size: 1.2rem; font-weight: 750; }
+.reserve-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .8rem 1rem; border-radius: .7rem; background: #101b30; color: #f5ce76; font-size: 1.15rem; font-weight: 750; }
+@media (max-width: 48rem) { .reserve-grid { grid-template-columns: minmax(0, 1fr); } }

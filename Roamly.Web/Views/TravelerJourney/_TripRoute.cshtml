@@ -1,0 +1,11 @@
+@model IReadOnlyList<Roamly.Web.Services.Itineraries.ItineraryDay>
+@if (Model.Count > 1)
+{
+    <nav class="trip-route" aria-label="Trip days" data-tabs data-tabs-steps data-tabs-start="day-@(ViewData["MovedDay"] ?? 1)">
+        @for (var index = 0; index < Model.Count; index++)
+        {
+            <a href="#day-@(index + 1)"><small><span>Day</span> <span>@(index + 1)</span></small>
+                @if (Model[index].Area is { } area) { <b data-text-en="@area.English" data-text-ar="@area.Arabic">@area.English</b> }</a>
+        }
+    </nav>
+}

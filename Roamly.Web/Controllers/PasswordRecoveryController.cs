@@ -14,7 +14,7 @@ namespace Roamly.Web.Controllers;
 [Route("account/password")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PasswordRecoveryController(UserManager<RoamlyIdentityUser> users, RoamlyDbContext db,
-    AccountMailService mail) : Controller
+    AccountMailService mail, AccountMailSignal outbox) : Controller
 {
     public sealed record RecoveryPage(string Screen, Guid? UserId = null, string? Code = null);
 
@@ -40,9 +40,9 @@ public sealed class PasswordRecoveryController(UserManager<RoamlyIdentityUser> u
                 account => account.AccountId == user.AccountId && !account.IsSuspended, cancellationToken);
             if (account is not null)
             {
-                mail.Queue(account, $"password-reset:{Guid.NewGuid():N}", "Reset your Roamly password",
-                    "We received a request to reset your password. Use the button below to choose a new one. If you didn’t request this, you can ignore this email.");
+                mail.QueuePasswordReset(account);
                 await db.SaveChangesAsync(cancellationToken);
+                outbox.Wake();
             }
         }
         return RedirectToAction(nameof(Requested));
@@ -73,12 +73,29 @@ public sealed class PasswordRecoveryController(UserManager<RoamlyIdentityUser> u
         }
 
         var user = await users.FindByIdAsync(userId.ToString());
-        if (user is null || !await db.Accounts.AnyAsync(
-                account => account.AccountId == user.AccountId && !account.IsSuspended, cancellationToken))
-            return Page("invalid");
+        var account = user is null ? null : await db.Accounts.AsNoTracking().SingleOrDefaultAsync(
+            row => row.AccountId == user.AccountId && !row.IsSuspended, cancellationToken);
+        if (user is null || account is null) return Page("invalid");
 
         var result = await users.ResetPasswordAsync(user, token, password);
-        if (result.Succeeded) return RedirectToAction(nameof(Complete));
+        if (result.Succeeded)
+        {
+            // A new password also ends a lockout. The next sign-in still confirms the email when that step is open.
+            await users.SetLockoutEndDateAsync(user, null);
+            await users.ResetAccessFailedCountAsync(user);
+            // An approved partner who has just chosen a new password here is not asked for another one.
+            if (user.MustChangePassword && await db.AccountReviews.Where(row => row.AccountId == account.AccountId)
+                    .OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.Id)
+                    .Select(row => row.Status).FirstOrDefaultAsync(cancellationToken) == "Approved")
+            {
+                user.MustChangePassword = false;
+                await users.UpdateAsync(user);
+            }
+            mail.QueuePasswordChanged(account);
+            await db.SaveChangesAsync(cancellationToken);
+            outbox.Wake();
+            return RedirectToAction(nameof(Complete));
+        }
         if (result.Errors.Any(error => error.Code is "InvalidToken" or "ConcurrencyFailure")) return Page("invalid");
 
         foreach (var error in result.Errors) ModelState.AddModelError("", error.Description);

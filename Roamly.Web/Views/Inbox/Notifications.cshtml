@@ -1,16 +1,19 @@
 @model IReadOnlyList<Roamly.Web.Controllers.InboxController.NoticeItem>
+@using Roamly.Web.Services.Hosting
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Notifications"; }
 @if (User.IsInRole("Traveler")) { @await Html.PartialAsync("_TravelerAccountNav", "notifications") }
-<header class="workspace-page-heading"><h1>Notifications</h1><div class="account-workspace__actions"><a href="/inbox">Inbox</a></div></header>
+<header class="workspace-page-heading"><div><h1>Notifications</h1><p>Open a notification to go straight to what it is about.</p></div></header>
 @if (Model.Count == 0) { <p class="account-workspace__card">No notifications yet.</p> }
+<div class="inbox-list" id="notice-list" data-list-pager="8">
 @foreach (var notice in Model)
 {
-    <article class="account-workspace__card workspace-notification">
-        <h2>@notice.Title</h2>
-        <p class="account-workspace__status">@(notice.Read ? "Read" : "Unread")</p>
-        <form method="post" action="/inbox/notifications/@notice.Id">
-            @Html.AntiForgeryToken()
-            <button class="btn" type="submit">@(notice.Link is not null ? "Open notification" : "Mark as read")</button>
-        </form>
-    </article>
+    <form method="post" action="/inbox/notifications/@notice.Id" class="workspace-notification">
+        @Html.AntiForgeryToken()
+        <button class="inbox-row @(notice.Read ? null : "is-unread")" type="submit">
+            <span class="inbox-row__text"><strong>@notice.Title</strong></span>
+            <span class="inbox-row__side"><time dir="ltr">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(notice.CreatedUtc, DateTimeKind.Utc), HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time>
+                @if (!notice.Read) { <b>New</b> }</span>
+        </button>
+    </form>
 }
+</div>

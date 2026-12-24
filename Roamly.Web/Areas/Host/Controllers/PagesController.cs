@@ -8,7 +8,7 @@ namespace Roamly.Web.Areas.Host.Controllers;
 public sealed class PagesController : Controller
 {
     [HttpGet("/hostDashboard/index.html")]
-    public IActionResult Index() => LocalRedirect("/hosting");
+    public IActionResult Index() => LocalRedirect("/hosting/overview");
 
     [HttpPost("/hostDashboard/requests/decision")]
     [ValidateAntiForgeryToken]

@@ -8,7 +8,7 @@ namespace Roamly.Web.Services.Agreements;
 public sealed class AgreementTerms(RoamlyDbContext db)
 {
     public sealed record Document(string Heading, Guid First, Guid Second, string Terms, string BackLink, bool CanSign = true,
-        bool BeforePayment = false, bool PaymentRequiredForService = false, string? TermsArabic = null);
+        bool BeforePayment = false, bool SigningClosed = false, bool WithAgency = false, string? TermsArabic = null);
     private static string JordanTime(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(utc, HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm");
 
@@ -32,7 +32,7 @@ public sealed class AgreementTerms(RoamlyDbContext db)
                 if (host is null) return null;
                 return new Document("Hosting agreement", host.SupplierId, host.HostId,
                     $"{host.Dish}\n{JordanTime(host.StartsUtc)} (Jordan)\nGuests: {host.PartySize}\nHosting fee: {host.FeeMinor / 1000m:F3} {host.CurrencyCode}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}", $"/hosting/{id}",
-                    TermsArabic: $"{host.Dish}\n{JordanTime(host.StartsUtc)} (بتوقيت الأردن)\nعدد الضيوف: {host.PartySize}\nأجر المضيفة: {host.FeeMinor / 1000m:F3} {ArabicCurrency(host.CurrencyCode)}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}");
+                    TermsArabic: $"{Roamly.Web.Services.Hosting.HostDetails.Find(host.Dish)?.Arabic ?? host.Dish}\n{JordanTime(host.StartsUtc)} (بتوقيت الأردن)\nعدد الضيوف: {host.PartySize}\nأجر المضيفة: {host.FeeMinor / 1000m:F3} {ArabicCurrency(host.CurrencyCode)}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}");
             case "activity":
                 var activity = await db.CoordinationRequests.AsNoTracking().SingleOrDefaultAsync(row => row.RequestId == id &&
                     row.Status == "Confirmed" && (row.SupplierId == actor || row.AgencyId == actor), ct);
@@ -43,20 +43,21 @@ public sealed class AgreementTerms(RoamlyDbContext db)
             case "booking":
                 var booking = await db.Bookings.AsNoTracking().Include(row => row.CurrencyCodeNavigation)
                     .SingleOrDefaultAsync(row => row.BookingId == id && (row.Status == "Confirmed" || (row.Status == "Cancelled" && row.ConfirmedUtc != null) ||
-                            (row.ServiceId != null && row.PaymentMode != "None" && row.Status == "PendingPayment")) &&
+                            (row.PaymentMode != "None" && row.Status == "PendingPayment")) &&
                         (row.TravelerId == actor || row.PartnerId == actor), ct);
                 if (booking is null) return null;
                 var whole = booking.GrossMinor / (decimal)Math.Pow(10, booking.CurrencyCodeNavigation.MinorUnitDigits);
-                var beforePayment = ServiceBookingSignatures.IsOpen(booking, DateTime.UtcNow);
-                var serviceAgreement = ServiceBookingSignatures.Required(booking);
+                var beforePayment = BookingSignatures.IsOpen(booking, DateTime.UtcNow);
+                // Packages booked before both signatures came first can still be signed after payment.
+                var canSign = beforePayment || (booking.Status == "Confirmed" && (booking.ServiceId == null || !BookingSignatures.Required(booking)));
                 var snapshot = BookingContent.Read(booking.TermsSnapshotJson);
                 // An accepted alternative may move the booking. Its own agreement records that, so these terms keep the original date.
                 var agreedDate = snapshot.Date ?? booking.ServiceDate;
                 var title = (await BookingContent.ArabicTitlesAsync(db, [id], ct)).GetValueOrDefault(id, booking.OfferTitle);
                 return new Document("Booking agreement", booking.TravelerId, booking.PartnerId,
                     $"{booking.OfferTitle}\n{agreedDate:yyyy-MM-dd}\nGuests: {booking.PartySize}\nBooking total: {whole} {booking.CurrencyCode}\n{BookingDetails(booking.TermsSnapshotJson)}",
-                    serviceAgreement ? (booking.TravelerId == actor ? $"/jordan/my-trips#booking-{id}" : "/supplierDashboard/catalog#supplier-bookings-title") : $"/booking-alternatives/{id}",
-                    beforePayment || (!serviceAgreement && booking.Status == "Confirmed"), beforePayment, serviceAgreement,
+                    booking.TravelerId == actor ? $"/jordan/my-trips#booking-{id}" : BookingSignatures.PartnerPage(booking),
+                    canSign, beforePayment, !canSign, booking.ServiceId == null,
                     $"{title}\n{agreedDate:yyyy-MM-dd}\nعدد المسافرين: {booking.PartySize}\nإجمالي الحجز: {whole} {ArabicCurrency(booking.CurrencyCode)}\n{snapshot.DetailsArabic ?? BookingDetails(booking.TermsSnapshotJson)}");
             case "offer":
                 var item = await db.CustomPackageOffers.AsNoTracking().Where(row => row.CustomOfferId == id && row.Status == "Accepted")
