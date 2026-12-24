@@ -1,6 +1,8 @@
 using System.Net.Mail;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +13,7 @@ using Roamly.Web.Services.Email;
 namespace Roamly.Web.Services.Auth;
 
 public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfiguration configuration,
+    IServer server,
     ILogger<AccountMailDelivery> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -20,7 +23,8 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
         {
             try
             {
-                await DeliverBatchAsync(stoppingToken);
+                // A full batch means more mail is waiting, so keep going instead of waiting for the next tick.
+                while (await DeliverBatchAsync(stoppingToken) == BatchSize) { }
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
@@ -29,7 +33,23 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    private async Task DeliverBatchAsync(CancellationToken stoppingToken)
+    private const int BatchSize = 20;
+
+    // A local Site:SignInUrl that names a port nothing listens on would break every email button,
+    // so local links follow the port this process is actually serving.
+    private string? SiteUrl()
+    {
+        var configured = configuration["Site:SignInUrl"];
+        if (!Uri.TryCreate(configured, UriKind.Absolute, out var site) || !site.IsLoopback) return configured;
+        var local = (server.Features.Get<IServerAddressesFeature>()?.Addresses ?? [])
+            .Select(address => Uri.TryCreate(address, UriKind.Absolute, out var parsed) ? parsed : null)
+            .Where(address => address is { IsLoopback: true }).Select(address => address!).ToList();
+        if (local.Count == 0 || local.Any(address => address.Port == site.Port)) return configured;
+        var actual = local.OrderBy(address => address.Scheme == Uri.UriSchemeHttp ? 0 : 1).First();
+        return new UriBuilder(site) { Scheme = actual.Scheme, Port = actual.Port }.Uri.AbsoluteUri;
+    }
+
+    private async Task<int> DeliverBatchAsync(CancellationToken stoppingToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<RoamlyDbContext>();
@@ -42,7 +62,7 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
             orderby notice.NextAttemptUtc
             select new { notice.Id, notice.EventKey, notice.CreatedUtc, notice.PayloadJson, account.Email,
                 account.DisplayName, account.AccountId, account.IsSuspended, account.PreferredLanguage }
-        ).Take(20).ToListAsync(stoppingToken);
+        ).Take(BatchSize).ToListAsync(stoppingToken);
 
         foreach (var item in pending)
         {
@@ -58,7 +78,7 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
             timeout.CancelAfter(TimeSpan.FromSeconds(25));
             try
             {
-                var signInUrl = configuration["Site:SignInUrl"];
+                var signInUrl = SiteUrl();
                 if (WorkflowEmail.Covers(item.EventKey))
                 {
                     if (item.IsSuspended)
@@ -102,13 +122,23 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
                             continue;
                         }
 
-                        var token = verify ? await users.GenerateEmailConfirmationTokenAsync(user) : await users.GeneratePasswordResetTokenAsync(user);
+                        if (verify)
+                        {
+                            var otp = await users.GenerateUserTokenAsync(user, TokenOptions.DefaultEmailProvider, Roamly.Web.Controllers.EmailVerificationController.CodePurpose);
+                            var codePage = QueryHelpers.AddQueryString(new Uri(site, "/account/email/verify").AbsoluteUri, "userId", user.Id.ToString());
+                            await sender.SendAsync(item.Email, arabic ? "رمز تأكيد بريدك على روملي" : "Your Roamly verification code",
+                                (arabic ? "رمز التأكيد (صالح لبضع دقائق):" : "Your verification code (valid for a few minutes):") + $"\n{otp}",
+                                timeout.Token, item.DisplayName, arabic ? "أدخل الرمز" : "Enter the code", codePage, mail.Language);
+                        }
+                        else
+                        {
+                        var token = await users.GeneratePasswordResetTokenAsync(user);
                         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-                        var resetUrl = QueryHelpers.AddQueryString(new Uri(site, verify ? "/account/email/verify" : "/account/password/reset").AbsoluteUri,
+                        var resetUrl = QueryHelpers.AddQueryString(new Uri(site, "/account/password/reset").AbsoluteUri,
                             new Dictionary<string, string?> { ["userId"] = user.Id.ToString(), ["code"] = code });
                         await sender.SendAsync(item.Email, mail.Subject, mail.Message, timeout.Token,
-                            item.DisplayName, verify ? (arabic ? "أكّد بريدك الإلكتروني" : "Verify email address") :
-                                (arabic ? "اختار كلمة مرور جديدة" : "Choose a new password"), resetUrl, mail.Language);
+                            item.DisplayName, arabic ? "اختار كلمة مرور جديدة" : "Choose a new password", resetUrl, mail.Language);
+                        }
                     }
                     else
                     {
@@ -131,5 +161,6 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
                 .SetProperty(notice => notice.SentUtc, DateTime.UtcNow)
                 .SetProperty(notice => notice.NextAttemptUtc, (DateTime?)null), stoppingToken);
         }
+        return pending.Count;
     }
 }

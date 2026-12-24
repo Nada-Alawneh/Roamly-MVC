@@ -3,7 +3,7 @@
 <p><a href="/jordan/packages">Browse Jordan packages</a> · <a href="/package-changes">Package conversations</a></p>
 <section class="account-workspace__card">
     <h1>Request a package change</h1>
-    <h2 data-user-content>@Model.Title</h2>
+    <h2 offer-title="@Model.Title" offer-title-arabic="@Model.TitleArabic"></h2>
     <p data-user-content>@Model.Agency</p>
     <form method="post" action="/package-changes/start/@Model.Id" class="account-workspace__review hosting-form">
         @Html.AntiForgeryToken()

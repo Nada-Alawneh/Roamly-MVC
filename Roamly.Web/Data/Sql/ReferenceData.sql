@@ -13,7 +13,7 @@ INSERT roamly.ServiceBranches(BranchId,CategoryId,Code,EnglishName,ArabicName) V
  (32,3,'crafts',N'Crafts and heritage',N'الحرف اليدوية والتراث');
 INSERT roamly.Plans(PlanCode,AudienceRole,DisplayName,PeriodMonths,TripCredits,IsRegistration,CurrencyCode,PriceMinor) VALUES
  ('traveler-trip','Traveler',N'Trip credit',NULL,1,0,'USD',299),
- ('traveler-monthly','Traveler',N'Monthly',1,NULL,0,'JOD',4990),
+ ('traveler-monthly','Traveler',N'Monthly',1,NULL,0,'USD',499),
  ('traveler-annual','Traveler',N'Annual',12,NULL,0,'USD',3999),
  ('supplier-registration','Supplier',N'Registration',NULL,NULL,1,'USD',3300),
  ('supplier-monthly','Supplier',N'Monthly',1,NULL,0,'USD',5500),

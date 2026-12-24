@@ -44,5 +44,14 @@
     <label class="hosting-form__wide">Availability notes <textarea name="availability" class="input" dir="auto" data-service-ar="@(pending is null ? offer?.AvailabilityArabic : null)" rows="2" maxlength="500">@(pending?.Availability ?? offer?.Availability)</textarea></label>
     <label>Media link <input name="mediaUrl" class="input" type="url" value="@(pending?.MediaUrl ?? offer?.MediaUrl)" maxlength="450"></label>
     <label>Media type <select name="mediaKind" class="input"><option value="Image">Photo</option><option value="Video" selected="@((pending?.MediaKind ?? offer?.MediaKind) == "Video")">Video</option></select></label>
+    <details class="hosting-form__wide">
+        <summary>Write the Arabic text yourself (optional)</summary>
+        <p>If you wrote the service in English, you can add your own Arabic text instead of the automatic translation.</p>
+        <div class="account-workspace__review">
+            <label>Service name in Arabic <input name="titleArabic" class="input" lang="ar" dir="rtl" maxlength="160"></label>
+            <label>Service description in Arabic <textarea name="descriptionArabic" class="input" lang="ar" dir="rtl" maxlength="2000" rows="3"></textarea></label>
+            <label>Availability notes in Arabic <textarea name="availabilityArabic" class="input" lang="ar" dir="rtl" maxlength="500" rows="2"></textarea></label>
+        </div>
+    </details>
     <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Save service</button></div>
 </form>

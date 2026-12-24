@@ -10,13 +10,14 @@
     var links = new List<(string Path, string Label)>();
     if (admin)
     {
-        links.AddRange([("/adminDashboard/account-reviews", "Accounts and approvals"), ("/adminDashboard/cases", "Case overview"), ("/refunds", "Refund requests")]);
+        links.AddRange([("/adminDashboard/account-reviews", "Accounts and approvals"), ("/adminDashboard/cases", "Case overview"), ("/booking-alternatives", "Booking cases"), ("/refunds", "Refund requests")]);
     }
     else if (host) links.Add(("/hosting", "Hosting requests"));
     else if (supplier)
     {
         links.AddRange([(home, "My dashboard"), ("/supplierDashboard/catalog", "Services and team"),
-            ("/hosting", "Hosting requests"), ("/agencyDashboard/package-studio/supplier", "Agency activity requests")]);
+            ("/hosting", "Hosting requests"), ("/agencyDashboard/package-studio/supplier", "Agency activity requests"),
+            ("/booking-alternatives", "Booking alternatives")]);
     }
     else if (agency) links.AddRange([(home, "My dashboard"), ("/package-changes", "Package conversations"),
         ("/booking-alternatives", "Booking alternatives")]);
@@ -24,7 +25,10 @@
     if (User.Identity?.IsAuthenticated == true)
     {
         links.Add(("/inbox", "Inbox"));
-        if (!applicant) links.Add((supplier ? "/supplierDashboard/service-assistant" : "/assistant", "AI assistant"));
+        if (!applicant) links.Add(("/assistant", "AI assistant"));
+        if (supplier || agency || host) links.Add(("/earnings", "My transfers"));
+        if (!applicant) links.Add(("/billing", "Billing and receipts"));
+        if (supplier || agency) links.Add(("/subscriptions", "Manage subscription"));
     }
     var activePath = links.Where(link => Context.Request.Path.StartsWithSegments(link.Path))
         .OrderByDescending(link => link.Path.Length).Select(link => link.Path).FirstOrDefault();
@@ -34,14 +38,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
     <title>@ViewData["Title"] · Roamly</title>
-    <link rel="stylesheet" href="/shared/css/base.css">
-    <link rel="stylesheet" href="/shared/css/components.css">
-    <link rel="stylesheet" href="/shared/css/features.css">
-    <link rel="stylesheet" href="/shared/css/account-workspace.css?v=interior-2">
-    <link rel="stylesheet" href="/shared/css/hosting.css">
-    <link rel="stylesheet" href="/shared/css/role-workspace.css">
-    <link rel="stylesheet" href="/shared/css/workspace-navigation.css">
+    <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/account-workspace.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/hosting.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/role-workspace.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/workspace-navigation.css" asp-append-version="true">
     @await RenderSectionAsync("Styles", required: false)
     <script src="/shared/js/identity-session.js" defer></script>
     <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script>
@@ -81,6 +86,10 @@
         @if (TempData["HostingNotice"] is string notice)
         {
             <p class="account-workspace__card" role="status">@notice</p>
+        }
+        @if (Context.Request.Path.Value?.TrimEnd('/') is string here && (here == home || (supplier && here == "/supplierDashboard/catalog/overview")))
+        {
+            @await Html.PartialAsync("_NextSteps")
         }
         @RenderBody()
     </main>

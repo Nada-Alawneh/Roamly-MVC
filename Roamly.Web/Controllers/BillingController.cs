@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Catalog;
 
 namespace Roamly.Web.Controllers;
 
@@ -14,6 +15,7 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
 {
     public sealed record Entry(Guid Id, string Type, string Title, string Status, DateTime Date, long Amount, string Currency,
         byte Digits, string? Reference, Guid? BookingId, bool Simulation, string? AccountName);
+    public sealed record InvoicePage(Entry Record, string Party);
     public sealed record Page(bool Admin, string Filter, List<Entry> Entries, Guid? ApplicationId);
 
     [HttpGet("")]
@@ -25,6 +27,31 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
         if (account is null || !User.IsInRole(account.RoleCode)) return Forbid();
         var admin = account.RoleCode == "Admin";
         type = type is "payment" or "subscription" or "transfer" or "refund" || (type == "commission" && admin) ? type : "all";
+        var entries = await Entries(account, type, ct);
+        var applicationId = await db.AccountReviews.Where(row => row.AccountId == account.AccountId && row.Status == "Approved" && row.ReviewerId != null)
+            .OrderByDescending(row => row.CreatedUtc).Select(row => (Guid?)row.Id).FirstOrDefaultAsync(ct);
+        await this.ShowArabicTitles(db, entries.Where(row => row.BookingId != null).Select(row => row.BookingId!.Value), ct);
+        return View(new Page(admin, type, entries.OrderByDescending(row => row.Date).Take(100).ToList(), applicationId));
+    }
+
+    // Only records the signed-in account may list can be opened as an invoice.
+    [HttpGet("{type:regex(^(payment|subscription|transfer|refund|commission)$)}/{id:guid}")]
+    public async Task<IActionResult> Invoice(string type, Guid id, CancellationToken ct)
+    {
+        var identity = await users.GetUserAsync(User);
+        if (identity is null) return Forbid();
+        var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == identity.AccountId && !row.IsSuspended, ct);
+        if (account is null || !User.IsInRole(account.RoleCode)) return Forbid();
+        if (type == "commission" && account.RoleCode != "Admin") return NotFound();
+        var entry = (await Entries(account, type, ct)).FirstOrDefault(row => row.Id == id);
+        if (entry is null) return NotFound();
+        if (entry.BookingId is Guid booking) await this.ShowArabicTitles(db, [booking], ct);
+        return View(new InvoicePage(entry, entry.AccountName ?? account.DisplayName));
+    }
+
+    private async Task<List<Entry>> Entries(Account account, string type, CancellationToken ct)
+    {
+        var admin = account.RoleCode == "Admin";
         List<Entry> entries = [];
         if (type is "all" or "payment")
             entries.AddRange(await db.PaymentShares.AsNoTracking()
@@ -38,7 +65,8 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
             entries.AddRange(await db.PlanPurchases.AsNoTracking()
                 .Where(row => row.Status == "Paid" && row.PaidUtc != null && (admin || row.AccountId == account.AccountId))
                 .OrderByDescending(row => row.PaidUtc).Take(100)
-                .Select(row => new Entry(row.PurchaseId, "subscription", row.PlanCodeNavigation.DisplayName, "Paid", row.PaidUtc!.Value,
+                .Select(row => new Entry(row.PurchaseId, "subscription", row.PlanCode == "traveler-trip" ? "Single Trip" : row.PlanCode == "traveler-monthly" ? "Monthly Unlimited" :
+                        row.PlanCode == "traveler-annual" ? "Annual Unlimited" : row.PlanCodeNavigation.DisplayName, "Paid", row.PaidUtc!.Value,
                     row.AmountMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits, row.PaymentReference, null,
                     row.PaymentReference != null && row.PaymentReference.StartsWith("demo-subscription-"), admin ? row.Account.DisplayName : null))
                 .ToListAsync(ct));
@@ -68,8 +96,6 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
                     db.BookingRefunds.Any(refund => refund.BookingId == row.BookingId && refund.Status == "Refunded") ? "Reversed" : "Recorded", row.ConfirmedUtc!.Value,
                     row.CommissionMinor!.Value, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits, null, row.BookingId,
                     row.PaymentShares.Any(share => share.ProviderCode == "JoPACC-Simulation"), null)).ToListAsync(ct));
-        var applicationId = await db.AccountReviews.Where(row => row.AccountId == account.AccountId && row.Status == "Approved" && row.ReviewerId != null)
-            .OrderByDescending(row => row.CreatedUtc).Select(row => (Guid?)row.Id).FirstOrDefaultAsync(ct);
-        return View(new Page(admin, type, entries.OrderByDescending(row => row.Date).Take(100).ToList(), applicationId));
+        return entries;
     }
 }

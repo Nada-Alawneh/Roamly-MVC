@@ -47,6 +47,7 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
             row.Status == "PendingPayment" && row.PaymentMode != "None" && row.PaymentExpiresUtc > now &&
             !db.AgreementSignatures.Any(signature => signature.AgreementKind == "booking" &&
                 signature.AgreementId == row.BookingId && signature.SignerId == supplier));
+        await this.ShowArabicTitles(db, await db.Bookings.Where(row => row.PartnerId == supplier).Select(row => row.BookingId).ToListAsync(ct), ct);
         return View(new OverviewPage(await catalog.Profiles(supplier.Value).Select(row => row.BusinessName).SingleOrDefaultAsync(ct),
             offers.GetValueOrDefault("Draft"), offers.GetValueOrDefault("Published"),
             await db.HostingRequests.CountAsync(row => row.SupplierId == supplier && row.Status == "Pending", ct),
@@ -70,6 +71,7 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         var team = await db.Employees.AsNoTracking().Where(row => row.SupplierId == id).OrderBy(row => row.DisplayName)
             .Select(row => new TeamRow(row.EmployeeId, row.DisplayName, row.WorkEmail, row.WorkPhone, row.IsActive,
                 row.EmployeeBranches.Select(branch => branch.BranchId).ToList())).ToListAsync(ct);
+        await this.ShowArabicTitles(db, await db.Bookings.Where(row => row.PartnerId == id).Select(row => row.BookingId).ToListAsync(ct), ct);
         return View(new Workspace(await catalog.Profiles(id).AsNoTracking().SingleOrDefaultAsync(ct),
             await NarrativePlaceOptions.Load(db, ct, offers.Select(offer => offer.PlaceId).Distinct().ToArray()),
             await db.ServiceBranches.AsNoTracking().Include(row => row.Category).OrderBy(row => row.CategoryId).ThenBy(row => row.BranchId).ToListAsync(ct),
@@ -188,17 +190,18 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         var existingEnglish = new ServiceOfferTranslator.Text(service.Title, service.Description, service.AvailabilityNotes);
         var existingArabic = new ServiceOfferTranslator.Text(service.TitleArabic!, service.DescriptionArabic!, service.AvailabilityArabic);
         var counterpart = sourceArabic ? existingEnglish : existingArabic;
-        if (source != (sourceArabic ? existingArabic : existingEnglish) ||
+        var supplied = !sourceArabic &&
+            input.TitleArabic?.Trim() is { Length: > 0 and <= 160 } suppliedTitle &&
+            input.DescriptionArabic?.Trim() is { Length: > 0 and <= 2000 } suppliedDescription &&
+            (string.IsNullOrWhiteSpace(availability) || input.AvailabilityArabic?.Trim() is { Length: > 0 and <= 500 })
+            ? new ServiceOfferTranslator.Text(suppliedTitle, suppliedDescription, input.AvailabilityArabic?.Trim())
+            : null;
+        if (supplied is not null) counterpart = supplied;
+        else if (source != (sourceArabic ? existingArabic : existingEnglish) ||
             string.IsNullOrWhiteSpace(counterpart.Title) || string.IsNullOrWhiteSpace(counterpart.Description) ||
             (!string.IsNullOrWhiteSpace(source.Availability) && string.IsNullOrWhiteSpace(counterpart.Availability)))
         {
-            var supplied = !sourceArabic &&
-                input.TitleArabic?.Trim() is { Length: > 0 and <= 160 } suppliedTitle &&
-                input.DescriptionArabic?.Trim() is { Length: > 0 and <= 2000 } suppliedDescription &&
-                (string.IsNullOrWhiteSpace(availability) || input.AvailabilityArabic?.Trim() is { Length: > 0 and <= 500 })
-                ? new ServiceOfferTranslator.Text(suppliedTitle, suppliedDescription, input.AvailabilityArabic?.Trim())
-                : null;
-            counterpart = supplied ?? await translator.TranslateAsync(source, !sourceArabic, ct);
+            counterpart = await translator.TranslateAsync(source, !sourceArabic, ct);
             if (counterpart is null)
             {
                 TempData["SupplierOfferDraft"] = JsonSerializer.Serialize(input with

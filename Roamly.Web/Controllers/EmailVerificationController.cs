@@ -1,9 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
@@ -17,7 +15,8 @@ namespace Roamly.Web.Controllers;
 public sealed class EmailVerificationController(UserManager<RoamlyIdentityUser> users, RoamlyDbContext db,
     AccountMailService mail) : Controller
 {
-    public sealed record Page(string Screen, Guid? UserId = null, string? Code = null);
+    public const string CodePurpose = "email-otp";
+    public sealed record Page(string Screen, Guid? UserId = null, string? Email = null, bool Failed = false);
 
     [HttpGet("")]
     public IActionResult Index() => Show("request");
@@ -40,37 +39,43 @@ public sealed class EmailVerificationController(UserManager<RoamlyIdentityUser> 
                 await db.SaveChangesAsync(ct);
             }
         }
+        TempData["VerifyEmail"] = address;
         return RedirectToAction(nameof(Requested));
     }
 
     [HttpGet("requested")]
-    public IActionResult Requested() => Show("requested");
+    public IActionResult Requested() => Show("code", email: TempData["VerifyEmail"] as string);
 
     [HttpGet("verify")]
-    public IActionResult Verify(Guid? userId, string? code) =>
-        userId is null || code is not { Length: > 0 and <= 2048 } ? Show("invalid") : Show("verify", userId, code);
-
-    [HttpPost("verify")]
-    [EnableRateLimiting("password-recovery")]
-    public async Task<IActionResult> Confirm(Guid userId, string? code, CancellationToken ct)
+    public IActionResult Verify(Guid? userId, bool pending)
     {
-        if (code is not { Length: > 0 and <= 2048 }) return Show("invalid");
-        string token;
-        try { token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code)); }
-        catch (FormatException) { return Show("invalid"); }
-        var user = await users.FindByIdAsync(userId.ToString());
-        if (user is null || !await db.Accounts.AnyAsync(row => row.AccountId == user.AccountId && !row.IsSuspended, ct))
-            return Show("invalid");
-        var result = await users.ConfirmEmailAsync(user, token);
-        return result.Succeeded ? RedirectToAction(nameof(Complete)) : Show("invalid");
+        ViewData["Pending"] = pending;
+        return Show("code", userId);
+    }
+
+    // The emailed code is short, so attempts are rate limited and the code expires after a few minutes.
+    [HttpPost("verify")]
+    [EnableRateLimiting("email-code")]
+    public async Task<IActionResult> Confirm(Guid? userId, string? email, string? code, CancellationToken ct)
+    {
+        var digits = string.Concat((code ?? "").Where(char.IsDigit).Select(ch => (char)('0' + (int)char.GetNumericValue(ch))));
+        var address = email?.Trim();
+        var user = userId is Guid id ? await users.FindByIdAsync(id.ToString())
+            : address is { Length: > 0 and <= 254 } ? await users.FindByEmailAsync(address) : null;
+        if (digits.Length != 6 || user is null ||
+            !await db.Accounts.AnyAsync(row => row.AccountId == user.AccountId && !row.IsSuspended, ct) ||
+            !await users.VerifyUserTokenAsync(user, TokenOptions.DefaultEmailProvider, CodePurpose, digits))
+            return Show("code", userId, address, failed: true);
+        user.EmailConfirmed = true;
+        return (await users.UpdateAsync(user)).Succeeded ? RedirectToAction(nameof(Complete)) : Show("code", userId, address, failed: true);
     }
 
     [HttpGet("complete")]
     public IActionResult Complete() => Show("complete");
 
-    private ViewResult Show(string screen, Guid? userId = null, string? code = null)
+    private ViewResult Show(string screen, Guid? userId = null, string? email = null, bool failed = false)
     {
         Response.Headers["Referrer-Policy"] = "no-referrer";
-        return View("Index", new Page(screen, userId, code));
+        return View("Index", new Page(screen, userId, email, failed));
     }
 }

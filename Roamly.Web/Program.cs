@@ -25,6 +25,9 @@ builder.Services.AddRateLimiter(options =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15) }));
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("email-code", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(15) }));
     options.AddPolicy("password-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) }));
@@ -37,6 +40,7 @@ builder.Services.AddScoped<TravelerAiPlanner>();
 builder.Services.AddScoped<RoleAiContext>();
 builder.Services.AddScoped<TravelerLookupPlanner>();
 builder.Services.AddScoped<AssistantAnswers>();
+builder.Services.AddScoped<RoleAnswers>();
 builder.Services.AddScoped<BookingAllocationService>();
 builder.Services.AddScoped<AgreementTerms>();
 builder.Services.AddScoped<SimulatedBookingPayment>();
@@ -47,7 +51,6 @@ builder.Services.AddHttpClient<JoPaccSandboxCheckout>(client =>
     client.BaseAddress = new Uri(JoPaccSandboxCheckout.SandboxOrigin);
     client.Timeout = TimeSpan.FromSeconds(20);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-builder.Services.AddHttpClient<AgencyHotelSearch>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddHttpClient<OllamaClient>((services, client) =>
 {
     var cfg = services.GetRequiredService<IConfiguration>();
@@ -94,8 +97,9 @@ if (importAccounts)
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/error");
+    app.UseExceptionHandler("/status/500");
 }
+app.UseStatusCodePagesWithReExecute("/status/{0}");
 
 app.UseRouting();
 var contentTypes = new FileExtensionContentTypeProvider();
@@ -117,6 +121,5 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/error", () => Results.Problem("The request could not be completed."));
 
 app.Run();

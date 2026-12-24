@@ -135,7 +135,6 @@
 }
 <section class="hosting-requests" aria-labelledby="supplier-bookings-title">
     <h2 id="supplier-bookings-title">Service bookings</h2>
-    <p><a href="/booking-alternatives">Booking alternatives</a></p>
     @if (Model.Bookings.Count == 0)
     {
         <p class="account-workspace__card">No service bookings yet.</p>
@@ -144,7 +143,7 @@
     {
         <article class="account-workspace__card">
             <div class="account-workspace__request-title">
-                <h3 data-user-content>@booking.Title</h3>
+                <h3 offer-title="@booking.Title" offer-booking="booking.Id"></h3>
                 <span class="account-workspace__status">@(booking.Status != "PendingPayment" ? booking.Status
                     : !booking.SupplierSigned ? "Your signature is needed"
                     : !booking.TravelerSigned ? "Waiting for traveler signature" : "Waiting for traveler payment")</span>
@@ -156,7 +155,6 @@
                 @if (booking.Status == "Confirmed")
                 {
                     <a class="btn btn--soft" href="/booking-alternatives/@booking.Id">Review booking arrangements</a>
-                    <a class="btn btn--soft" href="/earnings">My transfers</a>
                 }
             </div>
         </article>

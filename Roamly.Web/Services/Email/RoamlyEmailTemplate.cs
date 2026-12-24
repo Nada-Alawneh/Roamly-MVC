@@ -31,7 +31,7 @@ internal static class RoamlyEmailTemplate
                     <tr><td style="padding:24px;font-size:16px;line-height:1.55">
                       <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;color:#101a2d">{encode.Encode(title)}</h1>
                       {greeting}
-                      <p style="margin:0">{encode.Encode(message)}</p>
+                      <p style="margin:0;white-space:pre-line">{encode.Encode(message)}</p>
                       {button}
                     </td></tr>
                     <tr><td style="padding:14px 24px;background:#f2efe7;font-size:13px;color:#101a2d">{footer}</td></tr>

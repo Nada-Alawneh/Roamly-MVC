@@ -5,7 +5,6 @@
 <h1>Inbox</h1>
 <nav class="account-workspace__actions" aria-label="Inbox navigation">
     <a class="btn" href="/inbox/notifications">Notifications <span aria-label="Unread notifications">@Model.NoticeCount</span></a>
-    @if (Model.Admin) { <a href="/adminDashboard/cases">Case overview</a> }
 </nav>
 </header>
 <form method="get" action="/inbox" class="account-workspace__card hosting-form account-workspace__review">
@@ -19,7 +18,7 @@
         </select>
     </label>
     <label class="hosting-profile-toggle"><input type="checkbox" name="unreadOnly" value="true" checked="@Model.UnreadOnly"> Unread only</label>
-    <div class="account-workspace__actions"><button type="submit" class="btn btn--primary">Apply filters</button><a class="btn btn--soft" href="/inbox">Clear filters</a></div>
+    <div class="account-workspace__actions"><button type="submit" class="btn btn--primary">Apply filters</button>@if (Context.Request.Query.Count > 0) { <a class="btn btn--soft" href="/inbox">Clear filters</a> }</div>
 </form>
 @if (Model.ApplicationId is Guid application)
 {

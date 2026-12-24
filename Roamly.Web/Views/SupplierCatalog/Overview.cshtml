@@ -21,8 +21,8 @@
             @foreach (var booking in Model.SignatureTasks)
             {
                 <li class="account-workspace__card">
-                    <h3 data-user-content>@booking.Title</h3>
-                    <p><span data-user-content>@booking.Traveler</span> · <time datetime="@booking.Date.ToString("yyyy-MM-dd")">@booking.Date.ToString("d")</time></p>
+                    <h3 offer-title="@booking.Title" offer-booking="booking.Id"></h3>
+                    <p><span data-user-content>@booking.Traveler</span> · <time datetime="@booking.Date.ToString("yyyy-MM-dd")">@booking.Date.ToString("yyyy-MM-dd")</time></p>
                     <div class="account-workspace__actions">
                         <a class="btn btn--primary" href="/agreements/booking/@booking.Id">Review and sign agreement</a>
                     </div>

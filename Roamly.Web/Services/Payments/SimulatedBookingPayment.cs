@@ -4,6 +4,8 @@ using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Agreements;
 
+using Roamly.Web.Services.Email;
+
 namespace Roamly.Web.Services.Payments;
 
 public sealed class SimulatedBookingPayment(RoamlyDbContext db, BookingAllocationService allocations)
@@ -65,8 +67,11 @@ public sealed class SimulatedBookingPayment(RoamlyDbContext db, BookingAllocatio
             };
             if (!first || scenario != "TransferFailure") Settle(payout);
             db.BookingPayouts.Add(payout);
+            if (payout.Status == "Settled")
+                await InvoiceMail.QueueAsync(db, payout.BeneficiaryId, "transfer", payout.Id, booking.OfferTitle, payout.AmountMinor, payout.CurrencyCode, ct);
             first = false;
         }
+        await InvoiceMail.QueueAsync(db, traveler, "payment", share.ShareId, booking.OfferTitle, booking.GrossMinor, booking.CurrencyCode, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return "Confirmed";

@@ -22,7 +22,7 @@
                         <option value="">Choose a mention (optional)</option>
                         @foreach (var partner in Model.Partners)
                         {
-                            <option value="@partner.Id">@partner.Name · @partner.Role</option>
+                            <option value="@partner.Id" data-option-en="@($"{partner.Name} · {partner.Role}")" data-option-ar="@($"{partner.Name} · {(partner.Role == "Supplier" ? "مزوّد خدمة" : "مكتب سياحة وسفر")}")">@partner.Name · @partner.Role</option>
                         }
                     </select>
                 </label>

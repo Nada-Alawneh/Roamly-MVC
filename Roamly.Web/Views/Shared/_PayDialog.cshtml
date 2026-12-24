@@ -1,0 +1,17 @@
+<dialog class="pay-dialog" data-pay-dialog aria-labelledby="pay-dialog-title">
+    <header>
+        <span class="jopacc-checkout__mark" dir="ltr" data-user-content>JoPACC</span>
+        <h2 id="pay-dialog-title">Confirm payment</h2>
+    </header>
+    <dl>
+        <div><dt>Pay to</dt><dd data-user-content>Roamly</dd></div>
+        <div><dt>For</dt><dd data-pay-item data-user-content></dd></div>
+        <div class="pay-dialog__total"><dt>Amount</dt><dd data-pay-amount dir="auto" data-user-content></dd></div>
+    </dl>
+    <p data-pay-wait role="status" hidden>Processing payment…</p>
+    <div class="pay-dialog__actions">
+        <button type="button" class="btn btn--primary jopacc-checkout__button" data-pay-confirm>Pay now</button>
+        <button type="button" class="btn btn--soft" data-pay-cancel>Cancel</button>
+    </div>
+</dialog>
+<script src="/shared/js/checkout.js" asp-append-version="true" defer></script>

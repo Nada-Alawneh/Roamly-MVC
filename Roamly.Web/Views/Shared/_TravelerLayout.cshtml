@@ -7,12 +7,12 @@
     <title>@ViewData["Title"] · Roamly</title>
     <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="/shared/css/base.css">
-    <link rel="stylesheet" href="/shared/css/layout.css">
-    <link rel="stylesheet" href="/shared/css/components.css">
-    <link rel="stylesheet" href="/shared/css/features.css">
+    <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/layout.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/account-workspace.css" asp-append-version="true">
-    <link rel="stylesheet" href="/shared/css/hosting.css">
+    <link rel="stylesheet" href="/shared/css/hosting.css" asp-append-version="true">
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="account-workspace @(User.Identity?.IsAuthenticated == true ? "account-workspace--signed-in" : null)">

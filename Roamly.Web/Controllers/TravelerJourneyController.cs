@@ -295,7 +295,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
             ServiceDate = selection.Date, PartySize = selection.Party, GrossMinor = total, PaymentMode = requiresPayment ? "Full" : "None",
             Status = requiresPayment ? "PendingPayment" : "Confirmed",
             PaymentExpiresUtc = requiresPayment ? now.AddMinutes(selection.Kind == "service" ? 1440 : 30) : null, ConfirmedUtc = requiresPayment ? null : now,
-            TermsSnapshotJson = JsonSerializer.Serialize(new { listing.Details, selection.Date, selection.Party, Total = total })
+            TermsSnapshotJson = JsonSerializer.Serialize(new { listing.Details, listing.DetailsArabic, selection.Date, selection.Party, Total = total })
         };
         db.Bookings.Add(booking);
         if (ServiceBookingSignatures.Required(booking))
@@ -325,6 +325,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         var signed = await db.AgreementSignatures.AsNoTracking()
             .Where(row => row.AgreementKind == "booking" && ids.Contains(row.AgreementId))
             .Select(row => new { row.AgreementId, row.SignerId }).ToListAsync(ct);
+        await this.ShowArabicTitles(db, bookings.Select(row => row.BookingId), ct);
         return View(new TripPage(
             await db.TripPlans.AsNoTracking().Include(row => row.TripPlanStops).ThenInclude(row => row.Place)
                 .Where(row => row.TravelerId == traveler).OrderByDescending(row => row.SavedUtc).ToListAsync(ct),

@@ -32,15 +32,11 @@
         <div class="workspace-account__panel">
             <strong data-user-content="@(!applicant ? "" : null)">@name</strong>
             @if (supplier) {
-                <a href="/supplierDashboard/catalog/overview">My dashboard</a>
                 <a href="/supplierDashboard/catalog#supplier-profile">My Profile</a>
             }
             @if (agency) { <a href="/agencyDashboard/package-studio#agency-profile">Office profile</a> }
             @if (host) { <a href="/hosting#hosting-profile">Hosting profile and availability</a> }
             @if (traveler) { <a href="/travelerDashboard/settings.html">Account Settings</a> }
-            @if (supplier || agency) { <a href="/subscriptions">Manage subscription</a> }
-            @if (supplier || agency || host) { <a href="/earnings">My transfers</a> }
-            @if (!applicant) { <a href="/billing">Billing and receipts</a> }
             <a href="/inbox/notifications">Notifications</a>
             <a href="/">Main site</a>
             @if (applicant)

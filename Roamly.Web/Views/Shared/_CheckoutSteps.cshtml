@@ -1,0 +1,10 @@
+@model (string[] Steps, int Current)
+<ol class="checkout-steps">
+    @for (var index = 0; index < Model.Steps.Length; index++)
+    {
+        <li class="@(index < Model.Current ? "is-done" : index == Model.Current ? "is-current" : null)" aria-current="@(index == Model.Current ? "step" : null)">
+            <span class="checkout-steps__mark" dir="ltr" data-user-content>@(index < Model.Current ? "✓" : (index + 1).ToString())</span>
+            <span>@Model.Steps[index]</span>
+        </li>
+    }
+</ol>

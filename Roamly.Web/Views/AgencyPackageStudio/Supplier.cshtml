@@ -8,7 +8,7 @@
 {
     <article class="account-workspace__card">
         <div class="account-workspace__request-title"><h2 data-user-content>@request.Activity</h2><span class="account-workspace__status">@request.Status</span></div>
-        <p><strong data-user-content>@request.Agency.BusinessName</strong> · @request.Place.EnglishName · @request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm") (<span>Jordan time</span>) · @request.GroupSize <span>Guests</span></p>
+        <p><strong data-user-content>@request.Agency.BusinessName</strong> · <span data-text-en="@request.Place.EnglishName" data-text-ar="@request.Place.ArabicName">@request.Place.EnglishName</span> · @request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm") (<span>Jordan time</span>) · @request.GroupSize <span>Guests</span></p>
         <p data-user-content>@request.RequestDetails</p>
         @if (request.QuotedMinor is long minor) { <p><strong>Group quote</strong> @((minor / 1000m).ToString("F3")) JOD</p> }
         @if (request.Reason is not null) { <p data-user-content>@request.Reason</p> }

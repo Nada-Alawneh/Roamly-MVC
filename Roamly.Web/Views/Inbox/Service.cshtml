@@ -3,7 +3,7 @@
 <p><a href="/experiences/local">Browse experiences</a></p>
 <section class="account-workspace__card">
     <h1>Contact supplier</h1>
-    <h2 data-user-content>@Model.Other</h2>
+    <h2 offer-title="@Model.Other" offer-title-arabic="@((string?)ViewData["OfferTitleArabic"])"></h2>
     <form method="post" action="/inbox/service/@Model.Id" class="account-workspace__review hosting-form">
         @Html.AntiForgeryToken()
         <label>Your message <textarea class="input" name="body" rows="4" required maxlength="2000"></textarea></label>

@@ -2193,13 +2193,13 @@ function initSignInJourney() {
       if (!response.ok) throw new Error(profile.message || Object.values(profile.errors || {}).flat().join(" ") || "Check your account details and try again.");
       const applicationLink = document.getElementById("application-inbox-link");
       if (applicationLink) applicationLink.hidden = !profile.canMessage;
+      if (profile.verifyUrl) {
+        window.location.href = profile.verifyUrl;
+        return;
+      }
       if (profile.pending || profile.state === "pending" || profile.state === "rejected") {
         if (profile.pending) { setMode("login"); password.value = ""; confirmPassword.value = ""; }
         showMessage((profile.state === "rejected" ? "Your application was declined." : "Your application is under review.") + (profile.note ? " " + profile.note : ""), profile.state === "rejected");
-        return;
-      }
-      if (profile.state === "subscriptionRequired") {
-        window.location.href = "/subscriptions";
         return;
       }
       if (profile.state === "changePassword") {
@@ -2207,6 +2207,10 @@ function initSignInJourney() {
         newPassword.focus();
         submitLabel.textContent = "Change password and sign in";
         showMessage("Your account is approved. Choose a new password to continue.", false);
+        return;
+      }
+      if (profile.state === "subscriptionRequired") {
+        window.location.href = "/subscriptions";
         return;
       }
       const accounts = readAccounts().filter(account => account.email !== profile.email);

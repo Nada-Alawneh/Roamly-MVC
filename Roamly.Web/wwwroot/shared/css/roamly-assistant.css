@@ -1,29 +1,47 @@
-.roamly-assistant {
+/* Full-page chat: suggestions beside a scrolling conversation with the composer fixed below it. */
+.chat {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(.8rem, 2vw, 1.4rem);
-    align-items: start;
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+    gap: 1rem;
+    block-size: calc(100dvh - 8.5rem);
+    min-block-size: 32rem;
 }
+.chat__side, .chat__main { min-block-size: 0; background: #fffdf9; border: 1px solid #ded5c5; border-radius: 1.1rem; }
+.chat__side { display: flex; flex-direction: column; gap: .75rem; padding: 1rem; overflow-y: auto; }
+.chat__side h2 { margin: .5rem 0 0; font-size: 1rem; }
+.chat__suggestions { display: grid; gap: .4rem; }
+.chat__suggestions button {
+    padding: .65rem .8rem; text-align: start; font: inherit; color: #101a2d; cursor: pointer;
+    background: #f6f1e6; border: 1px solid #e2d6bd; border-radius: .7rem;
+}
+.chat__suggestions button:hover { border-color: #c49a49; }
+.chat__link { color: #6b4e12; font-weight: 700; }
+.chat__main { display: flex; flex-direction: column; overflow: hidden; }
+.chat__header { padding: 1rem 1.25rem; background: #101a2d; border-block-end: 3px solid #c49a49; }
+.chat__header h1 { margin: 0; font-size: 1.35rem; color: #e5ac4e; }
+.chat__header p { margin: .3rem 0 0; color: #fff0d1; }
+.chat__log { flex: 1; min-block-size: 0; display: flex; flex-direction: column; gap: .8rem; margin: 0; padding: 1.25rem; overflow-y: auto; list-style: none; }
+.chat__message { max-inline-size: min(46rem, 88%); padding: .75rem 1rem; border-radius: 1rem; line-height: 1.75; }
+.chat__message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat__message .hotel-map { margin-block-start: .75rem; }
+.chat__message:has(.hotel-map) { inline-size: min(46rem, 100%); max-inline-size: 100%; }
+.chat__message--user { align-self: flex-end; background: #101a2d; color: #fff; border-end-end-radius: .3rem; }
+.chat__message--assistant { align-self: flex-start; background: #f4efe4; color: #101a2d; border: 1px solid #e2d6bd; border-end-start-radius: .3rem; }
+.chat__message--waiting { opacity: .7; }
+.chat__composer { display: grid; gap: .45rem; margin: 0; padding: .8rem 1.25rem; border-block-start: 1px solid #ded5c5; }
+.chat__record { display: flex; align-items: center; gap: .5rem; }
+.chat__record select { inline-size: auto; max-inline-size: 100%; min-inline-size: 0; }
+.chat__row { display: flex; align-items: flex-end; gap: .6rem; }
+.chat__row textarea { flex: 1; min-inline-size: 0; max-block-size: 9rem; resize: vertical; }
+.chat__row .btn { flex: none; min-block-size: 2.9rem; }
+.chat__hint { margin: 0; font-size: .8rem; color: #62573e; }
 
-.roamly-assistant__header p { margin-block: .55rem 0; color: #fff0d1; }
-.roamly-assistant__input form { margin-block-start: 0; }
-.roamly-assistant__suggestions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.roamly-assistant__suggestions .btn { font-weight: 650; text-align: start; }
-.roamly-assistant__output {
-    min-block-size: 12rem;
-    border-block-start: 3px solid #c49a49;
-}
-.roamly-assistant__output [data-assistant-answer] { white-space: pre-wrap; overflow-wrap: anywhere; }
-.roamly-assistant__output [data-assistant-empty] { color: #62573e; }
-.roamly-assistant textarea { resize: vertical; }
+body:has(.chat) :is(.workspace-footer, .site-footer, .roamly-ai-widget) { display: none; }
 
-@media (max-width: 50rem) {
-    .roamly-assistant { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 60rem) {
+    .chat { grid-template-columns: minmax(0, 1fr); block-size: auto; }
+    .chat__main { block-size: calc(100dvh - 7rem); min-block-size: 28rem; order: -1; }
+    .chat__side { overflow: visible; }
+    .chat__message { max-inline-size: 94%; }
+    .chat__hint { display: none; }
 }
-.roamly-hotel-map { min-height: 22rem; border: 1px solid #bb954f; border-radius: 1rem; background: #172339; }
-.roamly-hotel-list { display: grid; gap: .85rem; margin-block: 1rem; }
-.roamly-hotel-card { border: 1px solid #dcc9a6; border-radius: 1rem; padding: 1rem; overflow-wrap: anywhere; }
-.roamly-hotel-card.is-selected { border-color: #bb954f; box-shadow: 0 0 0 2px #bb954f; }
-.roamly-hotel-card .btn { padding: .65rem 1rem; min-height: 44px; }
-.roamly-hotel-card h3 { margin-block: 0 .35rem; }
-@media (max-width: 50rem) { .roamly-hotel-map { min-height: 17rem; } }

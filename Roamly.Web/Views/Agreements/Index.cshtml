@@ -1,6 +1,11 @@
 @model Roamly.Web.Controllers.AgreementsController.Page
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = Model.Heading; }
-<p><a href="@Model.BackLink">Back to related record</a></p>
+<p class="workspace-back"><a href="@Model.BackLink">Back to related record</a></p>
+@if (Model.BeforePayment && User.IsInRole("Traveler"))
+{
+    <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+    @await Html.PartialAsync("_CheckoutSteps", (new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }, Model.CanPay ? 2 : 1))
+}
 <section class="account-workspace__card">
     <h1>@Model.Heading</h1>
     @if (Model.BeforePayment)
@@ -13,8 +18,13 @@
                 Model.Signatures.Count == 2 ? "Waiting for traveler payment" : "Waiting for traveler signature")</p>
         }
     }
+    @if (Model.BeforePayment && Model.Kind == "booking") { <div class="account-workspace__actions">@await Html.PartialAsync("_CancelReservation", (Model.Id, !User.IsInRole("Traveler")))</div> }
     <h2>Agreed terms</h2>
-    <p dir="auto" data-user-content style="white-space:pre-wrap;overflow-wrap:anywhere">@Model.Terms</p>
+    @if (Model.TermsArabic is not null)
+    {
+        <p class="agreement-terms" data-text-en="@Model.Terms" data-text-ar="@Model.TermsArabic">@Model.Terms</p>
+    }
+    else { <p class="agreement-terms" dir="auto" data-user-content>@Model.Terms</p> }
     <dl class="account-workspace__request-details">
         @foreach (var signer in Model.Signers)
         {
@@ -25,7 +35,7 @@
                     @if (signature is null) { <span>@(Model.PaymentRequiredForService && !Model.BeforePayment ? "Signature not recorded" : "Awaiting signature")</span> }
                     else
                     {
-                        <span>Signed</span> <time>@signature.SignedUtc.ToString("yyyy-MM-dd HH:mm") UTC</time>
+                        <span>Signed</span> <time>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(signature.SignedUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time>
                         <canvas class="signature-pad signature-pad--preview" width="800" height="240"
                             aria-label="Saved handwritten signature" data-signature-preview="@signature.InkJson"></canvas>
                     }

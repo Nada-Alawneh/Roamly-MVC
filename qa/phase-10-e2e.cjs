@@ -40,6 +40,12 @@ const smtp = net.createServer(socket => {
     });
 });
 
+function mailCode(body) {
+    const decoded = body + body.replace(/(?:^[A-Za-z0-9+\/]{20,}={0,2}\n?)+/gm, block => Buffer.from(block, "base64").toString("utf8"))
+        + body.replace(/=\n/g, "").replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    return decoded.match(/\):\s*(?:<br\s*\/?>\s*)?(\d{6})\b/)?.[1];
+}
+
 function sql(query) {
     return execFileSync("sqlcmd", ["-S", "localhost", "-d", database, "-E", "-C", "-I", "-b", "-W", "-Q", "SET NOCOUNT ON; " + query], { encoding: "utf8" });
 }
@@ -66,9 +72,11 @@ async function paymentCopy(page) {
 
 async function post(page, form, button) {
     const url = new URL(await form.getAttribute("action"), page.url());
+    const reviewed = await form.getAttribute("data-checkout") !== null;
     const [response] = await Promise.all([
         page.waitForResponse(r => r.url() === url.href && r.request().method() === "POST"),
         form.locator(button || "button[type=submit]").first().click()
+            .then(() => reviewed ? page.locator("[data-pay-confirm]").click() : undefined)
     ]);
     assert.ok([302, 303].includes(response.status()), url.pathname + " HTTP " + response.status());
 }
@@ -118,6 +126,80 @@ function assertUnpaidConfirmation(id) {
         " AND NOT EXISTS (SELECT 1 FROM roamly.PaymentShares s WHERE s.BookingId=b.BookingId)" +
         " AND NOT EXISTS (SELECT 1 FROM roamly.BookingPayouts p WHERE p.BookingId=b.BookingId)");
     assert.match(count, /\b1\b/);
+}
+
+// A direct service booking can move to another day, but only with free places and the traveler's acceptance.
+async function moveServiceDate({ language, suffix, date, traveler, supplier, admin }) {
+    const shift = days => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
+    const title = "Old town walk " + suffix;
+    await supplier.goto(base + "/supplierDashboard/catalog");
+    const editor = supplier.locator("#new-service form[data-service-editor]");
+    await supplier.locator("#new-service > summary").click();
+    await editor.locator("details > summary").click();
+    await inputs(editor, { title, description: "A guided walk.", placeId: "77", capacity: "2", price: "20",
+        titleArabic: "جولة بالبلدة القديمة " + suffix, descriptionArabic: "جولة مع دليل." });
+    await editor.locator("[name=branchId]").selectOption({ index: 1 });
+    await post(supplier, editor);
+    const serviceCard = supplier.locator("article").filter({ has: supplier.locator('h3[data-text-en="' + title + '"]') });
+    await post(supplier, serviceCard.locator('form[action$="/publication"]'), 'button[name="publish"][value="true"]');
+    const serviceId = sql("SELECT ServiceId FROM roamly.SupplierServices WHERE Title='" + title + "'").match(/[a-f0-9-]{36}/i)[0].toLowerCase();
+
+    const reserve = async (day, party) => {
+        await traveler.goto(base + "/jordan/reserve/service/" + serviceId);
+        const form = traveler.locator('form[action="/jordan/reserve"]');
+        await inputs(form, { date: day, party });
+        await post(traveler, form, "button");
+        await post(traveler, form, "button");
+        return sql("SELECT BookingId FROM roamly.Bookings WHERE ServiceId='" + serviceId + "' AND ServiceDate='" + day + "'").match(/[a-f0-9-]{36}/i)[0].toLowerCase();
+    };
+    const booking = await reserve(date, "1");
+    await sign(traveler, "booking", booking);
+    await sign(supplier, "booking", booking);
+    await traveler.goto(base + "/checkout/bookings/" + booking);
+    await post(traveler, traveler.locator('form[action$="/simulation"]'), "button");
+    const total = sql("SELECT GrossMinor FROM roamly.Bookings WHERE BookingId='" + booking + "'");
+    await reserve(shift(1), "2");
+
+    const url = base + "/booking-alternatives/" + booking;
+    const on = day => assert.match(sql("SELECT COUNT(*) FROM roamly.Bookings WHERE BookingId='" + booking + "' AND ServiceDate='" + day + "' AND Status='Confirmed'"), /\b1\b/, "Booking date should be " + day);
+    const pending = () => sql("SELECT COUNT(*) FROM roamly.BookingRevisions WHERE BookingId='" + booking + "' AND Status='Pending'");
+    const propose = async day => {
+        await supplier.goto(url);
+        const form = supplier.locator('form[action$="/propose"]');
+        await inputs(form, { reason: "The guide is away that day.", date: day });
+        await post(supplier, form, "button");
+    };
+    await propose(shift(1));
+    assert.match(pending(), /\b0\b/, "A full day must not be offered");
+    await propose(shift(2));
+    assert.match(pending(), /\b1\b/);
+    on(date);
+    await traveler.goto(url);
+    assert.ok((await traveler.locator(".arrangement-comparison").first().innerText()).length);
+    await post(traveler, traveler.locator('form[action$="/decide"]'), 'button[value="Declined"]');
+    on(date);
+    await admin.goto(url);
+    assert.equal(await admin.locator('a[href^="/agreements/"]').count(), 0);
+
+    await propose(shift(3));
+    await reserve(shift(3), "2");
+    await traveler.goto(url);
+    await post(traveler, traveler.locator('form[action$="/decide"]'), 'button[value="Accepted"]');
+    on(date);
+    assert.match(pending(), /\b1\b/, "A day that filled up must leave the proposal undecided");
+    await post(traveler, traveler.locator('form[action$="/decide"]'), 'button[value="Declined"]');
+
+    await propose(shift(4));
+    await traveler.goto(url);
+    await post(traveler, traveler.locator('form[action$="/decide"]'), 'button[value="Accepted"]');
+    on(shift(4));
+    assert.equal(sql("SELECT GrossMinor FROM roamly.Bookings WHERE BookingId='" + booking + "'"), total);
+    await traveler.goto(base + "/agreements/booking/" + booking);
+    assert.ok((await traveler.locator(".agreement-terms").getAttribute("data-text-en")).includes(date), "The signed agreement keeps its date");
+    const revision = sql("SELECT Id FROM roamly.BookingRevisions WHERE BookingId='" + booking + "' AND Status='Accepted'").match(/[a-f0-9-]{36}/i)[0].toLowerCase();
+    await sign(traveler, "replacement", revision);
+    await sign(supplier, "replacement", revision);
+    assert.ok((await supplier.locator(".agreement-terms").textContent()).includes(language === "ar" ? "التاريخ الجديد" : "New date"));
 }
 
 async function cycle(browser, language, width, day) {
@@ -190,13 +272,30 @@ async function cycle(browser, language, width, day) {
                     assert.equal(await purchase.count(), 0);
                 } else {
                     await post(page, purchase);
-                    await page.waitForURL(base + "/billing?type=subscription");
+                    await page.waitForURL(/\/billing\/subscription\/[0-9a-f-]{36}$/);
                     assert.match(sql("SELECT COUNT(*) FROM roamly.PlanPurchases WHERE AccountId=(SELECT AccountId FROM roamly.Accounts WHERE Email='" + account.email + "') AND PlanCode='traveler-trip' AND Status='Paid' AND CreditsRemaining=1"), /\b1\b/);
                 }
                 continue;
             }
-            assert.equal(result.pending, true);
-            await page.waitForFunction(() => document.body.dataset.authMode === "login");
+            await page.waitForURL(/\/account\/email\/verify\?userId=/);
+            let otp;
+            for (let attempt = 0; attempt < 40 && !otp; attempt++) {
+                otp = mail.filter(item => item.recipient.includes(account.email)).map(item => mailCode(item.body)).find(Boolean);
+                if (!otp) await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+            assert.ok(otp, "No verification code reached the applicant");
+            const codeForm = page.locator('form[action="/account/email/verify"]');
+            if (role === "supplier") {
+                await codeForm.locator("[name=code]").fill(otp === "000000" ? "111111" : "000000");
+                await codeForm.locator("button").click();
+                await page.locator("[role=alert]").waitFor();
+            }
+            await codeForm.locator("[name=code]").fill(otp);
+            await codeForm.locator("button").click();
+            await page.waitForURL(base + "/account/email/complete");
+            assert.match(sql("SELECT COUNT(*) FROM dbo.AspNetUsers WHERE Email='" + account.email + "' AND EmailConfirmed=1"), /\b1\b/);
+            await page.goto(base + "/travelerDashboard/sign-in.html");
+            await viewport(page, language);
             await inputs(registration, { email: account.email, password: pass });
             assert.equal((await auth(page, "/account/session")).state, "pending");
             const blocked = await page.request.get(base + roles[role], { maxRedirects: 0 });
@@ -221,29 +320,28 @@ async function cycle(browser, language, width, day) {
 
             await inputs(registration, { email: account.email, password: pass });
             const first = await auth(page, "/account/session");
-            if (role === "host") assert.equal(first.state, "changePassword");
-            else {
-                if (first.state !== undefined) assert.equal(first.state, "subscriptionRequired");
+            assert.equal(first.state, "changePassword");
+            await inputs(registration, { newPassword: next });
+            const entered = await auth(page, "/account/session");
+            if (role !== "host") {
+                if (entered.state !== undefined) assert.equal(entered.state, "subscriptionRequired");
                 await page.waitForURL(base + "/subscriptions");
                 await viewport(page, language);
-
                 const locked = await page.request.get(base + roles[role], { maxRedirects: 0 });
-                assert.ok([302,403].includes(locked.status()));
+                assert.ok([302, 403].includes(locked.status()));
                 if (deferred) {
                     assert.equal(await page.locator('form[action="/subscriptions"]').count(), 0);
                     const grant = review.locator('form[action$="/partner-access"]');
                     await inputs(grant, { months: "1" });
                     await post(admin, grant);
                     await page.goto(base + "/travelerDashboard/sign-in.html");
+                    await inputs(registration, { email: account.email, password: next });
+                    assert.equal((await auth(page, "/account/session")).role, role);
                 } else {
                     await post(page, page.locator('form[action="/subscriptions"]').first());
-                    await page.locator('a[href="/travelerDashboard/sign-in.html"]').filter({ hasText: /password|كلمة/ }).first().click();
+                    await page.locator(".pay-success").locator('a[href="' + roles[role] + '"]').click();
                 }
-                await inputs(registration, { email: account.email, password: pass });
-                assert.equal((await auth(page, "/account/session")).state, "changePassword");
-            }
-            await inputs(registration, { newPassword: next });
-            assert.equal((await auth(page, "/account/session")).role, role);
+            } else assert.equal(entered.role, role);
             await page.waitForURL(base + roles[role]);
             await viewport(page, language);
             const reviewCount = role === "host" ? 2 : 1;
@@ -261,7 +359,9 @@ async function cycle(browser, language, width, day) {
         const rejectedForm = applicant.locator("#roamly-sign-in");
         await inputs(rejectedForm, { fullName: rejectedName, email: rejectedEmail, password: pass, confirmPassword: pass, dishes: "Maqluba" });
         await rejectedForm.locator("[name=terms]").check();
-        assert.equal((await auth(applicant, "/account/registration")).pending, true);
+        await auth(applicant, "/account/registration");
+        await applicant.waitForURL(/\/account\/email\/verify\?userId=/);
+        await applicant.goto(base + "/travelerDashboard/sign-in.html");
         await applicant.waitForFunction(() => document.body.dataset.authMode === "login");
         await admin.reload();
         const rejection = admin.locator("article").filter({ has: admin.getByRole("heading", { name: rejectedName, exact: true }) }).locator('form[action$="/decision"]');
@@ -319,7 +419,8 @@ async function cycle(browser, language, width, day) {
         await inputs(form, { party: "2" });
         await post(traveler, form, "button");
         await post(traveler, form, "button");
-        const reserved = traveler.locator("article").filter({ has: traveler.getByRole("heading", { name: "Maqluba " + suffix, exact: true }) });
+        const reserved = traveler.locator("article").filter({ has: traveler.locator('[data-text-en="Maqluba ' + suffix + '"]') });
+        await reserved.getByText((language === "ar" ? "مقلوبة " : "Maqluba ") + suffix, { exact: true }).waitFor();
         const bookingId = deferred ? await bookingReference(reserved) :
             idFrom(new URL(await reserved.locator('a[href^="/agreements/booking/"]').getAttribute("href"), base));
         await denied(agency, "/checkout/bookings/" + bookingId, /accessdenied/i);
@@ -382,7 +483,7 @@ async function cycle(browser, language, width, day) {
             await inputs(form, { note: "Release verification complete." });
             await post(admin, form, 'button[value="Approve"]');
             await traveler.goto(base + "/billing?type=refund");
-            assert.ok(await traveler.locator("details").filter({ hasText: "Maqluba " + suffix }).count());
+            assert.ok(await traveler.locator('details [data-text-en="Maqluba ' + suffix + '"]').count());
         }
         await traveler.goto(base + "/agreements/booking/" + bookingId);
         assert.equal(await traveler.locator("[data-signature-preview]").count(), 2);
@@ -459,7 +560,7 @@ async function cycle(browser, language, width, day) {
         } else await inputs(form, { party: "2" });
         await post(traveler, form, "button");
         await post(traveler, form, "button");
-        const packageBooking = traveler.locator("article").filter({ has: traveler.getByRole("heading", { name: "Petra QA " + suffix, exact: true }) });
+        const packageBooking = traveler.locator("article").filter({ has: traveler.locator('[data-text-en="Petra QA ' + suffix + '"]') });
         const packageReservation = await bookingReference(packageBooking);
         if (deferred) {
             assertUnpaidConfirmation(packageReservation);
@@ -484,7 +585,7 @@ async function cycle(browser, language, width, day) {
         await traveler.getByText(replacement, { exact: true }).waitFor();
         await post(traveler, traveler.locator('form[action$="/decide"]'), 'button[value="Declined"]');
         await admin.goto(base + "/booking-alternatives");
-        const caseCard = admin.locator("article").filter({ hasText: "Petra QA " + suffix });
+        const caseCard = admin.locator("article").filter({ has: admin.locator('[data-text-en="Petra QA ' + suffix + '"]') });
         await caseCard.locator('a[href="/booking-alternatives/' + packageReservation + '"]').waitFor();
         assert.match(sql("SELECT Status FROM roamly.BookingRevisions WHERE BookingId='" + packageReservation + "';"), /Declined/);
 
@@ -543,6 +644,8 @@ async function cycle(browser, language, width, day) {
                 assert.match(sql("SELECT Status FROM roamly.Bookings WHERE BookingId='" + privateBooking + "'"), /Confirmed/);
             }
         }
+
+        if (extended && !deferred) await moveServiceDate({ language, suffix, date, traveler, supplier, admin });
 
         const restrictedPages = [
             ["/adminDashboard/account-reviews", ["admin"]],

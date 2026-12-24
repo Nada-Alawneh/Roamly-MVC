@@ -6,7 +6,7 @@
 @foreach (var thread in Model)
 {
     <article class="account-workspace__card">
-        <h2 data-user-content>@thread.Package</h2>
+        <h2 offer-title="@thread.Package" offer-title-arabic="@thread.PackageArabic"></h2>
         <p data-user-content>@thread.OtherParty</p>
         <a class="btn" href="/package-changes/@thread.Id">Open conversation</a>
     </article>

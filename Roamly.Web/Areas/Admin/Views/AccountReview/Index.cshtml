@@ -2,9 +2,6 @@
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Accounts and approvals"; }
 <header class="workspace-page-heading">
     <div><h1>Accounts and approvals</h1><p>Review partner applications and track decisions.</p></div>
-    <div class="account-workspace__actions">
-        <a class="btn btn--soft" href="/adminDashboard/cases">Case overview</a>
-    </div>
 </header>
 @if (ViewData["PendingByRole"] is IReadOnlyDictionary<string, int> pending)
 {
@@ -44,7 +41,7 @@
     </label>
     <div class="account-workspace__actions">
         <button class="btn btn--primary" type="submit">Apply filters</button>
-        <a class="btn btn--soft" href="/adminDashboard/account-reviews">Clear filters</a>
+        @if (Context.Request.Query.Count > 0) { <a class="btn btn--soft" href="/adminDashboard/account-reviews">Clear filters</a> }
     </div>
 </form>
 <section class="workspace-card-list" aria-labelledby="admin-account-results">

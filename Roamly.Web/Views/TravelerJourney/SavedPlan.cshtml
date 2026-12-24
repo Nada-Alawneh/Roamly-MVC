@@ -40,7 +40,7 @@ else
                 <div><dt>Travelers</dt><dd>@plan.Travelers</dd></div>
                 @if (plan.BudgetMinor is long budget && plan.CurrencyCodeNavigation is { } currency)
                 {
-                    <div><dt>Budget</dt><dd>@((budget / (decimal)Math.Pow(10, currency.MinorUnitDigits)).ToString("0.###")) @plan.CurrencyCode</dd></div>
+                    <div><dt>Trip budget</dt><dd>@((budget / (decimal)Math.Pow(10, currency.MinorUnitDigits)).ToString("0.###")) @plan.CurrencyCode</dd></div>
                 }
             </dl>
             <div class="account-workspace__actions">

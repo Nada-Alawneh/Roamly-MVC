@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Catalog;
 
 namespace Roamly.Web.Controllers;
 
@@ -12,7 +13,7 @@ namespace Roamly.Web.Controllers;
 [Route("earnings")]
 public sealed class EarningsController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users) : Controller
 {
-    public sealed record Transfer(string Title, long Amount, string Currency, byte Digits, string Status, string? Reference);
+    public sealed record Transfer(Guid BookingId, string Title, long Amount, string Currency, byte Digits, string Status, string? Reference);
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -25,8 +26,9 @@ public sealed class EarningsController(RoamlyDbContext db, UserManager<RoamlyIde
             join currency in db.Currencies on payout.CurrencyCode equals currency.Code
             where payout.BeneficiaryId == identity.AccountId
             orderby payout.CreatedUtc descending
-            select new Transfer(booking.OfferTitle, payout.AmountMinor, payout.CurrencyCode, currency.MinorUnitDigits,
+            select new Transfer(booking.BookingId, booking.OfferTitle, payout.AmountMinor, payout.CurrencyCode, currency.MinorUnitDigits,
                 payout.Status, payout.ProviderReference)).Take(100).ToListAsync(ct);
+        await this.ShowArabicTitles(db, records.Select(row => row.BookingId), ct);
         return View(records);
     }
 }

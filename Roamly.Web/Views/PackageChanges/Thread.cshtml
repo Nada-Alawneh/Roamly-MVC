@@ -5,7 +5,7 @@
     var now = DateTime.UtcNow;
 }
 <p><a href="/package-changes">Package conversations</a></p>
-<h1 data-user-content>@Model.Package.Title</h1>
+<h1 offer-title="@Model.Package.Title" offer-title-arabic="@Model.Package.TitleArabic"></h1>
 <section class="account-workspace__card">
     <h2>Messages</h2>
     <p><a href="/package-changes/@Model.Id">Refresh conversation</a></p>
@@ -30,11 +30,11 @@
         var price = offer.TotalMinor / (decimal)Math.Pow(10, offer.Digits);
         var active = offer.ExpiresUtc > now;
         <article class="account-workspace__card">
-            <h3>@price.ToString($"F{offer.Digits}") @offer.Currency <small>total</small></h3>
+            <h3>@price.ToString($"F{offer.Digits}") @offer.Currency <small>Total</small></h3>
             <p>@(!active && offer.Status is ("Offered" or "Accepted") ? "Expired" : offer.Status) · @offer.PartySize travelers</p>
             @if (offer.ExpiresUtc is DateTime expiry)
             {
-                <p>Offer valid until @TimeZoneInfo.ConvertTimeFromUtc(expiry, Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm") (Jordan time)</p>
+                <p><span>Offer valid until (Jordan time)</span>: <time>@TimeZoneInfo.ConvertTimeFromUtc(expiry, Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time></p>
             }
             @if (offer.Terms is { } terms)
             {
@@ -47,7 +47,7 @@
                 <h4>Revised itinerary</h4>
                 <p data-user-content style="overflow-wrap:anywhere;white-space:pre-wrap">@terms.Itinerary</p>
             }
-            @if (offer.Status == "Accepted") { <p><a href="/agreements/offer/@offer.Id">Review and sign agreement</a></p> }
+            @if (offer.Status == "Accepted") { <p><a class="btn btn--soft" href="/agreements/offer/@offer.Id">Review and sign agreement</a></p> }
             @if (!Model.Agency)
             {
                 if (offer.BookingId is Guid bookingId)

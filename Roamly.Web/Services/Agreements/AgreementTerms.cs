@@ -1,6 +1,6 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
+using Roamly.Web.Services.Catalog;
 using Roamly.Web.Services.Hosting;
 
 namespace Roamly.Web.Services.Agreements;
@@ -8,18 +8,16 @@ namespace Roamly.Web.Services.Agreements;
 public sealed class AgreementTerms(RoamlyDbContext db)
 {
     public sealed record Document(string Heading, Guid First, Guid Second, string Terms, string BackLink, bool CanSign = true,
-        bool BeforePayment = false, bool PaymentRequiredForService = false);
+        bool BeforePayment = false, bool PaymentRequiredForService = false, string? TermsArabic = null);
     private static string JordanTime(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(utc, HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm");
 
+    private static string ArabicCurrency(string code) => code switch { "JOD" => "د.أ.", "USD" => "دولار أمريكي", _ => code };
+
     private static string BookingDetails(string snapshot)
     {
-        using var json = JsonDocument.Parse(snapshot);
-        var root = json.RootElement;
-        if (root.ValueKind != JsonValueKind.Object) return "";
-        if (root.TryGetProperty("Details", out var details) || root.TryGetProperty("details", out details))
-            return details.ValueKind == JsonValueKind.String ? details.GetString() ?? "" : "";
-        if (Roamly.Web.Services.Catalog.PackageChangeService.ReadTerms(snapshot) is { } terms)
+        if (BookingContent.Read(snapshot).Details is string details) return details;
+        if (PackageChangeService.ReadTerms(snapshot) is { } terms)
             return $"{terms.Start:yyyy-MM-dd} – {terms.End:yyyy-MM-dd}\n{terms.Pickup}\n{terms.Hotel}\n{terms.Transport}\n{terms.Itinerary}";
         return "";
     }
@@ -33,13 +31,15 @@ public sealed class AgreementTerms(RoamlyDbContext db)
                     (row.HostId == actor || row.SupplierId == actor), ct);
                 if (host is null) return null;
                 return new Document("Hosting agreement", host.SupplierId, host.HostId,
-                    $"{host.Dish}\n{JordanTime(host.StartsUtc)} (Jordan)\nGuests: {host.PartySize}\nHosting fee: {host.FeeMinor / 1000m:F3} {host.CurrencyCode}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}", $"/hosting/{id}");
+                    $"{host.Dish}\n{JordanTime(host.StartsUtc)} (Jordan)\nGuests: {host.PartySize}\nHosting fee: {host.FeeMinor / 1000m:F3} {host.CurrencyCode}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}", $"/hosting/{id}",
+                    TermsArabic: $"{host.Dish}\n{JordanTime(host.StartsUtc)} (بتوقيت الأردن)\nعدد الضيوف: {host.PartySize}\nأجر المضيفة: {host.FeeMinor / 1000m:F3} {ArabicCurrency(host.CurrencyCode)}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}");
             case "activity":
                 var activity = await db.CoordinationRequests.AsNoTracking().SingleOrDefaultAsync(row => row.RequestId == id &&
                     row.Status == "Confirmed" && (row.SupplierId == actor || row.AgencyId == actor), ct);
                 if (activity is null) return null;
                 return new Document("Activity agreement", activity.AgencyId, activity.SupplierId,
-                    $"{activity.Activity}\n{activity.ActivityLocalTime:yyyy-MM-dd HH:mm} (Jordan)\nGuests: {activity.GroupSize}\nGroup total: {activity.QuotedMinor / 1000m:F3} {activity.CurrencyCode}\n{activity.RequestDetails}", $"/agencyDashboard/package-studio/activity/{id}");
+                    $"{activity.Activity}\n{activity.ActivityLocalTime:yyyy-MM-dd HH:mm} (Jordan)\nGuests: {activity.GroupSize}\nGroup total: {activity.QuotedMinor / 1000m:F3} {activity.CurrencyCode}\n{activity.RequestDetails}", $"/agencyDashboard/package-studio/activity/{id}",
+                    TermsArabic: $"{activity.Activity}\n{activity.ActivityLocalTime:yyyy-MM-dd HH:mm} (بتوقيت الأردن)\nعدد الضيوف: {activity.GroupSize}\nإجمالي المجموعة: {activity.QuotedMinor / 1000m:F3} {ArabicCurrency(activity.CurrencyCode)}\n{activity.RequestDetails}");
             case "booking":
                 var booking = await db.Bookings.AsNoTracking().Include(row => row.CurrencyCodeNavigation)
                     .SingleOrDefaultAsync(row => row.BookingId == id && (row.Status == "Confirmed" || (row.Status == "Cancelled" && row.ConfirmedUtc != null) ||
@@ -49,31 +49,44 @@ public sealed class AgreementTerms(RoamlyDbContext db)
                 var whole = booking.GrossMinor / (decimal)Math.Pow(10, booking.CurrencyCodeNavigation.MinorUnitDigits);
                 var beforePayment = ServiceBookingSignatures.IsOpen(booking, DateTime.UtcNow);
                 var serviceAgreement = ServiceBookingSignatures.Required(booking);
+                var snapshot = BookingContent.Read(booking.TermsSnapshotJson);
+                // An accepted alternative may move the booking. Its own agreement records that, so these terms keep the original date.
+                var agreedDate = snapshot.Date ?? booking.ServiceDate;
+                var title = (await BookingContent.ArabicTitlesAsync(db, [id], ct)).GetValueOrDefault(id, booking.OfferTitle);
                 return new Document("Booking agreement", booking.TravelerId, booking.PartnerId,
-                    $"{booking.OfferTitle}\n{booking.ServiceDate:yyyy-MM-dd}\nGuests: {booking.PartySize}\nBooking total: {whole} {booking.CurrencyCode}\n{BookingDetails(booking.TermsSnapshotJson)}",
+                    $"{booking.OfferTitle}\n{agreedDate:yyyy-MM-dd}\nGuests: {booking.PartySize}\nBooking total: {whole} {booking.CurrencyCode}\n{BookingDetails(booking.TermsSnapshotJson)}",
                     serviceAgreement ? (booking.TravelerId == actor ? $"/jordan/my-trips#booking-{id}" : "/supplierDashboard/catalog#supplier-bookings-title") : $"/booking-alternatives/{id}",
-                    beforePayment || (!serviceAgreement && booking.Status == "Confirmed"), beforePayment, serviceAgreement);
+                    beforePayment || (!serviceAgreement && booking.Status == "Confirmed"), beforePayment, serviceAgreement,
+                    $"{title}\n{agreedDate:yyyy-MM-dd}\nعدد المسافرين: {booking.PartySize}\nإجمالي الحجز: {whole} {ArabicCurrency(booking.CurrencyCode)}\n{snapshot.DetailsArabic ?? BookingDetails(booking.TermsSnapshotJson)}");
             case "offer":
                 var item = await db.CustomPackageOffers.AsNoTracking().Where(row => row.CustomOfferId == id && row.Status == "Accepted")
-                    .Join(db.AgencyPackages, offer => offer.PackageId, package => package.PackageId, (offer, package) => new { offer, package.AgencyId, package.Title })
+                    .Join(db.AgencyPackages, offer => offer.PackageId, package => package.PackageId, (offer, package) => new { offer, package.AgencyId, package.Title, package.TitleArabic })
                     .SingleOrDefaultAsync(row => row.offer.TravelerId == actor || row.AgencyId == actor, ct);
                 if (item is null) return null;
                 return new Document("Private offer agreement", item.offer.TravelerId, item.AgencyId,
-                    $"{item.Title}\nGuests: {item.offer.PartySize}\nGroup total: {item.offer.TotalMinor / 1000m:F3} {item.offer.CurrencyCode}\n{BookingDetails(item.offer.ProposedTermsJson)}", $"/package-changes/{item.offer.ConversationId}");
+                    $"{item.Title}\nGuests: {item.offer.PartySize}\nGroup total: {item.offer.TotalMinor / 1000m:F3} {item.offer.CurrencyCode}\n{BookingDetails(item.offer.ProposedTermsJson)}", $"/package-changes/{item.offer.ConversationId}",
+                    TermsArabic: $"{item.TitleArabic ?? item.Title}\nعدد المسافرين: {item.offer.PartySize}\nإجمالي المجموعة: {item.offer.TotalMinor / 1000m:F3} {ArabicCurrency(item.offer.CurrencyCode)}\n{BookingDetails(item.offer.ProposedTermsJson)}");
             case "replacement":
                 var revision = await db.BookingRevisions.AsNoTracking().Where(row => row.Id == id && row.Status == "Accepted")
                     .Join(db.Bookings, row => row.BookingId, booking => booking.BookingId, (row, booking) => new { row, booking })
                     .SingleOrDefaultAsync(pair => pair.booking.TravelerId == actor || pair.booking.PartnerId == actor, ct);
                 if (revision is null) return null;
                 var terms = Roamly.Web.Controllers.BookingAlternativesController.Read(revision.row.TermsJson);
-                return terms is null ? null : new Document("Replacement agreement", revision.booking.TravelerId, revision.booking.PartnerId,
-                    $"{revision.booking.OfferTitle}\n{terms.After}\n{revision.row.Reason}", $"/booking-alternatives/{revision.booking.BookingId}");
+                if (terms is null) return null;
+                var bookingTitle = (await BookingContent.ArabicTitlesAsync(db, [revision.booking.BookingId], ct))
+                    .GetValueOrDefault(revision.booking.BookingId, revision.booking.OfferTitle);
+                var details = $"{terms.After}\n{revision.row.Reason}";
+                return new Document("Replacement agreement", revision.booking.TravelerId, revision.booking.PartnerId,
+                    $"{revision.booking.OfferTitle}\n{(terms.AfterDate is DateOnly date ? $"New date: {date:yyyy-MM-dd} (instead of {terms.BeforeDate:yyyy-MM-dd})\n" : "")}{details}",
+                    $"/booking-alternatives/{revision.booking.BookingId}",
+                    TermsArabic: $"{bookingTitle}\n{(terms.AfterDate is DateOnly moved ? $"التاريخ الجديد: {moved:yyyy-MM-dd} (بدل {terms.BeforeDate:yyyy-MM-dd})\n" : "")}{details}");
             case "application":
                 var application = await db.AccountReviews.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id && row.Status == "Approved" &&
                     row.ReviewerId != null && (row.AccountId == actor || row.ReviewerId == actor), ct);
                 if (application?.ReviewerId is not Guid reviewer) return null;
                 return new Document("Application approval acknowledgment", application.AccountId, reviewer,
-                    $"Approved on {application.DecidedUtc:yyyy-MM-dd}\n{application.ApplicationDetails}", "/billing");
+                    $"Approved on {application.DecidedUtc:yyyy-MM-dd}\n{application.ApplicationDetails}", "/billing",
+                    TermsArabic: $"تاريخ الموافقة: {application.DecidedUtc:yyyy-MM-dd}\n{application.ApplicationDetails}");
             default:
                 return null;
         }

@@ -11,9 +11,9 @@
 </p>
 <section class="account-workspace__card">
     <h1>Booking refund</h1>
-    <h2 data-user-content>@booking.OfferTitle</h2>
+    <h2 offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h2>
     <dl class="account-workspace__request-details">
-        <div><dt>Booking status</dt><dd>@booking.Status</dd></div>
+        <div><dt>Booking status</dt><dd>@(booking.Status == "PendingPayment" ? "Payment pending" : booking.Status)</dd></div>
         <div><dt>Refund status</dt><dd>@(refund?.Status ?? "No refund requested")</dd></div>
         @if (refund is not null)
         {
@@ -23,7 +23,7 @@
             @if (refund.Reference is not null && !refund.Reference.StartsWith("demo-", StringComparison.OrdinalIgnoreCase)) { <div><dt>Provider reference</dt><dd data-user-content style="overflow-wrap:anywhere">@refund.Reference</dd></div> }
         }
     </dl>
-    @if (booking.ConfirmedUtc is not null && !User.IsInRole("Admin")) { <p><a href="/agreements/booking/@booking.BookingId">View booking agreement</a></p> }
+    @if (booking.ConfirmedUtc is not null && !User.IsInRole("Admin")) { <p><a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a></p> }
     @if (Model.CanRequest)
     {
         <form method="post" action="/refunds/@booking.BookingId/request" class="account-workspace__review hosting-form">
@@ -39,7 +39,7 @@
             <label>Review note <textarea class="input" name="note" rows="3" minlength="3" maxlength="500" required></textarea></label>
             <div class="account-workspace__actions">
                 <button class="btn btn--primary" type="submit" name="decision" value="Approve">Approve refund</button>
-                <button class="btn" type="submit" name="decision" value="Decline">Decline refund</button>
+                <button class="btn btn--soft" type="submit" name="decision" value="Decline">Decline refund</button>
             </div>
         </form>
     }

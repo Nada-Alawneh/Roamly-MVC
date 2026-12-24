@@ -71,7 +71,7 @@ public sealed class RegistrationController(
             await transaction.CommitAsync(cancellationToken);
         }
 
-        if (partner) return Ok(new { pending = true });
+        if (partner) return Ok(new { pending = true, verifyUrl = $"/account/email/verify?userId={user.Id}&pending=true" });
 
         await signIn.SignInAsync(user, isPersistent: false);
         return Ok(new { id = account.AccountId, account.Email, name = account.DisplayName, role = input.Role });

@@ -1,0 +1,89 @@
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@inject Roamly.Web.Data.RoamlyDbContext Db
+@{
+    // The account's own journey, in order, read from its records. Tasks are things waiting on this account now.
+    var steps = new List<(string Label, bool Done, string Link, string Action)>();
+    var tasks = new List<(string Label, int Count, string Link, string Action)>();
+    var ct = Context.RequestAborted;
+    var now = DateTime.UtcNow;
+    Guid me = default;
+    if (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+    {
+        me = await Db.Users.AsNoTracking().Where(row => row.Id == userId).Select(row => row.AccountId).FirstOrDefaultAsync(ct);
+    }
+    var supplier = User.IsInRole("Supplier");
+    var agency = User.IsInRole("Agency");
+
+    if (me != default && (supplier || agency))
+    {
+        var active = await Roamly.Web.Services.Catalog.PartnerAccess.Active(Db, now).AnyAsync(row => row.AccountId == me, ct);
+        var phone = await Db.PartnerProfiles.AsNoTracking().Where(row => row.AccountId == me).Select(row => row.ContactPhone).FirstOrDefaultAsync(ct);
+        steps.Add(("Activate your plan", active, "/subscriptions", "Choose a plan"));
+        if (supplier)
+        {
+            steps.Add(("Complete your company profile", !string.IsNullOrWhiteSpace(phone), "/supplierDashboard/catalog#supplier-profile", "Complete profile"));
+            steps.Add(("Publish your first service", await Db.SupplierServices.AnyAsync(row => row.SupplierId == me && row.Status == "Published", ct),
+                "/supplierDashboard/catalog#new-service", "Add service"));
+        }
+        else
+        {
+            steps.Add(("Complete your office profile", !string.IsNullOrWhiteSpace(phone), "/agencyDashboard/package-studio#agency-profile", "Complete profile"));
+            steps.Add(("Publish your first package", await Db.AgencyPackages.AnyAsync(row => row.AgencyId == me && row.Status == "Published", ct),
+                "/agencyDashboard/package-studio#new-package", "Create package"));
+        }
+        steps.Add(("Receive your first booking", await Db.Bookings.AnyAsync(row => row.PartnerId == me && row.Status == "Confirmed", ct),
+            supplier ? "/supplierDashboard/catalog#supplier-bookings-title" : "/agencyDashboard/package-studio#agency-bookings-title", "View bookings"));
+    }
+    else if (me != default && User.IsInRole("Host"))
+    {
+        var profile = await Db.LocalHostProfiles.AsNoTracking().FirstOrDefaultAsync(row => row.Id == me, ct);
+        steps.Add(("Complete your hosting profile", !string.IsNullOrWhiteSpace(profile?.TraditionalDishes), "/hosting#hosting-profile", "Complete profile"));
+        steps.Add(("Open yourself to requests", profile?.AcceptingRequests == true, "/hosting#hosting-profile", "Update availability"));
+        steps.Add(("Accept your first hosting request", await Db.HostingRequests.AnyAsync(row => row.HostId == me && row.Status == "Accepted", ct),
+            "/hosting#requests-title", "View requests"));
+    }
+    else if (me != default && User.IsInRole("Traveler"))
+    {
+        steps.Add(("Plan your trip", await Db.TripPlans.AnyAsync(row => row.TravelerId == me, ct), "/jordan/plan", "Plan a trip"));
+        steps.Add(("Book a service or package", await Db.Bookings.AnyAsync(row => row.TravelerId == me, ct), "/jordan/offers", "Browse offers"));
+        steps.Add(("Sign and pay", await Db.Bookings.AnyAsync(row => row.TravelerId == me && row.Status == "Confirmed", ct), "/jordan/my-trips", "My Trips"));
+    }
+    else if (me != default && User.IsInRole("Admin"))
+    {
+        var applications = await Db.AccountReviews.CountAsync(row => row.Status == "Pending", ct);
+        var refunds = await Db.BookingRefunds.CountAsync(row => row.Status == "Requested", ct);
+        tasks.Add(("Applications awaiting review", applications, "/adminDashboard/account-reviews", "Review"));
+        tasks.Add(("Refund requests awaiting a decision", refunds, "/refunds", "Review"));
+    }
+
+    var next = steps.FindIndex(step => !step.Done);
+    var open = tasks.Where(task => task.Count > 0).ToList();
+}
+@if (next >= 0 || open.Count > 0)
+{
+    <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+    <section class="account-workspace__card next-steps">
+        <h2>Your next steps</h2>
+        @foreach (var task in open)
+        {
+            <div class="next-steps__task">
+                <p><span>@task.Label</span> <strong dir="ltr">@task.Count</strong></p>
+                <a class="btn btn--primary" href="@task.Link">@task.Action</a>
+            </div>
+        }
+        @if (next >= 0)
+        {
+            <ol class="checkout-steps">
+                @for (var index = 0; index < steps.Count; index++)
+                {
+                    <li class="@(steps[index].Done ? "is-done" : index == next ? "is-current" : null)">
+                        <span class="checkout-steps__mark" dir="ltr" data-user-content>@(steps[index].Done ? "✓" : (index + 1).ToString())</span>
+                        <span>@steps[index].Label</span>
+                    </li>
+                }
+            </ol>
+            <div class="account-workspace__actions"><a class="btn @(open.Count > 0 ? "btn--soft" : "btn--primary")" href="@steps[next].Link">@steps[next].Action</a></div>
+        }
+    </section>
+}

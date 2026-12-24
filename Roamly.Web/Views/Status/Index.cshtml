@@ -1,0 +1,28 @@
+@model int
+@{
+    Layout = "~/Views/Shared/_TravelerLayout.cshtml";
+    var (title, message) = Model switch
+    {
+        403 => ("This page is not available for your account", "Your account type or plan does not include this page."),
+        404 => ("We could not find that page", "The link may be old, or the record is not yours."),
+        400 => ("Please try again", "The page was open for too long. Go back, reload it and try again."),
+        429 => ("Too many attempts", "Wait a few minutes, then try again."),
+        _ => ("Something went wrong", "Nothing was changed. Try again in a moment.")
+    };
+    ViewData["Title"] = title;
+    var workspace = User.IsInRole("Admin") ? "/adminDashboard/account-reviews"
+        : User.IsInRole("Agency") ? "/agencyDashboard/package-studio"
+        : User.IsInRole("Supplier") ? "/supplierDashboard/catalog/overview"
+        : User.IsInRole("Host") ? "/hosting"
+        : User.IsInRole("Traveler") ? "/jordan/my-trips" : null;
+}
+<section class="account-workspace__card">
+    <h1>@title</h1>
+    <p>@message</p>
+    <div class="account-workspace__actions">
+        @if (workspace is not null) { <a class="btn btn--primary" href="@workspace">Go to my workspace</a> }
+        else { <a class="btn btn--primary" href="/travelerDashboard/sign-in.html">Sign in</a> }
+        @if (Model == 403 && (User.IsInRole("Agency") || User.IsInRole("Supplier"))) { <a class="btn btn--soft" href="/subscriptions">Manage subscription</a> }
+        <a class="btn btn--soft" href="/">Home</a>
+    </div>
+</section>

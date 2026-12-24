@@ -1,3 +1,5 @@
+@using Microsoft.EntityFrameworkCore
+@inject Roamly.Web.Data.RoamlyDbContext Db
 @{ Layout = null; }
 <!doctype html>
 <html lang="en">
@@ -12,6 +14,7 @@
   <link rel="stylesheet" href="../shared/css/layout.css">
   <link rel="stylesheet" href="../shared/css/components.css">
   <link rel="stylesheet" href="css/pricing.css">
+  <link rel="stylesheet" href="/shared/css/jopacc-checkout.css">
   <link rel="stylesheet" href="../shared/css/features.css">
 <script src="../shared/js/platform.js" defer></script></head>
 <body>
@@ -30,48 +33,33 @@
     <div class="container container--narrow page-main pricing-main">
       <section id="traveler-plans" aria-labelledby="traveler-plans-title">
       <h2 id="traveler-plans-title">Traveler plans</h2>
-      <p>Your first itinerary is free. Pick a plan when you need to create another one.</p>
+      @if (TempData["HostingNotice"] is string notice) { <p class="pricing-notice" role="status">@notice</p> }
+      <p>Your first itinerary is free. Pick a plan when you want to save another one.</p>
+      @await Html.PartialAsync("_TravelerPlanStatus")
       <div class="plans">
-        <article class="card plan-card">
-          <div class="plan-card__body">
-            <span class="pill pill--slate">Single Trip</span>
-            <h2 class="plan-card__name">Solo Explorer</h2>
-            <p class="plan-card__desc">Pay Per Trip • Perfect for single journeys and occasional travelers.</p>
-            <p class="plan-card__price"><span class="plan-card__amount">$2.99</span><span class="plan-card__unit">/ trip</span></p>
-            <ul class="plan-card__features">
-              <li>Save one additional itinerary</li><li>Bookings and trip expenses are paid separately</li><li>Review and edit saved itineraries</li>
-            </ul>
-          </div>
-          <a class="btn btn--soft btn--block plan-card__cta" href="/traveler-plans/traveler-trip">Select Plan</a>
-        </article>
-
-        <article class="card plan-card plan-card--featured">
-          <span class="plan-card__ribbon">Most Popular</span>
-          <div class="plan-card__body">
-            <span class="pill pill--amber-outline">Monthly VIP</span>
-            <h2 class="plan-card__name">Pro Unlimited</h2>
-            <p class="plan-card__desc">Plan multiple trips in one month.</p>
-            <p class="plan-card__price"><span class="plan-card__amount">4.99 JOD</span><span class="plan-card__unit">/ month </span></p>
-            <ul class="plan-card__features">
-              <li>Unlimited itineraries for one month</li><li>Bookings and trip expenses are paid separately</li><li>Review and edit saved itineraries</li>
-            </ul>
-          </div>
-          <a class="btn btn--primary btn--block plan-card__cta" href="/traveler-plans/traveler-monthly">Select Plan</a>
-        </article>
-
-        <article class="card plan-card">
-          <div class="plan-card__body">
-            <span class="pill pill--sky">Annual Best Value</span>
-            <h2 class="plan-card__name">Family Annual</h2>
-            <p class="plan-card__desc">A full year of planning family trips from one account.</p>
-            <p class="plan-card__price"><span class="plan-card__amount">$39.99</span><span class="plan-card__unit">/ year</span></p>
-            <ul class="plan-card__features">
-              <li>Unlimited itineraries for one year</li><li>Bookings and trip expenses are paid separately</li><li>Review and edit saved itineraries</li>
-            </ul>
-          </div>
-          <a class="btn btn--soft btn--block plan-card__cta" href="/traveler-plans/traveler-annual">Select Plan</a>
-        </article>
+        @foreach (var plan in Roamly.Web.Services.Payments.TravelerPlanCatalog.All)
+        {
+            var price = await Db.Plans.AsNoTracking().Where(row => row.PlanCode == plan.Code && row.IsActive)
+                .Select(row => new { row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits }).FirstOrDefaultAsync(Context.RequestAborted);
+            if (price is null) { continue; }
+            var featured = plan.Code == "traveler-monthly";
+            <article class="card plan-card @(featured ? "plan-card--featured" : null)">
+              <div class="plan-card__body">
+                <span class="pill @(featured ? "pill--amber-outline" : "pill--slate")">@plan.Tag</span>
+                <h3 class="plan-card__name">@plan.Name</h3>
+                <p class="plan-card__desc">@plan.Summary</p>
+                <p class="plan-card__price"><span class="plan-card__amount" dir="auto">@((price.PriceMinor / (decimal)Math.Pow(10, price.MinorUnitDigits)).ToString("0.00")) @price.CurrencyCode</span> <span class="plan-card__unit">@plan.Unit</span></p>
+                <ul class="plan-card__features">@foreach (var feature in plan.Features) { <li>@feature</li> }</ul>
+              </div>
+              @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Traveler")) {
+                <a class="btn @(featured ? "btn--primary" : "btn--soft") btn--block plan-card__cta" href="/traveler-plans/@plan.Code">Select Plan</a>
+              } else {
+                <p class="plan-card__note">For traveler accounts</p>
+              }
+            </article>
+        }
       </div>
+      <p>Plans are for saving itineraries. Bookings and trip expenses are paid separately.</p>
 
       <section class="card compare" aria-labelledby="compare-title">
         <h2 class="compare__title" id="compare-title">Detailed Feature Comparison</h2>
@@ -80,15 +68,15 @@
             <thead>
               <tr>
                 <th scope="col">Feature</th>
-                <th scope="col">Solo Explorer</th>
-                <th scope="col" class="is-featured">Pro Unlimited</th>
-                <th scope="col">Family Annual</th>
+                <th scope="col">Single Trip</th>
+                <th scope="col" class="is-featured">Monthly Unlimited</th>
+                <th scope="col">Annual Unlimited</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">Saved itineraries</th>
-                <td>1 Included</td>
+                <td>1 more</td>
                 <td class="is-strong">Unlimited</td>
                 <td class="is-strong">Unlimited</td>
               </tr>
@@ -126,7 +114,11 @@
               <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="supplier-starter">$33.00</span></p>
               <ul class="plan-card__features"><li>Register your supplier account</li><li>Publishing requires an active subscription</li></ul>
             </div>
-            <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Register as a supplier</a>
+            @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
+              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Register as a supplier</a>
+            } else {
+              <p class="plan-card__note">For supplier accounts</p>
+            }
           </article>
           <article class="card plan-card plan-card--featured">
             <div class="plan-card__body">
@@ -135,7 +127,11 @@
               <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="supplier">$55.00</span><span class="plan-card__unit">/ month</span></p>
               <ul class="plan-card__features"><li>Publish experiences and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
-            <a class="btn btn--primary btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Choose monthly plan</a>
+            @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
+              <a class="btn btn--primary btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Choose monthly plan</a>
+            } else {
+              <p class="plan-card__note">For supplier accounts</p>
+            }
           </article>
           <article class="card plan-card">
             <div class="plan-card__body">
@@ -144,7 +140,11 @@
               <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="supplier-annual">$550.00</span><span class="plan-card__unit">/ year</span></p>
               <ul class="plan-card__features"><li>Publish experiences and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
-            <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Choose annual plan</a>
+            @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
+              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Choose annual plan</a>
+            } else {
+              <p class="plan-card__note">For supplier accounts</p>
+            }
           </article>
         </div>
       </section>
@@ -159,7 +159,11 @@
               <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="agency-registration">$33.00</span></p>
               <ul class="plan-card__features"><li>Register your travel agency account</li><li>Publishing requires an active subscription</li></ul>
             </div>
-            <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Pay agency registration</a>
+            @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
+              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Pay agency registration</a>
+            } else {
+              <p class="plan-card__note">For agency accounts</p>
+            }
           </article>
           <article class="card plan-card plan-card--featured">
             <div class="plan-card__body">
@@ -168,7 +172,11 @@
               <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="agency-monthly">$55.00</span><span class="plan-card__unit">/ month</span></p>
               <ul class="plan-card__features"><li>Publish packages and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
-            <a class="btn btn--primary btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Choose monthly plan</a>
+            @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
+              <a class="btn btn--primary btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Choose monthly plan</a>
+            } else {
+              <p class="plan-card__note">For agency accounts</p>
+            }
           </article>
           <article class="card plan-card">
             <div class="plan-card__body">
@@ -177,7 +185,11 @@
               <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="agency-annual">$550.00</span><span class="plan-card__unit">/ year</span></p>
               <ul class="plan-card__features"><li>Publish packages and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
-            <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Choose annual plan</a>
+            @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
+              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Choose annual plan</a>
+            } else {
+              <p class="plan-card__note">For agency accounts</p>
+            }
           </article>
         </div>
       </section>

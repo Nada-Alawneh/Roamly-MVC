@@ -558,3 +558,26 @@ html:has(.site-header) { scrollbar-gutter: stable; }
   gap: 10px;
   margin-block-end: 16px;
 }
+
+/* The logo keeps its size beside the navigation, and the language switch has its own place in the bar. */
+.site-header .brand { flex: none; }
+.site-header .user-name { max-inline-size: 7.5rem; }
+@media (min-width: 1201px) and (max-width: 1500px) {
+  .site-header__inner { gap: 10px; }
+  .site-header .nav-pill__link { padding-inline: 8px; font-size: 13px; }
+}
+@media (max-width: 1200px) {
+  .site-header .site-header__inner > .rx-languages {
+    position: static;
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .site-header .menu-toggle { order: 2; margin: 0; }
+  .site-header .site-nav { order: 3; }
+  .site-header .header-actions { order: 4; }
+}
+@media (max-width: 480px) {
+  .site-header__inner { gap: 8px; }
+  .site-header .site-header__inner > .rx-languages [aria-pressed="true"] { display: none; }
+  .site-header .site-header__inner > .rx-languages button { min-block-size: 32px; padding-inline: 10px; font-size: 12px; }
+}

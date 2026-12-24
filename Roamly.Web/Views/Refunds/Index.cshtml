@@ -6,8 +6,8 @@
 @foreach (var entry in Model)
 {
     <article class="account-workspace__card">
-        <h2 data-user-content>@entry.Title</h2>
-        <p>@entry.Status · @entry.RequestedUtc.ToString("yyyy-MM-dd HH:mm") UTC</p>
+        <h2 offer-title="@entry.Title" offer-booking="entry.BookingId"></h2>
+        <p>@entry.Status · <time>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(entry.RequestedUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time></p>
         <a class="btn" href="/refunds/@entry.BookingId">Review refund</a>
     </article>
 }

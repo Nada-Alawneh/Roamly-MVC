@@ -493,6 +493,7 @@
   align-self:center;
   position:relative;
   margin:0;
+  background:none;
   overflow:visible;
   border-radius:0;
 }

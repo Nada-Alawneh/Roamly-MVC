@@ -2,12 +2,6 @@
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Case overview"; }
 <header class="workspace-page-heading">
 <h1>Case overview</h1>
-<nav class="account-workspace__actions" aria-label="Admin navigation">
-    <a href="/adminDashboard/account-reviews">Accounts and approvals</a>
-    <a href="/booking-alternatives">Booking cases</a>
-    <a href="/refunds">Refund requests</a>
-    <a href="/inbox">Inbox</a>
-</nav>
 </header>
 <form action="/adminDashboard/cases" method="get" class="account-workspace__card account-workspace__review workspace-filter">
     <label>Category <select class="input" name="kind">
@@ -17,7 +11,7 @@
     <label>Status <select class="input" name="status">
         <option value="">All statuses</option>
         @foreach (var status in new[] { "Pending", "Approved", "Rejected", "Draft", "Published", "Unpublished", "Accepted", "Declined", "Quoted", "Confirmed", "Cancelled", "PendingPayment", "Expired", "Paid", "Failed" })
-        { <option value="@status" selected="@(Model.Status == status)">@status</option> }
+        { <option value="@status" selected="@(Model.Status == status)">@(status == "PendingPayment" ? "Payment pending" : status)</option> }
     </select></label>
     <div><button type="submit" class="btn btn--primary">Apply filters</button></div>
 </form>
@@ -25,8 +19,8 @@
 @foreach (var row in Model.Rows)
 {
     <article class="account-workspace__card">
-        <h2 data-user-content>@row.Title</h2>
-        <p>@row.Status</p>
+        <h2 offer-title="@row.Title" offer-title-arabic="@row.TitleArabic"></h2>
+        <p>@(row.Status == "PendingPayment" ? "Payment pending" : row.Status)</p>
         <p data-user-content style="overflow-wrap:anywhere">@row.Id</p>
         @if (row.Reference is not null) { <p data-user-content style="overflow-wrap:anywhere">@row.Reference</p> }
         @if (row.Link is not null) { <a href="@row.Link">Related records</a> }

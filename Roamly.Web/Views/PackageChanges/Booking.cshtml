@@ -5,6 +5,7 @@
     ViewData["Title"] = "Private package reservation";
     var booking = Model.Booking;
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
+    var showPayment = false;
     var price = booking.GrossMinor / (decimal)Math.Pow(10, digits);
 }
 <p><a href="/package-changes/@booking.CustomPackageOffer?.ConversationId">Back to conversation</a></p>
@@ -13,10 +14,9 @@
     @if (booking.PaymentMode == "None") { <p>No payment was collected.</p> }
     else if (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context))
     {
-        <p><a href="/checkout/bookings/@booking.BookingId">Booking payment</a></p>
+        showPayment = true;
     }
-    <p><a href="/booking-alternatives/@booking.BookingId">Review current booking arrangements</a></p>
-    <h2 data-user-content>@booking.OfferTitle</h2>
+    <h2 offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h2>
     <p>@(booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status)</p>
     <dl class="account-workspace__request-details">
         <div><dt>Reservation reference</dt><dd style="overflow-wrap:anywhere">@booking.BookingId</dd></div>
@@ -29,4 +29,8 @@
     </dl>
     <h3>Revised itinerary</h3>
     <p data-user-content style="overflow-wrap:anywhere;white-space:pre-wrap">@Model.Terms.Itinerary</p>
+    <div class="account-workspace__actions">
+        @if (showPayment) { <a class="btn @(booking.Status == "PendingPayment" ? "btn--primary" : "btn--soft")" href="/checkout/bookings/@booking.BookingId">Booking payment</a> }
+        <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review current booking arrangements</a>
+    </div>
 </section>

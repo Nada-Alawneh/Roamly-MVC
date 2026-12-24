@@ -7,8 +7,6 @@
     <p>Find completed payments, refunds, and transfer records for your account.</p>
 </div>
 <div class="account-workspace__actions">
-@if (User.IsInRole("Agency") || User.IsInRole("Supplier")) { <a href="/subscriptions">Manage subscription</a> }
-@if (Model.Admin) { <a href="/refunds">Refund requests</a> }
 @if (Model.ApplicationId is Guid application)
 {
     <a href="/agreements/application/@application">Review approval acknowledgment</a>
@@ -40,10 +38,10 @@
     var localDate = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
     <details class="account-workspace__card workspace-record">
         <summary>
-            <strong data-user-content>@row.Title</strong>
+            <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong>
             <span>@recordType</span>
             <time datetime="@localDate.ToString("yyyy-MM-dd")">@localDate.ToString("yyyy-MM-dd")</time>
-            <span class="workspace-record__amount" dir="ltr">@((row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString($"F{row.Digits}")) @row.Currency</span>
+            <span class="workspace-record__amount" dir="auto">@((row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString($"F{row.Digits}")) @row.Currency</span>
             <span class="account-workspace__status">@row.Status</span>
         </summary>
         <dl class="account-workspace__request-details">
@@ -53,6 +51,7 @@
             @if (row.BookingId is Guid booking) { <div><dt>Booking reference</dt><dd style="overflow-wrap:anywhere">@booking</dd></div> }
             @if (row.Reference is not null && !row.Simulation) { <div><dt>Provider reference</dt><dd style="overflow-wrap:anywhere" data-user-content>@row.Reference</dd></div> }
         </dl>
+        <a class="btn btn--primary" href="/billing/@row.Type/@row.Id">View invoice</a>
         @if (row.BookingId is Guid reservation && User.IsInRole("Traveler"))
         {
             <a class="btn btn--soft" href="/jordan/my-trips#booking-@reservation">View reservation</a>

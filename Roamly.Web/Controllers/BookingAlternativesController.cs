@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Catalog;
+using Roamly.Web.Services.Hosting;
 
 namespace Roamly.Web.Controllers;
 
@@ -17,8 +18,10 @@ namespace Roamly.Web.Controllers;
 public sealed class BookingAlternativesController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users) : Controller
 {
     public sealed record Entry(Guid BookingId, string Title, DateOnly Date, string? Status, DateTime? ProposedUtc);
-    public sealed record Alternative(string Before, string After);
-    public sealed record EntryPage(Booking Booking, List<BookingRevision> History, bool CanPropose, bool CanDecide, string Original);
+    // The dates are set only when the partner proposes moving a direct service booking to another day.
+    public sealed record Alternative(string Before, string After, DateOnly? BeforeDate = null, DateOnly? AfterDate = null);
+    public sealed record EntryPage(Booking Booking, List<BookingRevision> History, bool CanPropose, bool CanDecide, bool CanMoveDate,
+        string Original, string? OriginalArabic, DateOnly Today);
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -35,6 +38,7 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
             orderby (latest != null ? latest.CreatedUtc : booking.CreatedUtc) descending
             select new Entry(booking.BookingId, booking.OfferTitle, booking.ServiceDate,
                 latest == null ? null : latest.Status, latest == null ? null : latest.CreatedUtc)).ToListAsync(ct);
+        await this.ShowArabicTitles(db, entries.Select(row => row.BookingId), ct);
         return View(entries);
     }
 
@@ -49,18 +53,23 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
         if (User.IsInRole("Admin") && history.Count == 0) return NotFound();
         var pending = history.Any(row => row.Status == "Pending");
         var active = Active(booking, DateTime.UtcNow);
-        return View(new EntryPage(booking, history, IsPartner(actor.Value, booking) && active && !pending,
-            User.IsInRole("Traveler") && booking.TravelerId == actor && pending && active, Original(booking)));
+        var canPropose = IsPartner(actor.Value, booking) && active && !pending;
+        await this.ShowArabicTitles(db, [id], ct);
+        return View(new EntryPage(booking, history, canPropose,
+            User.IsInRole("Traveler") && booking.TravelerId == actor && pending && active, canPropose && await CanMoveDate(booking, ct),
+            Original(booking), OriginalArabic(booking), Today));
     }
 
     [Authorize(Roles = "Supplier,Agency")]
     [HttpPost("{id:guid}/propose")]
-    public async Task<IActionResult> Propose(Guid id, string? replacement, string? reason, CancellationToken ct)
+    public async Task<IActionResult> Propose(Guid id, string? replacement, string? reason, DateOnly? date, CancellationToken ct)
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
-        if (replacement?.Trim() is not { Length: > 0 and <= 4000 } proposed ||
-            reason?.Trim() is not { Length: > 0 and <= 500 } explanation)
+        if (!ModelState.IsValid) return Notice(id, "Choose a valid new date.", false);
+        replacement = replacement?.Trim();
+        if (reason?.Trim() is not { Length: > 0 and <= 500 } explanation || replacement?.Length > 4000 ||
+            (string.IsNullOrEmpty(replacement) && date is null))
             return Notice(id, "Enter the proposed arrangements and reason.", false);
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
@@ -70,13 +79,17 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
             return Notice(id, "This booking already has a pending alternative or is no longer active.", false);
         var accepted = await History(id).FirstOrDefaultAsync(row => row.Status == "Accepted", ct);
         var current = accepted is null ? Original(booking) : Read(accepted.TermsJson)?.After ?? Original(booking);
-        if (string.Equals(current.Trim(), proposed, StringComparison.Ordinal))
+        var proposed = string.IsNullOrEmpty(replacement) ? current : replacement;
+        if (date == booking.ServiceDate) date = null;
+        if (date is null && string.Equals(current.Trim(), proposed.Trim(), StringComparison.Ordinal))
             return Notice(id, "Describe what will change in the replacement.", false);
+        if (date is DateOnly moved && await DateProblem(booking, moved, ct) is string problem) return Notice(id, problem, false);
 
         db.BookingRevisions.Add(new BookingRevision
         {
             Id = Guid.NewGuid(), BookingId = id, ProposedById = actor.Value, Reason = explanation,
-            TermsJson = JsonSerializer.Serialize(new Alternative(current, proposed), JsonSerializerOptions.Web), Status = "Pending"
+            TermsJson = JsonSerializer.Serialize(new Alternative(current, proposed,
+                date is null ? null : booking.ServiceDate, date), JsonSerializerOptions.Web), Status = "Pending"
         });
         try
         {
@@ -97,12 +110,30 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
         if (decision is not ("Accepted" or "Declined")) return BadRequest();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var now = DateTime.UtcNow;
         var owned = Visible(actor.Value).Where(booking => booking.BookingId == id &&
             (booking.Status == "Confirmed" || (booking.ServiceId == null && booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now)));
+        if (decision == "Accepted" && await db.BookingRevisions.AsNoTracking().SingleOrDefaultAsync(row => row.Id == revisionId &&
+                row.BookingId == id && row.Status == "Pending" && owned.Any(booking => booking.BookingId == row.BookingId), ct) is { } pending &&
+            Read(pending.TermsJson)?.AfterDate is DateOnly moved)
+        {
+            // New reservations take the same lock, so two groups cannot be given the last places on one day.
+            var booking = await owned.SingleAsync(ct);
+            var key = $"roamly-service:{booking.ServiceId}";
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                DECLARE @result int;
+                EXEC @result = sp_getapplock @Resource = {key}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;
+                IF @result < 0 THROW 51070, 'Reservation is busy.', 1;
+                """, ct);
+            if (await DateProblem(booking, moved, ct) is not null)
+                return Notice(id, "The proposed date is no longer available. Your current arrangements still apply.", false);
+            await db.Bookings.Where(row => row.BookingId == id).ExecuteUpdateAsync(set => set.SetProperty(row => row.ServiceDate, moved), ct);
+        }
         var updated = await db.BookingRevisions.Where(row => row.BookingId == id && row.Id == revisionId && row.Status == "Pending" &&
             owned.Any(booking => booking.BookingId == row.BookingId))
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, decision).SetProperty(row => row.DecidedUtc, now), ct);
+        if (updated == 1) await transaction.CommitAsync(ct);
         return Notice(id, updated == 0 ? "This alternative is no longer open for a decision." :
             decision == "Accepted" ? "Alternative accepted. The new arrangements now apply." :
             "Alternative declined. Your current arrangements still apply, and the case is visible to Roamly.", updated == 1);
@@ -113,6 +144,23 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
 
     private IOrderedQueryable<BookingRevision> History(Guid id) => db.BookingRevisions.AsNoTracking()
         .Where(row => row.BookingId == id).OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.Id);
+
+    private static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime));
+
+    // Package dates and hosted meals are shared or agreed with a third party, so only a direct service booking can move.
+    private async Task<bool> CanMoveDate(Booking booking, CancellationToken ct) => booking is { ServiceId: not null, Status: "Confirmed" } &&
+        !await db.HostingRequests.AnyAsync(row => row.ServiceId == booking.ServiceId && row.Status == "Accepted", ct);
+
+    private async Task<string?> DateProblem(Booking booking, DateOnly date, CancellationToken ct)
+    {
+        if (!await CanMoveDate(booking, ct)) return "The date of this booking cannot be changed here.";
+        if (date < Today) return "Choose a valid new date.";
+        var now = DateTime.UtcNow;
+        var capacity = await db.SupplierServices.Where(row => row.ServiceId == booking.ServiceId).Select(row => row.Capacity).SingleAsync(ct);
+        var reserved = await db.Bookings.Where(row => row.ServiceId == booking.ServiceId && row.ServiceDate == date && row.BookingId != booking.BookingId &&
+            (row.Status == "Confirmed" || (row.Status == "PendingPayment" && row.PaymentExpiresUtc > now))).SumAsync(row => (int)row.PartySize, ct);
+        return reserved + booking.PartySize > capacity ? "There are not enough places left on the new date." : null;
+    }
 
     private async Task<Guid?> Actor(CancellationToken ct)
     {
@@ -144,9 +192,11 @@ public sealed class BookingAlternativesController(RoamlyDbContext db, UserManage
     {
         if (booking.CustomOfferId != null && PackageChangeService.ReadTerms(booking.TermsSnapshotJson) is { } terms)
             return $"{terms.Start:yyyy-MM-dd} through {terms.End:yyyy-MM-dd}\nPickup: {terms.Pickup}\nAccommodation: {terms.Hotel}\nTransport: {terms.Transport}\n{terms.Itinerary}";
-        using var document = JsonDocument.Parse(booking.TermsSnapshotJson);
-        return document.RootElement.ValueKind == JsonValueKind.Object &&
-            (document.RootElement.TryGetProperty("Details", out var detail) || document.RootElement.TryGetProperty("details", out detail)) &&
-            detail.ValueKind == JsonValueKind.String ? detail.GetString() ?? booking.OfferTitle : booking.OfferTitle;
+        return BookingContent.Read(booking.TermsSnapshotJson).Details ?? booking.OfferTitle;
     }
+
+    private static string? OriginalArabic(Booking booking) =>
+        booking.CustomOfferId != null && PackageChangeService.ReadTerms(booking.TermsSnapshotJson) is { } terms
+            ? $"{terms.Start:yyyy-MM-dd} حتى {terms.End:yyyy-MM-dd}\nنقطة الالتقاء: {terms.Pickup}\nالإقامة: {terms.Hotel}\nالمواصلات: {terms.Transport}\n{terms.Itinerary}"
+            : BookingContent.Read(booking.TermsSnapshotJson).DetailsArabic;
 }

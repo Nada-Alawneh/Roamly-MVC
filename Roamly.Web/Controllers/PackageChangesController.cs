@@ -18,8 +18,8 @@ namespace Roamly.Web.Controllers;
 public sealed class PackageChangesController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
     PackageChangeService changes, PaymentEnvironment payments) : Controller
 {
-    public sealed record PackagePreview(Guid Id, string Title, string Agency, DateOnly? Start, DateOnly? End, short? Capacity, string? Audience);
-    public sealed record ThreadEntry(Guid Id, string Package, string OtherParty);
+    public sealed record PackagePreview(Guid Id, string Title, string Agency, DateOnly? Start, DateOnly? End, short? Capacity, string? Audience, string? TitleArabic);
+    public sealed record ThreadEntry(Guid Id, string Package, string OtherParty, string? PackageArabic);
     public sealed record ThreadPage(Guid Id, bool Agency, PackagePreview Package,
         List<ConversationAccess.ChatLine> Messages, List<PackageChangeService.OfferCard> Offers);
     public sealed record Proposal(short PartySize, string? Origin, string? Total, int ValidHours,
@@ -35,7 +35,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
             .OrderByDescending(thread => thread.StartedUtc)
             .Select(thread => new ThreadEntry(thread.ConversationId, thread.Package!.Title,
                 thread.ConversationParticipants.Where(row => row.AccountId != actor.AccountId)
-                    .Select(row => row.Account.DisplayName).FirstOrDefault() ?? "Roamly"))
+                    .Select(row => row.Account.DisplayName).FirstOrDefault() ?? "Roamly", thread.Package.TitleArabic))
             .ToListAsync(ct));
     }
 
@@ -46,7 +46,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
         var package = await AgencyPackageAvailability.Published(db, DateTime.UtcNow).AsNoTracking().Where(row => row.PackageId == packageId)
-            .Select(row => new PackagePreview(row.PackageId, row.Title, row.Agency.BusinessName, row.StartDate, row.EndDate, row.Capacity, row.Audience))
+            .Select(row => new PackagePreview(row.PackageId, row.Title, row.Agency.BusinessName, row.StartDate, row.EndDate, row.Capacity, row.Audience, row.TitleArabic))
             .SingleOrDefaultAsync(ct);
         return package is null ? NotFound() : View(package);
     }
@@ -76,7 +76,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
         var package = await changes.Threads(actor.AccountId, agency)
             .Where(thread => thread.ConversationId == id && allowed.Any(member => member.ConversationId == thread.ConversationId))
             .Select(thread => new PackagePreview(thread.Package!.PackageId, thread.Package.Title, thread.Package.Agency.BusinessName,
-                thread.Package.StartDate, thread.Package.EndDate, thread.Package.Capacity, thread.Package.Audience)).SingleOrDefaultAsync(ct);
+                thread.Package.StartDate, thread.Package.EndDate, thread.Package.Capacity, thread.Package.Audience, thread.Package.TitleArabic)).SingleOrDefaultAsync(ct);
         if (package is null) return NotFound();
         var messages = await ConversationAccess.ReadAsync(db, actor.AccountId, id, ct);
         return View(new ThreadPage(id, agency, package, messages, await changes.OffersAsync(id, ct)));
@@ -161,6 +161,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
         if (actor is null) return Forbid();
         var booking = await db.Bookings.AsNoTracking().Include(row => row.CurrencyCodeNavigation).Include(row => row.CustomPackageOffer)
             .SingleOrDefaultAsync(row => row.BookingId == bookingId && row.TravelerId == actor.AccountId && row.CustomOfferId != null, ct);
+        await this.ShowArabicTitles(db, [bookingId], ct);
         return booking is not null && PackageChangeService.ReadTerms(booking.TermsSnapshotJson) is { } terms
             ? View(new Reservation(booking, terms)) : NotFound();
     }

@@ -5,7 +5,7 @@
 @foreach (var transfer in Model)
 {
     <article class="account-workspace__card">
-        <h2 data-user-content>@transfer.Title</h2>
+        <h2 offer-title="@transfer.Title" offer-booking="transfer.BookingId"></h2>
         <p>@((transfer.Amount / (decimal)Math.Pow(10, transfer.Digits)).ToString($"F{transfer.Digits}")) @transfer.Currency · @transfer.Status</p>
     </article>
 }

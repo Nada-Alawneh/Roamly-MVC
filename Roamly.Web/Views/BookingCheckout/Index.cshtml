@@ -5,27 +5,38 @@
     var booking = Model.Booking;
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
     var isOpen = booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow;
+    var total = (booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}") + " " + booking.CurrencyCode;
+    var paid = booking.Status == "Confirmed";
+    var steps = booking.ServiceId != null
+        ? new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }
+        : new[] { "Reservation", "Payment", "Confirmation" };
 }
 @section Styles {
     <link rel="stylesheet" href="/shared/css/jopacc-checkout.css">
 }
 <p><a href="/jordan/my-trips">My Trips</a></p>
+@if (paid || isOpen) {
+    @await Html.PartialAsync("_CheckoutSteps", (steps, paid ? steps.Length : steps.Length - 2))
+}
+@if (paid)
+{
+    <section class="account-workspace__card pay-success" role="status">
+        <h2>Payment successful</h2>
+        <p>Your booking is confirmed.</p>
+        <div class="account-workspace__actions">
+            @if (Model.Receipt is Guid receipt) { <a class="btn btn--primary" href="/billing/payment/@receipt">View invoice</a> }
+            <a class="btn btn--soft" href="/jordan/my-trips#booking-@booking.BookingId">View reservation</a>
+        </div>
+    </section>
+}
 <section class="account-workspace__card">
     <h1>Booking payment</h1>
-    <h2 data-user-content>@booking.OfferTitle</h2>
+    <h2 data-pay-title offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h2>
     <dl class="account-workspace__request-details">
-        <div><dt>Booking status</dt><dd>@booking.Status</dd></div>
+        <div><dt>Booking status</dt><dd>@(booking.Status == "PendingPayment" ? "Payment pending" : booking.Status)</dd></div>
         <div><dt>Travelers</dt><dd>@booking.PartySize</dd></div>
-        <div><dt>Total for one payment</dt><dd>@((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</dd></div>
+        <div><dt>Total for one payment</dt><dd dir="auto">@total</dd></div>
     </dl>
-    @if (booking.ServiceId != null && booking.Status == "Confirmed")
-    {
-        <p>Payment is complete and your service booking is confirmed.</p>
-        <div class="account-workspace__actions">
-            <a class="btn btn--primary" href="/jordan/my-trips#booking-@booking.BookingId">View reservation</a>
-            <a class="btn btn--soft" href="/billing?type=payment">Billing and receipts</a>
-        </div>
-    }
     @if (Model.Sandbox && (isOpen || Model.Attempt?.MessageId != null))
     {
         <section class="jopacc-checkout">
@@ -58,7 +69,7 @@
                     <p>Pay the full booking total in one payment.</p>
                 </div>
             </div>
-            <form method="post" action="/checkout/bookings/@booking.BookingId/simulation">
+            <form method="post" action="/checkout/bookings/@booking.BookingId/simulation" data-checkout="@(Model.CanRetry ? null : "true")" data-item-from="[data-pay-title]" data-amount="@total">
                 @Html.AntiForgeryToken()
                 @if (Model.CanRetry)
                 {
@@ -67,9 +78,11 @@
                 else
                 {
                     <input type="hidden" name="scenario" value="Success">
-                    <button class="btn btn--primary jopacc-checkout__button" type="submit">Pay with JoPACC</button>
+                    <button class="btn btn--primary jopacc-checkout__button" type="submit">Continue to payment</button>
                 }
             </form>
         </section>
     }
 </section>
+@if (isOpen && Model.Attempt is null) { @await Html.PartialAsync("_CancelReservation", (booking.BookingId, false)) }
+@await Html.PartialAsync("_PayDialog")

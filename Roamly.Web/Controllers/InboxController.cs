@@ -111,6 +111,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         var actor = await Current(ct);
         if (actor?.Role != "Traveler") return Forbid();
         var service = (await catalog.PublicAsync(ct)).FirstOrDefault(row => row.Id == id);
+        ViewData["OfferTitleArabic"] = service?.TitleArabic;
         return service is null ? NotFound() : View(new Entry(id, "ServiceInquiry", service.Title, "Supplier", DateTime.UtcNow, 0, null));
     }
 

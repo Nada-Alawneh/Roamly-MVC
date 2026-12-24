@@ -4,25 +4,32 @@
     Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Booking alternative";
     var booking = Model.Booking;
+    var admin = User.IsInRole("Admin");
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
     var accepted = Model.History.FirstOrDefault(row => row.Status == "Accepted");
     var current = accepted is null ? Model.Original : BookingAlternativesController.Read(accepted.TermsJson)?.After ?? Model.Original;
+    string Arabic(string? text) => text == Model.Original && Model.OriginalArabic is not null ? Model.OriginalArabic : text ?? "";
 }
-<p><a href="/booking-alternatives">Booking alternatives</a></p>
+<p class="workspace-back"><a href="/booking-alternatives">@(admin ? "Booking cases" : "Booking alternatives")</a></p>
 <section class="account-workspace__card">
-    <h1 data-user-content>@booking.OfferTitle</h1>
-    <p>@booking.ServiceDate.ToString("yyyy-MM-dd") · @booking.PartySize travelers · @((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</p>
+    <h1 offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h1>
+    <dl class="account-workspace__request-details">
+        <div><dt>Date</dt><dd>@booking.ServiceDate.ToString("yyyy-MM-dd")</dd></div>
+        <div><dt>Travelers</dt><dd>@booking.PartySize</dd></div>
+        <div><dt>Total</dt><dd>@((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</dd></div>
+    </dl>
     @if (booking.ConfirmedUtc != null)
     {
-        <p><a href="/agreements/booking/@booking.BookingId">View booking agreement</a>
-           @if (booking.PaymentMode != "None") { <span> · </span><a href="/refunds/@booking.BookingId">Booking refund</a> }
-        </p>
+        <div class="account-workspace__actions">
+            @if (!admin) { <a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a> }
+            @if (booking.PaymentMode != "None") { <a class="btn btn--soft" href="/refunds/@booking.BookingId">Booking refund</a> }
+        </div>
     }
     <h2>Current arrangements</h2>
-    <p data-user-content style="white-space:pre-wrap;overflow-wrap:anywhere">@current</p>
+    <p class="agreement-terms" data-text-en="@current" data-text-ar="@Arabic(current)">@current</p>
     @if (accepted is not null)
     {
-        <details><summary>Original booking arrangements</summary><p data-user-content style="white-space:pre-wrap;overflow-wrap:anywhere">@Model.Original</p></details>
+        <details><summary>Original booking arrangements</summary><p class="agreement-terms" data-text-en="@Model.Original" data-text-ar="@Arabic(Model.Original)">@Model.Original</p></details>
     }
 </section>
 @foreach (var revision in Model.History)
@@ -30,19 +37,28 @@
     var terms = BookingAlternativesController.Read(revision.TermsJson);
     <section class="account-workspace__card">
         <h2>@(revision.Status == "Pending" ? "Awaiting traveler decision" : revision.Status)</h2>
-        <p><strong>Reason</strong> <span data-user-content>@revision.Reason</span></p>
-        <dl class="account-workspace__request-details">
-            <div><dt>Before</dt><dd data-user-content style="white-space:pre-wrap;overflow-wrap:anywhere">@terms?.Before</dd></div>
-            <div><dt>Proposed replacement</dt><dd data-user-content style="white-space:pre-wrap;overflow-wrap:anywhere">@terms?.After</dd></div>
+        <p><strong>Reason</strong>: <span data-user-content>@revision.Reason</span></p>
+        <dl class="account-workspace__request-details arrangement-comparison">
+            @if (terms?.AfterDate is DateOnly moved)
+            {
+                <div><dt>Original date</dt><dd>@terms.BeforeDate?.ToString("yyyy-MM-dd")</dd></div>
+                <div><dt>Proposed date</dt><dd>@moved.ToString("yyyy-MM-dd")</dd></div>
+            }
+            @if (terms is not null && terms.Before != terms.After)
+            {
+                <div><dt>Before</dt><dd class="agreement-terms" data-text-en="@terms.Before" data-text-ar="@Arabic(terms.Before)">@terms.Before</dd></div>
+                <div><dt>Proposed replacement</dt><dd class="agreement-terms" data-user-content>@terms.After</dd></div>
+            }
         </dl>
-        @if (revision.Status == "Accepted") { <p><a href="/agreements/replacement/@revision.Id">Review and sign agreement</a></p> }
+        @if (revision.Status == "Accepted" && !admin) { <a class="btn btn--soft" href="/agreements/replacement/@revision.Id">Review and sign agreement</a> }
         @if (Model.CanDecide && revision.Status == "Pending")
         {
-            <form method="post" action="/booking-alternatives/@booking.BookingId/decide">
+            <p>Your current arrangements stay in place until you accept.</p>
+            <form method="post" action="/booking-alternatives/@booking.BookingId/decide" class="account-workspace__actions">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="revisionId" value="@revision.Id">
                 <button class="btn btn--primary" name="decision" value="Accepted">Accept alternative</button>
-                <button class="btn" name="decision" value="Declined">Decline alternative</button>
+                <button class="btn btn--soft" name="decision" value="Declined">Decline alternative</button>
             </form>
         }
     </section>
@@ -51,12 +67,16 @@
 {
     <section class="account-workspace__card">
         <h2>Propose an alternative</h2>
-        <p>The date, group size and total stay the same.</p>
+        <p>@(Model.CanMoveDate ? "You can suggest another date, other arrangements, or both. The group size and total stay the same." : "The date, group size and total stay the same.")</p>
         <form method="post" action="/booking-alternatives/@booking.BookingId/propose" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
-            <label>Reason <textarea class="input" name="reason" required maxlength="500" rows="2"></textarea></label>
-            <label>Replacement arrangements <textarea class="input" name="replacement" required maxlength="4000" rows="5"></textarea></label>
-            <div><button class="btn btn--primary">Send alternative</button></div>
+            <label class="hosting-form__wide">Reason <textarea class="input" name="reason" required maxlength="500" rows="2"></textarea></label>
+            @if (Model.CanMoveDate)
+            {
+                <label>New date (optional) <input class="input" type="date" name="date" min="@Model.Today.ToString("yyyy-MM-dd")"></label>
+            }
+            <label class="hosting-form__wide">@(Model.CanMoveDate ? "Replacement arrangements (optional if you only change the date)" : "Replacement arrangements") <textarea class="input" name="replacement" required="@(!Model.CanMoveDate)" maxlength="4000" rows="5"></textarea></label>
+            <div class="hosting-form__wide"><button class="btn btn--primary">Send alternative</button></div>
         </form>
     </section>
 }

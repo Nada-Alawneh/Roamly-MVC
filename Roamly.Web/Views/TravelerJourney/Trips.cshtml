@@ -9,6 +9,9 @@
         <a class="btn btn--primary" href="/jordan/plan">Plan my trip</a>
     </div>
 </header>
+@await Html.PartialAsync("_NextSteps")
+<link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+@await Html.PartialAsync("_TravelerPlanStatus")
 <h2>Saved itineraries</h2>
 @if (Model.Plans.Count == 0) { <p class="account-workspace__card">No saved itineraries yet.</p> }
 else { @await Html.PartialAsync("_WorkspaceSearch", "saved-trip-list") }
@@ -45,7 +48,7 @@ else { @await Html.PartialAsync("_WorkspaceSearch", "traveler-reservation-list")
         ? !travelerSigned ? "Your signature is needed" : !supplierSigned ? "Waiting for supplier signature" : "Ready for payment"
         : booking.Status == "PendingPayment" ? booking.PaymentExpiresUtc <= DateTime.UtcNow ? "Reservation expired" : "Payment pending" : booking.Status;
     <article class="account-workspace__card workspace-record traveler-account-card" data-search-record id="booking-@booking.BookingId">
-        <h3 data-user-content data-search-text>@booking.OfferTitle</h3>
+        <h3 data-search-text offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h3>
         <p data-search-text>@booking.ServiceDate.ToString("yyyy-MM-dd") · @booking.PartySize travelers · @((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</p>
         <p class="account-workspace__status" data-search-text>@status</p>
         <div class="account-workspace__actions">
@@ -63,8 +66,9 @@ else { @await Html.PartialAsync("_WorkspaceSearch", "traveler-reservation-list")
         {
             <a class="btn btn--primary" href="/checkout/bookings/@booking.BookingId">Pay with JoPACC</a>
         }
-        @if (!pendingService) { <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a> }
+        @if (!pendingService && booking.Status != "Cancelled") { <a class="btn btn--soft" href="/booking-alternatives/@booking.BookingId">Review booking arrangements</a> }
         @if (booking.CustomOfferId != null) { <a class="btn btn--soft" href="/package-changes/reservation/@booking.BookingId">View private package reservation</a> }
+        @if (booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow) { @await Html.PartialAsync("_CancelReservation", (booking.BookingId, false)) }
         </div>
         @if (booking.PaymentMode == "None") { <p>No payment was collected.</p> }
     </article>

@@ -9,7 +9,7 @@
 }
 <p><a href="/agencyDashboard/package-studio">Back to Jordan packages</a> · <a href="/assistant?recordId=@package.PackageId">Review itinerary with AI</a></p>
 <section class="account-workspace__card workspace-section-lead">
-    <div class="account-workspace__request-title"><h1 data-user-content>@package.Title</h1><span class="account-workspace__status">@package.Status</span></div>
+    <div class="account-workspace__request-title"><h1 offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></h1><span class="account-workspace__status">@package.Status</span></div>
     <p>@package.StartDate?.ToString("yyyy-MM-dd") → @package.EndDate?.ToString("yyyy-MM-dd") · @package.Capacity <span>Travelers</span></p>
     <nav class="account-workspace__actions" aria-label="Package workflow">
         <a href="#itinerary">Day-by-day itinerary</a><a href="#activities">Supplier activities</a><a href="#publication">Publication</a>
@@ -38,7 +38,7 @@
         var number = index + 1;
         var existing = package.PackageDays.SingleOrDefault(row => row.DayNumber == number);
         <details class="account-workspace__card" open="@(draft && existing is null && package.PackageDays.Count == index)">
-            <summary><span>Day</span> @number · @package.StartDate?.AddDays(index).ToString("yyyy-MM-dd") @if (existing is not null) { <span data-user-content> · @existing.Title</span> }</summary>
+            <summary><span>Day</span> @number · @package.StartDate?.AddDays(index).ToString("yyyy-MM-dd") @if (existing is not null) { <span> · </span><span offer-title="@existing.Title" offer-title-arabic="@existing.TitleArabic"></span> }</summary>
             @if (draft)
             {
                 <form method="post" action="@path/day" class="account-workspace__review hosting-form" data-package-day>
@@ -64,7 +64,7 @@
                     {
                         var place = Model.Places.FirstOrDefault(row => row.PlaceId == (existing?.DestinationId ?? package.PlaceId))?.EnglishName ?? "Jordan";
                         var search = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString($"Hotels in {place}, Jordan");
-                        <div class="hosting-form__wide"><a class="btn btn--soft" data-hotel-search href="@search" target="_blank" rel="noopener noreferrer">Find hotels on Google Maps</a><p>Confirm the rooms with the hotel, then record the details here.</p></div>
+                        <div class="hosting-form__wide hotel-map" data-hotel-map data-area="@place"><a class="btn btn--soft" data-hotel-search href="@search" target="_blank" rel="noopener noreferrer">Open in Google Maps</a><p>Confirm the rooms with the hotel, then record the details here.</p></div>
                         <label>Confirmed hotel <input class="input" name="hotel" value="@existing?.HotelName" maxlength="180"></label>
                         <label>Number of rooms <input class="input" name="rooms" type="number" min="1" max="100" value="@existing?.Rooms"></label>
                         <label class="hosting-form__wide">Private hotel booking reference <input class="input" name="reference" value="@existing?.HotelReference" maxlength="160"></label>
@@ -145,4 +145,4 @@
         <a class="btn btn--soft" href="/jordan/packages">View published packages</a>
     }
 </section>
-@section Scripts { <script src="/shared/js/package-hotel-search.js" defer></script> }
+@section Scripts { <script src="/shared/js/hotel-map.js" asp-append-version="true" defer></script> }

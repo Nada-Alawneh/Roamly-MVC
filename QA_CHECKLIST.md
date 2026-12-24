@@ -71,3 +71,44 @@ The coordinated package booking now uses the agreed activity group size. Private
 ## Single-action traveler planner
 
 The traveler planner now has one generation button. It attempts Ollama and keeps the same selected inputs and matching catalog offers when falling back to a clearly labeled, editable basic itinerary. A three-day Petra trip with all interests selected returned live Ollama output in English and Arabic in about 13 and 12 seconds respectively. The failure suite passed HTTP 503, malformed JSON, an invented priced offer and a stalled model response. All four cases returned a usable basic itinerary through the same button.
+
+## Verification on 2026-12-23
+
+Run on an isolated QA database with the simulated checkout. The primary database was only read.
+
+| Check | Result |
+| --- | --- |
+| Full five-role flow | Passed in English and Arabic at 390 px and 1440 px with `qa/phase-10-e2e.cjs`. |
+| Alternative that moves the date | Passed in the same runs. A supplier can propose a new date for a direct service. A full day is refused, declining keeps the date, a day that fills before acceptance leaves the proposal pending, and acceptance moves the date with the total unchanged. The first agreement keeps its date and both parties sign the replacement. |
+| Limits of an alternative | Group size and total stay fixed for every booking. Package dates stay fixed because they belong to the whole group. |
+| Page sweep | 37 to 60 pages per role in both languages and widths: no HTTP or console errors, page overflow or broken images. |
+| AI failures | Passed: unavailable, malformed, invented and stalled responses keep an editable plan. |
+| Live AI answers | Checked for the guest and all five roles in both languages. Price and availability in a service draft are kept only when the supplier stated them. |
+| Guest resume and language switch | Passed on a service reservation at 390 px: date and group size survive both. |
+
+Not verified: hotel search and maps with Google keys, delivery to a real mailbox, live JoPACC settlement, and a physical phone.
+
+## Verification on 2026-12-23, second pass
+
+| Check | Result |
+| --- | --- |
+| Primary database | Already on the latest migration (16 of 16). A copy-only backup `RoamlyMvc_before_20261223.bak` is in the SQL Server backup folder. |
+| Full five-role flow | Passed in all four language and width combinations after the changes below. |
+| Nearby hotels | Keyless Google Maps embed in the package day form and the agency chat. Prices open on Google in a new tab. |
+| Invoices | Printable invoice per payment, transfer, refund and subscription; another account gets 404. An invoice email is queued with each new record. |
+| Assistant | Full-page chat. Account questions are answered from the database, scoped to the signed-in account. |
+| Real SMTP | One contact-form message was accepted by the configured server. Inbox arrival is for the owner to confirm. |
+
+Email verification now uses a 6-digit code instead of a link, and local email buttons follow the port the app is serving. The full flow passed after this change, including a rejected wrong code.
+
+## Payment order and status pages (2026-12-23)
+
+- Approved partners set their new password first, then choose a plan and pay. A partner that never paid cannot open a workspace.
+- Booking, partner subscription and traveler plan payments show the steps, a confirmation window and a result with the invoice.
+- Refused, missing, expired and failed requests show a Roamly page instead of a blank browser error.
+- The five-role flow passed in Arabic and English at 390 and 1440 px. A sweep of each role's pages found no failed requests or script errors.
+- Each account's landing page shows its next steps and what is waiting for it, read from its own records. The menu follows the working order. The flow passed after this change.
+- QA pass (2026-12-23): 264 page visits and 154 empty or invalid form submissions across the five roles gave no server errors. Plan buttons now show only to the matching account type.
+- Unpaid reservations can now be cancelled by the traveler, and a supplier can decline a service request. Verified: places are released, the other side is notified, a stranger gets 404, a cancelled booking cannot be paid, a paid booking is untouched, and overbooking is refused.
+- Traveler plans (2026-12-23): Single Trip, Monthly Unlimited and Annual Unlimited share one wording; My Trips shows the current plan. Walked through free save, block, credit, monthly and annual on the QA database.
+- Cleanup (2026-12-23): removed 14 view files that only redirect and their orphaned scripts/styles (old URLs still redirect), removed duplicate buttons, monthly traveler plan is 4.99 USD. Full flow (en 1440, ar 390) and page sweep passed.

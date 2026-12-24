@@ -19,7 +19,7 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
 {
     public sealed record Studio(PartnerProfile? Profile, List<Place> Places, List<AgencyPackage> Packages, List<PackageBooking> Bookings,
         List<AgencyTask> TravelerMessages, List<AgencyTask> SupplierQuotes, bool CreatePackage);
-    public sealed record AgencyTask(Guid Id, string Title, string Party, Guid? PackageId = null);
+    public sealed record AgencyTask(Guid Id, string Title, string Party, Guid? PackageId, string? TitleArabic);
     public sealed record PackageBooking(Guid Id, string Title, DateOnly Date, short Travelers, string Status, bool Confirmed);
     public sealed record Editor(AgencyPackage Package, List<Place> Places, List<PartnerProfile> Suppliers);
     public sealed record DayInput(short Number, int DestinationId, string? Title, string? Details,
@@ -49,14 +49,15 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
             .ThenBy(thread => thread.ConversationId).Take(5)
             .Select(thread => new AgencyTask(thread.ConversationId, thread.Package!.Title,
                 thread.ConversationParticipants.Where(member => member.AccountId != accountId)
-                    .Select(member => member.Account.DisplayName).FirstOrDefault() ?? "Traveler"))
+                    .Select(member => member.Account.DisplayName).FirstOrDefault() ?? "Traveler", null, thread.Package.TitleArabic))
             .ToListAsync(ct);
         var supplierQuotes = await db.CoordinationRequests.AsNoTracking()
             .Where(row => row.AgencyId == accountId && row.AgencyPackage.Status == "Draft" && row.Status == "Quoted" &&
                 row.QuoteExpiresUtc > now)
             .OrderBy(row => row.QuoteExpiresUtc).ThenBy(row => row.RequestId).Take(5)
-            .Select(row => new AgencyTask(row.RequestId, row.Activity, row.Supplier.BusinessName, row.PackageId))
+            .Select(row => new AgencyTask(row.RequestId, row.Activity, row.Supplier.BusinessName, row.PackageId, null))
             .ToListAsync(ct);
+        await this.ShowArabicTitles(db, await db.Bookings.Where(row => row.PartnerId == actor.AccountId).Select(row => row.BookingId).ToListAsync(ct), ct);
         return View(new Studio(await Partners("Agency").AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == actor.AccountId, ct),
             await NarrativePlaceOptions.Load(db, ct), await db.AgencyPackages.AsNoTracking().Where(row => row.AgencyId == actor.AccountId)
                 .OrderByDescending(row => row.UpdatedUtc).ToListAsync(ct),

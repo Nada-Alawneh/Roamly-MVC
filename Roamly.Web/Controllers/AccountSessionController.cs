@@ -65,19 +65,6 @@ public sealed class AccountSessionController(
                          new Claim("security-stamp", await users.GetSecurityStampAsync(user))], "Roamly.Applicant")));
                 return Ok(new { state = review?.Status == "Rejected" ? "rejected" : "pending", note = review?.Reason, canMessage });
             }
-            if (profile.RoleCode is "Supplier" or "Agency")
-            {
-                var now = DateTime.UtcNow;
-                if (!await PartnerAccess.Active(database, now).AnyAsync(row => row.AccountId == profile.AccountId, cancellationToken))
-                {
-                    await signIn.SignOutAsync();
-                    await HttpContext.SignInAsync("Roamly.Applicant", new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                         new Claim("security-stamp", await users.GetSecurityStampAsync(user)),
-                         new Claim("roamly-purpose", "partner-subscription")], "Roamly.Applicant")));
-                    return Ok(new { state = "subscriptionRequired" });
-                }
-            }
             if (string.IsNullOrWhiteSpace(input.NewPassword)) return Ok(new { state = "changePassword" });
             if (input.NewPassword == input.Password)
                 return BadRequest(new { message = "Choose a different password." });
@@ -88,6 +75,21 @@ public sealed class AccountSessionController(
                 return BadRequest(new { message = string.Join(" ", changed.Errors.Select(error => error.Description)) });
             await transaction.CommitAsync(cancellationToken);
             passwordForSignIn = input.NewPassword;
+        }
+        // A partner that never had a plan stays outside the workspace: it can only reach the plan page until it pays.
+        if (profile.RoleCode is "Supplier" or "Agency" &&
+            !await database.PlanPurchases.AnyAsync(row => row.AccountId == profile.AccountId && row.Status == "Paid" &&
+                row.ChargeKind == "Registration", cancellationToken) &&
+            !await database.PartnerProfiles.AnyAsync(row => row.AccountId == profile.AccountId && row.ManualAccessUntilUtc != null, cancellationToken))
+        {
+            var checkedPassword = await signIn.CheckPasswordSignInAsync(user, passwordForSignIn, lockoutOnFailure: true);
+            if (!checkedPassword.Succeeded) return Unauthorized();
+            await signIn.SignOutAsync();
+            await HttpContext.SignInAsync("Roamly.Applicant", new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                 new Claim("security-stamp", await users.GetSecurityStampAsync(user)),
+                 new Claim("roamly-purpose", "partner-subscription")], "Roamly.Applicant")));
+            return Ok(new { state = "subscriptionRequired" });
         }
         var result = await signIn.PasswordSignInAsync(user, passwordForSignIn, input.Remember, lockoutOnFailure: true);
         if (!result.Succeeded) return Unauthorized();

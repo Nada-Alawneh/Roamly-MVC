@@ -7,6 +7,8 @@ using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Payments;
 
+using Roamly.Web.Services.Email;
+
 namespace Roamly.Web.Controllers;
 
 [Authorize(Roles = "Traveler")]
@@ -14,19 +16,22 @@ namespace Roamly.Web.Controllers;
 [Route("traveler-plans")]
 public sealed class TravelerPlansController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users, PaymentEnvironment payments) : Controller
 {
-    public sealed record Checkout(string Name, string Code, decimal Price, string Currency, Guid Intent);
+    public sealed record Checkout(TravelerPlanCatalog.Copy Plan, decimal Price, string Currency, Guid Intent, TravelerPlanCatalog.Status? Status);
 
     [HttpGet("{code}")]
     [AllowAnonymous]
     public async Task<IActionResult> Index(string code, CancellationToken ct)
     {
-        var plan = await Available(code).Select(row => new Checkout(row.DisplayName, row.PlanCode,
-            row.PriceMinor / (decimal)Math.Pow(10, row.CurrencyCodeNavigation.MinorUnitDigits), row.CurrencyCode, Guid.NewGuid())).SingleOrDefaultAsync(ct);
-        if (plan is null) return NotFound();
+        var copy = TravelerPlanCatalog.For(code);
+        var plan = await Available(code).Select(row => new { Price = row.PriceMinor / (decimal)Math.Pow(10, row.CurrencyCodeNavigation.MinorUnitDigits), row.CurrencyCode })
+            .SingleOrDefaultAsync(ct);
+        if (plan is null || copy is null) return NotFound();
         if (User.Identity?.IsAuthenticated != true)
             return LocalRedirect("/travelerDashboard/sign-in.html?next=" + Uri.EscapeDataString("plan-" + code));
         if (!User.IsInRole("Traveler")) return Forbid();
-        return View(plan);
+        var owner = await users.GetUserAsync(User);
+        return View(new Checkout(copy, plan.Price, plan.CurrencyCode, Guid.NewGuid(),
+            owner is null ? null : await TravelerPlanCatalog.StatusAsync(db, owner.AccountId, ct)));
     }
 
     [HttpPost("{code}")]
@@ -48,24 +53,36 @@ public sealed class TravelerPlansController(RoamlyDbContext db, UserManager<Roam
             IF @result < 0 THROW 51076, 'Traveler billing is busy.', 1;
             """, ct);
         var reference = $"demo-subscription-traveler-{actor.AccountId:N}-{intent:N}";
-        if (!await db.PlanPurchases.AnyAsync(row => row.PaymentReference == reference, ct))
+        var purchased = await db.PlanPurchases.Where(row => row.PaymentReference == reference).Select(row => (Guid?)row.PurchaseId).FirstOrDefaultAsync(ct);
+        // A single itinerary credit is useless while planning is already unlimited, so it is not sold then.
+        if (purchased is null && plan.PeriodMonths is not > 0 && (await TravelerPlanCatalog.StatusAsync(db, actor.AccountId, ct)).Unlimited)
+        {
+            TempData["HostingNotice"] = "Your plan already includes unlimited itineraries. Nothing was charged.";
+            return LocalRedirect("/travelerDashboard/pricing.html#traveler-plans");
+        }
+        if (purchased is null)
         {
             var now = DateTime.UtcNow;
             DateTime? starts = null;
             if (plan.PeriodMonths is > 0)
                 starts = await db.PlanPurchases.Where(row => row.AccountId == actor.AccountId && row.ChargeKind == "Subscription"
                     && row.Status == "Paid" && row.EndsUtc > now).MaxAsync(row => row.EndsUtc, ct) ?? now;
+            var purchaseId = Guid.NewGuid();
+            purchased = purchaseId;
             db.PlanPurchases.Add(new PlanPurchase
             {
+                PurchaseId = purchaseId,
                 AccountId = actor.AccountId, PlanCode = plan.PlanCode, Status = "Paid", AmountMinor = plan.PriceMinor,
                 CurrencyCode = plan.CurrencyCode, PaymentReference = reference, PaidUtc = now,
                 ChargeKind = starts is null ? "TripCredit" : "Subscription", StartsUtc = starts ?? now,
                 EndsUtc = starts?.AddMonths(plan.PeriodMonths!.Value), CreditsRemaining = starts is null ? plan.TripCredits : null
             });
+            await InvoiceMail.QueueAsync(db, actor.AccountId, "subscription", purchaseId, TravelerPlanCatalog.For(plan.PlanCode)?.Name ?? plan.DisplayName, plan.PriceMinor, plan.CurrencyCode, ct);
             await db.SaveChangesAsync(ct);
         }
         await transaction.CommitAsync(ct);
-        return LocalRedirect("/billing?type=subscription");
+        TempData["PaidPlan"] = "yes";
+        return LocalRedirect($"/billing/subscription/{purchased}");
     }
 
     private IQueryable<Plan> Available(string code) => db.Plans.AsNoTracking().Where(row => row.PlanCode == code &&

@@ -26,11 +26,10 @@
         @foreach (var task in Model.TravelerMessages)
         {
             <div class="account-workspace__request-title">
-                <div><h3 data-user-content>@task.Title</h3><p data-user-content>@task.Party</p></div>
+                <div><h3 offer-title="@task.Title" offer-title-arabic="@task.TitleArabic"></h3><p data-user-content>@task.Party</p></div>
                 <a class="btn btn--soft" href="/package-changes/@task.Id">Open conversation</a>
             </div>
         }
-        <div class="account-workspace__actions"><a class="btn btn--soft" href="/package-changes">Package conversations</a></div>
     </section>
     <section class="account-workspace__card" aria-labelledby="agency-quotes">
         <h2 id="agency-quotes">Supplier quotes to review</h2>
@@ -38,11 +37,11 @@
         @foreach (var task in Model.SupplierQuotes)
         {
             <div class="account-workspace__request-title">
-                <div><h3 data-user-content>@task.Title</h3><p data-user-content>@task.Party</p></div>
+                <div><h3 offer-title="@task.Title" offer-title-arabic="@task.TitleArabic"></h3><p data-user-content>@task.Party</p></div>
                 <a class="btn btn--soft" href="/agencyDashboard/package-studio/@task.PackageId#activity-@task.Id">Review supplier quote</a>
             </div>
         }
-        <div class="account-workspace__actions"><a class="btn btn--soft" href="#agency-packages-title">Manage packages</a></div>
+        @if (Model.SupplierQuotes.Count > 0) { <div class="account-workspace__actions"><a class="btn btn--soft" href="#agency-packages-title">Manage packages</a></div> }
     </section>
 </div>
 <details class="account-workspace__card" id="agency-profile" open="@(Model.Profile is null)">
@@ -118,8 +117,8 @@
         {
             <article class="account-workspace__card" data-search-record>
                 <div class="account-workspace__request-title">
-                    <h3 data-user-content data-search-text>@booking.Title</h3>
-                    <span class="account-workspace__status" data-search-text>@booking.Status</span>
+                    <h3 data-search-text offer-title="@booking.Title" offer-booking="booking.Id"></h3>
+                    <span class="account-workspace__status" data-search-text>@(booking.Status == "PendingPayment" ? "Payment pending" : booking.Status)</span>
                 </div>
                 <p><time datetime="@booking.Date.ToString("yyyy-MM-dd")" data-search-text>@booking.Date.ToString("yyyy-MM-dd")</time> · @booking.Travelers <span>Travelers</span></p>
                 @if (booking.Confirmed)

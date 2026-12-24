@@ -1,6 +1,6 @@
+using System.Data;
 using Microsoft.AspNetCore.Authentication;
 using System.Security.Claims;
-using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -9,18 +9,21 @@ using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Payments;
 
+using Roamly.Web.Services.Email;
+
 namespace Roamly.Web.Controllers;
 
 [Authorize(AuthenticationSchemes = "Identity.Application,Roamly.Applicant")]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("subscriptions")]
-public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users, PaymentEnvironment mode) : Controller
+public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
+    SignInManager<RoamlyIdentityUser> signIn, PaymentEnvironment mode) : Controller
 {
     public sealed record Option(string Code, string Name, byte Months, long Price, string Currency, byte Digits);
     public sealed record Page(List<Option> Plans, bool Registered, long RegistrationFee, string? RegistrationCurrency,
-        byte RegistrationDigits, DateTime? ActiveUntil, DateTime? ScheduledUntil, bool Simulation, Guid Intent, bool FirstLogin,
-        DateTime? ManualAccessUntilUtc);
+        byte RegistrationDigits, DateTime? ActiveUntil, DateTime? ScheduledUntil, bool Simulation, Guid Intent,
+        DateTime? ManualAccessUntilUtc, string Workspace);
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -40,9 +43,10 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             await purchases.Where(row => row.ChargeKind == "Subscription" && row.StartsUtc <= now && row.EndsUtc > now)
                 .MaxAsync(row => row.EndsUtc, ct),
             await purchases.Where(row => row.ChargeKind == "Subscription" && row.EndsUtc > now).MaxAsync(row => row.EndsUtc, ct),
-            mode.IsSimulation(HttpContext), Guid.NewGuid(), !(await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded,
+            mode.IsSimulation(HttpContext), Guid.NewGuid(),
             await db.PartnerProfiles.Where(profile => profile.AccountId == owner.AccountId)
-                .Select(profile => profile.ManualAccessUntilUtc).SingleOrDefaultAsync(ct)));
+                .Select(profile => profile.ManualAccessUntilUtc).SingleOrDefaultAsync(ct),
+            owner.RoleCode == "Agency" ? "/agencyDashboard/package-studio" : "/supplierDashboard/catalog/overview"));
     }
 
     [HttpPost("")]
@@ -55,7 +59,7 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             scenario is not ("Success" or "Declined" or "Abandoned")) return BadRequest();
         if (scenario != "Success")
         {
-            TempData["HostingError"] = scenario == "Declined" ? "The simulated subscription payment was declined." :
+            TempData["HostingError"] = scenario == "Declined" ? "The subscription payment was declined." :
                 "The simulated subscription checkout was abandoned.";
             return RedirectToAction(nameof(Index));
         }
@@ -87,15 +91,28 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
         var paidThrough = await purchases.Where(row => row.ChargeKind == "Subscription" && row.EndsUtc > now)
             .MaxAsync(row => row.EndsUtc, ct);
         var start = paidThrough ?? now;
+        var registrationId = Guid.NewGuid();
+        var purchaseId = Guid.NewGuid();
         if (registration is not null)
-            db.PlanPurchases.Add(new PlanPurchase { AccountId = owner.AccountId, PlanCode = registration.PlanCode,
+            db.PlanPurchases.Add(new PlanPurchase { PurchaseId = registrationId, AccountId = owner.AccountId, PlanCode = registration.PlanCode,
                 ChargeKind = "Registration", Status = "Paid", AmountMinor = registration.PriceMinor,
                 CurrencyCode = registration.CurrencyCode, PaymentReference = $"{reference}-registration", PaidUtc = now });
-        db.PlanPurchases.Add(new PlanPurchase { AccountId = owner.AccountId, PlanCode = plan.PlanCode,
+        db.PlanPurchases.Add(new PlanPurchase { PurchaseId = purchaseId, AccountId = owner.AccountId, PlanCode = plan.PlanCode,
             ChargeKind = "Subscription", Status = "Paid", AmountMinor = plan.PriceMinor, CurrencyCode = plan.CurrencyCode,
             StartsUtc = start, EndsUtc = start.AddMonths(plan.PeriodMonths!.Value), PaymentReference = reference, PaidUtc = now });
+        if (registration is not null)
+            await InvoiceMail.QueueAsync(db, owner.AccountId, "subscription", registrationId, registration.DisplayName, registration.PriceMinor, registration.CurrencyCode, ct);
+        await InvoiceMail.QueueAsync(db, owner.AccountId, "subscription", purchaseId, plan.DisplayName, plan.PriceMinor, plan.CurrencyCode, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        // The plan is paid, so an applicant session becomes a full one and the workspace opens without another sign-in.
+        if (!(await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded &&
+            await users.Users.SingleOrDefaultAsync(row => row.AccountId == owner.AccountId, ct) is { } member)
+        {
+            await signIn.SignInAsync(member, isPersistent: false);
+            await HttpContext.SignOutAsync("Roamly.Applicant");
+        }
+        TempData["PaidInvoice"] = purchaseId.ToString();
         TempData["HostingNotice"] = paidThrough is null ? "Subscription activated." : "Renewal scheduled.";
         return RedirectToAction(nameof(Index));
     }
@@ -110,10 +127,9 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
     {
         var full = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
         var principal = full.Principal ?? (await HttpContext.AuthenticateAsync("Roamly.Applicant")).Principal;
-        if (principal is null || await users.GetUserAsync(principal) is not { } identity) return null;
-        if (!full.Succeeded && (!identity.MustChangePassword || principal.FindFirstValue("roamly-purpose") != "partner-subscription" ||
+        if (principal is null || await users.GetUserAsync(principal) is not { MustChangePassword: false } identity) return null;
+        if (!full.Succeeded && (principal.FindFirstValue("roamly-purpose") != "partner-subscription" ||
             principal.FindFirstValue("security-stamp") != await users.GetSecurityStampAsync(identity))) return null;
-        if (full.Succeeded && identity.MustChangePassword) return null;
         var owner = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == identity.AccountId &&
             !row.IsSuspended && (row.RoleCode == "Agency" || row.RoleCode == "Supplier"), ct);
         if (owner is null || (full.Succeeded && !principal.IsInRole(owner.RoleCode)) ||

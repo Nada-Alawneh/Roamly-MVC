@@ -388,3 +388,76 @@ html:not([lang="ar"]) .guide-ar, html[lang="ar"] .guide-en { display: none; }
     object-fit: contain;
     background: #101a2d;
 }
+
+/* Record pages: headings need room to breathe, and links must read as links. */
+.account-workspace__content :is(h1, h2, h3, h4) { line-height: 1.35; }
+.account-workspace__content .account-workspace__card > h1 {
+    margin-block: 0 .75rem;
+    font-size: clamp(1.55rem, 3.4vw, 2.2rem);
+}
+.account-workspace__content .account-workspace__card > h1 + h2 { font-size: 1.15rem; }
+.account-workspace__content .account-workspace__card > :is(p, dl, form, .account-workspace__actions) + :is(h2, h3) { margin-block-start: 1.25rem; }
+.account-workspace__content > p { margin: 0; }
+.account-workspace__content > p > a,
+.account-workspace__content > a:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    font-weight: 700;
+}
+:is(.account-workspace__content > p, .account-workspace__card, .account-workspace__card p) > a:not([class]) {
+    color: #74490c;
+    text-decoration: underline;
+    text-underline-offset: .22em;
+}
+:is(.account-workspace__content > p, .account-workspace__card, .account-workspace__card p) > a:not([class]):hover { color: #101a2d; }
+.account-workspace__content .btn {
+    min-inline-size: 44px;
+    padding: .65rem 1.05rem;
+}
+.account-workspace__content .btn:not([class*="btn--"]) {
+    border: 1px solid #d9c8ab;
+    background: #fffdf8;
+    color: #101a2d;
+}
+.account-workspace__content .btn:not([class*="btn--"]):hover { background: #f5dfb4; filter: none; }
+.account-workspace__card > .account-workspace__actions { margin-block: .75rem; }
+.account-workspace__card > .btn { margin-block-start: .5rem; }
+.account-workspace__card > :last-child { margin-block-end: 0; }
+.agreement-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
+.arrangement-comparison dd.agreement-terms { font-weight: 500; line-height: 1.6; }
+@media (max-width: 560px) {
+    .arrangement-comparison { grid-template-columns: minmax(0, 1fr); }
+}
+.account-workspace:not(.role-workspace) { display: flex; flex-direction: column; }
+.account-workspace:not(.role-workspace) > main { flex: 1 0 auto; }
+.hosting-form > :is(label:has(textarea), p, div:has(> .btn)) { grid-column: 1 / -1; }
+
+.hotel-map { display: grid; gap: .75rem; }
+.hotel-map__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.hotel-map__frame { inline-size: 100%; block-size: clamp(17rem, 45vh, 26rem); border: 1px solid #bb954f; border-radius: 1rem; background: #eee7d8; }
+.hotel-map p { margin: 0; }
+
+.invoice { max-inline-size: 46rem; margin-inline: auto; border-block-start: 4px solid #c49a49; }
+.invoice__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-block-end: 1rem; margin-block-end: 1rem; border-block-end: 3px solid #c49a49; }
+.invoice__head h1, .invoice__head p { margin: 0; color: #101a2d; }
+.invoice__head h1 { font-size: 1.4rem; }
+.invoice__lines { inline-size: 100%; border-collapse: collapse; margin-block: 1rem; }
+.invoice__lines :is(th, td) { padding: .7rem .5rem; text-align: start; border-block-end: 1px solid #ded5c5; vertical-align: top; }
+.invoice__lines :is(th, td):last-child { text-align: end; white-space: nowrap; }
+.invoice__lines tfoot :is(th, td) { font-weight: 800; font-size: 1.1rem; }
+.invoice__foot { color: #62573e; text-align: center; }
+@media print {
+    .invoice-actions, .role-workspace__rail, .workspace-topbar, .workspace-footer, .site-header, .site-footer, .roamly-ai-widget { display: none !important; }
+    .invoice { box-shadow: none; }
+    .invoice__head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.otp-card { max-inline-size: 30rem; margin-inline: auto; }
+.otp-card input.otp-input { block-size: 3.25rem; min-block-size: 0; flex: none; padding-block: 0; font-size: 1.6rem; letter-spacing: .5em; text-align: center; }
+
+.cancel-reservation > summary { list-style: none; cursor: pointer; }
+.cancel-reservation > summary::-webkit-details-marker { display: none; }
+.cancel-reservation[open] { flex-basis: 100%; }
+.cancel-reservation form { margin-block-start: .75rem; padding: .75rem; border: 1px solid #e0b4ad; border-radius: .75rem; background: #fdf4f2; }
+.cancel-reservation .cancel-reservation__confirm { border: 1px solid #a5382b; color: #a5382b; }

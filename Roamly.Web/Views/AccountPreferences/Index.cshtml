@@ -8,6 +8,8 @@
     <h1>Account Settings</h1>
     <div class="account-workspace__actions"><a class="btn btn--soft" href="#profile">My Profile</a><a class="btn btn--soft" href="#preferences">Preferences</a></div>
 </header>
+<link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+@await Html.PartialAsync("_TravelerPlanStatus")
 <form class="account-workspace__card account-workspace__review hosting-form" method="post" action="/account/preferences">
     @Html.AntiForgeryToken()
     <h2 class="hosting-form__wide" id="profile">My Profile</h2>

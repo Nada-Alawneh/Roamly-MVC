@@ -6,6 +6,7 @@ using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Payments;
 using Roamly.Web.Services.Agreements;
+using Roamly.Web.Services.Catalog;
 
 namespace Roamly.Web.Controllers;
 
@@ -16,7 +17,7 @@ namespace Roamly.Web.Controllers;
 public sealed class BookingCheckoutController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
     PaymentEnvironment mode, JoPaccSandboxCheckout gateway, SimulatedBookingPayment simulator) : Controller
 {
-    public sealed record Page(Booking Booking, JoPaccCheckoutAttempt? Attempt, bool Sandbox, bool Simulation, bool CanRetry);
+    public sealed record Page(Booking Booking, JoPaccCheckoutAttempt? Attempt, bool Sandbox, bool Simulation, bool CanRetry, Guid? Receipt);
     private bool Sandbox => mode.IsJoPaccSandbox(HttpContext);
     private bool Simulation => mode.IsSimulation(HttpContext);
 
@@ -34,8 +35,11 @@ public sealed class BookingCheckoutController(RoamlyDbContext db, UserManager<Ro
             return LocalRedirect($"/agreements/booking/{id}");
         var retry = Simulation && await db.BookingPayouts.AnyAsync(row => row.BookingId == id && row.Status == "Failed" &&
             db.PaymentShares.Any(share => share.BookingId == id && share.ProviderCode == "JoPACC-Simulation"), ct);
+        await this.ShowArabicTitles(db, [id], ct);
         return View(new Page(booking, await db.JoPaccCheckoutAttempts.AsNoTracking().SingleOrDefaultAsync(row => row.BookingId == id, ct),
-            Sandbox, Simulation, retry));
+            Sandbox, Simulation, retry, await db.PaymentShares.AsNoTracking()
+                .Where(row => row.BookingId == id && row.PayerId == actor && row.PaidUtc != null)
+                .Select(row => (Guid?)row.ShareId).FirstOrDefaultAsync(ct)));
     }
 
     [HttpPost("{id:guid}/sandbox")]

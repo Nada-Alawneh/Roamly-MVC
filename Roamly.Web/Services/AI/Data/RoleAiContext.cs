@@ -9,8 +9,9 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
     public sealed record Record(Guid Id, string Label, string Status, string? ArabicLabel = null);
     public sealed record Context(string Task, object Facts, string? RecordSummary = null);
     public sealed record PublicOffer(string Title, string Destination, string Kind, decimal Price, string Currency, string Unit);
+    public sealed record PublicOfferList(string? Note, PublicOffer[] Offers);
 
-    public async Task<PublicOffer[]> PublicOffers(string question, string? previousQuestion, CancellationToken ct)
+    public async Task<PublicOfferList> PublicOffers(string question, string? previousQuestion, bool arabic, CancellationToken ct)
     {
         var places = await db.Places.AsNoTracking().Where(row => row.IsActive)
             .Select(row => new { row.PlaceId, row.EnglishName, row.ArabicName }).ToListAsync(ct);
@@ -20,15 +21,24 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
         if (selected.Length == 0)
             selected = places.Where(place => combined.Contains(place.EnglishName, StringComparison.OrdinalIgnoreCase) ||
                 combined.Contains(place.ArabicName, StringComparison.Ordinal)).ToArray();
-        var ids = selected.Select(place => place.PlaceId).ToArray();
+        var found = await Offers(selected.Select(place => place.PlaceId).ToArray(), arabic, ct);
+        if (found.Length > 0 || selected.Length == 0) return new PublicOfferList(null, found);
+        var names = string.Join(", ", selected.Select(place => arabic ? place.ArabicName : place.EnglishName));
+        var elsewhere = await Offers([], arabic, ct);
+        return new PublicOfferList(elsewhere.Length == 0 ? null
+            : $"No published offers for {names}. Say so, then mention that the listed offers are in the other destinations shown.", elsewhere);
+    }
+
+    private async Task<PublicOffer[]> Offers(int[] ids, bool arabic, CancellationToken ct)
+    {
         var services = (await catalog.PublicAsync(ct)).Where(row => row.PriceMinor > 0 && row.Capacity > 0 &&
             (ids.Length == 0 || ids.Contains(row.PlaceId))).Take(4)
-            .Select(row => new PublicOffer(row.Title, row.Place, "Service", row.PriceMinor / (decimal)Math.Pow(10, row.Digits),
+            .Select(row => new PublicOffer(arabic ? row.TitleArabic ?? row.Title : row.Title, arabic ? row.ArabicPlace : row.Place, "Service", row.PriceMinor / (decimal)Math.Pow(10, row.Digits),
                 row.Currency, row.PricingUnit));
         var packages = await AgencyPackageAvailability.Published(db, DateTime.UtcNow)
             .Where(row => ids.Length == 0 || ids.Contains(row.PlaceId))
-            .OrderBy(row => row.StartDate).Take(4).Select(row => new { row.Title, Destination = row.Place.EnglishName,
-                row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits }).ToListAsync(ct);
+            .OrderBy(row => row.StartDate).Take(4).Select(row => new { Title = arabic ? row.TitleArabic ?? row.Title : row.Title,
+                Destination = arabic ? row.Place.ArabicName : row.Place.EnglishName, row.PriceMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits }).ToListAsync(ct);
         return services.Concat(packages.Select(row => new PublicOffer(row.Title, row.Destination, "Package",
             row.PriceMinor / (decimal)Math.Pow(10, row.MinorUnitDigits), row.CurrencyCode, "Person"))).ToArray();
     }
@@ -152,8 +162,8 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
                 if (request is null) return null;
                 var jordanTime = TimeZoneInfo.ConvertTimeFromUtc(request.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime);
                 var hostSummary = arabic
-                    ? $"الطبخة: {request.Dish} · الضيوف: {request.PartySize} · الموعد بتوقيت الأردن: {jordanTime:yyyy-MM-dd HH:mm} · أجر الاستضافة: {request.Fee:0.###} {request.CurrencyCode}."
-                    : $"Dish: {request.Dish} · Guests: {request.PartySize} · Jordan time: {jordanTime:yyyy-MM-dd HH:mm} · Hosting fee: {request.Fee:0.###} {request.CurrencyCode}.";
+                    ? $"الطبخة: {request.Dish} · الضيوف: {request.PartySize} · الموعد بتوقيت الأردن: {jordanTime:yyyy-MM-dd HH:mm} · أجر الاستضافة: {request.Fee:0.###} {(arabic && request.CurrencyCode == "JOD" ? "دينار أردني" : request.CurrencyCode)}."
+                    : $"Dish: {request.Dish} · Guests: {request.PartySize} · Jordan time: {jordanTime:yyyy-MM-dd HH:mm} · Hosting fee: {request.Fee:0.###} {(arabic && request.CurrencyCode == "JOD" ? "دينار أردني" : request.CurrencyCode)}.";
                 return new Context("Explain the recorded hosting request using labels only in the requested language. The fee is the agreed amount for hosting. The record does not establish payment. Never decide for the host or disclose private meeting details.", new
                 {
                     request.Dish, request.PartySize,

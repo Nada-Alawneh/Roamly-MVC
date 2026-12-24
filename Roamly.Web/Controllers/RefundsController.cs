@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Payments;
+using Roamly.Web.Services.Catalog;
+
+using Roamly.Web.Services.Email;
 
 namespace Roamly.Web.Controllers;
 
@@ -24,8 +27,10 @@ public sealed class RefundsController(RoamlyDbContext db, UserManager<RoamlyIden
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         if (await Actor(ct) is not { RoleCode: "Admin" }) return Forbid();
-        return View(await db.BookingRefunds.AsNoTracking().OrderByDescending(row => row.RequestedUtc).Take(100)
-            .Select(row => new Entry(row.BookingId, row.Booking.OfferTitle, row.Status, row.RequestedUtc)).ToListAsync(ct));
+        var requests = await db.BookingRefunds.AsNoTracking().OrderByDescending(row => row.RequestedUtc).Take(100)
+            .Select(row => new Entry(row.BookingId, row.Booking.OfferTitle, row.Status, row.RequestedUtc)).ToListAsync(ct);
+        await this.ShowArabicTitles(db, requests.Select(row => row.BookingId), ct);
+        return View(requests);
     }
 
     [HttpGet("{id:guid}")]
@@ -38,6 +43,7 @@ public sealed class RefundsController(RoamlyDbContext db, UserManager<RoamlyIden
         if (booking is null) return NotFound();
         var refund = await db.BookingRefunds.AsNoTracking().SingleOrDefaultAsync(row => row.BookingId == id, ct);
         var enabled = mode.IsSimulation(HttpContext);
+        await this.ShowArabicTitles(db, [id], ct);
         return View(new Page(booking, refund,
             enabled && (booking.TravelerId == actor.AccountId || booking.PartnerId == actor.AccountId) && refund is null && await HasSimulatedCapture(booking, ct),
             enabled && actor.RoleCode == "Admin" && refund?.Status == "Requested"));
@@ -57,7 +63,7 @@ public sealed class RefundsController(RoamlyDbContext db, UserManager<RoamlyIden
         var booking = await Visible(actor).SingleOrDefaultAsync(row => row.BookingId == id && (row.TravelerId == actor.AccountId || row.PartnerId == actor.AccountId), ct);
         if (booking is null) return NotFound();
         if (!await HasSimulatedCapture(booking, ct))
-            return Notice(id, "Only a confirmed simulated payment can be refunded here.");
+            return Notice(id, "Only a confirmed, paid booking can be refunded here.");
         if (await db.BookingRefunds.AnyAsync(row => row.BookingId == id, ct))
             return RedirectToAction(nameof(Detail), new { id });
 
@@ -105,6 +111,7 @@ public sealed class RefundsController(RoamlyDbContext db, UserManager<RoamlyIden
             refund.Status = "Refunded";
             refund.Reference = $"demo-refund-{refund.Id:N}";
             Notify(refund, [booking.TravelerId, booking.PartnerId], "Refund completed");
+            await InvoiceMail.QueueAsync(db, booking.TravelerId, "refund", refund.Id, booking.OfferTitle, refund.AmountMinor, booking.CurrencyCode, ct);
         }
         else
         {

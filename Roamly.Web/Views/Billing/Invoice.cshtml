@@ -1,0 +1,42 @@
+@model Roamly.Web.Controllers.BillingController.InvoicePage
+@{
+    Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
+    var row = Model.Record;
+    var number = Roamly.Web.Services.Email.InvoiceMail.Number(row.Id);
+    ViewData["Title"] = "Invoice " + number;
+    var kind = row.Type switch { "payment" => "Booking invoice", "subscription" => "Subscription invoice",
+        "commission" => "Commission statement", "refund" => "Refund receipt", _ => "Transfer statement" };
+    var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
+    var amount = (row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString("F" + row.Digits) + " " + row.Currency;
+}
+@if (TempData["PaidPlan"] is not null)
+{
+    <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+    <section class="account-workspace__card pay-success invoice-actions" role="status">
+        <h2>Payment successful</h2>
+        <p>Your plan is active.</p>
+        <div class="account-workspace__actions"><a class="btn btn--primary" href="/jordan/plan?result=true">Continue my itinerary</a></div>
+    </section>
+}
+<div class="account-workspace__actions invoice-actions">
+    <a class="btn btn--soft" href="/billing">Back to billing</a>
+    <button type="button" class="btn btn--primary" onclick="window.print()">Print or save as PDF</button>
+</div>
+<article class="account-workspace__card invoice">
+    <header class="invoice__head">
+        <img src="/shared/assets/img/logo.png" alt="Roamly" width="150" height="60">
+        <div><h1>@kind</h1><p dir="ltr">@number</p></div>
+    </header>
+    <dl class="account-workspace__request-details">
+        <div><dt>Account</dt><dd data-user-content>@Model.Party</dd></div>
+        <div><dt>Date and time in Jordan</dt><dd>@date.ToString("yyyy-MM-dd HH:mm")</dd></div>
+        <div><dt>Status</dt><dd>@row.Status</dd></div>
+        @if (row.BookingId is Guid booking) { <div><dt>Booking reference</dt><dd style="overflow-wrap:anywhere">@booking</dd></div> }
+    </dl>
+    <table class="invoice__lines">
+        <thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
+        <tbody><tr>@if (row.Type == "subscription") { <td>@row.Title</td> } else { <td offer-title="@row.Title" offer-booking="row.BookingId"></td> }<td dir="auto">@amount</td></tr></tbody>
+        <tfoot><tr><th scope="row">Total</th><td dir="auto">@amount</td></tr></tfoot>
+    </table>
+    <p class="invoice__foot">From the whole world to Jordan.</p>
+</article>
