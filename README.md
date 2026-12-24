@@ -73,7 +73,7 @@ Then open **http://localhost:5219**.
 
 For the AI features, install [Ollama](https://ollama.com) and run `ollama pull gemma3:4b`.
 
-**Learn more:** [Project report](docs/roamly-docs/Roamly_Documentation.pdf) · [Roadmap](docs/roadmap.md) · [Test checklist](QA_CHECKLIST.md)
+For more details, read the [project report](docs/roamly-docs/Roamly_Documentation.pdf).
 
 ## بالعربي
 
