@@ -117,7 +117,7 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             await HttpContext.SignOutAsync("Roamly.Applicant");
         }
         TempData["PaidInvoice"] = purchaseId.ToString();
-        TempData["HostingNotice"] = paidThrough is null ? "Subscription activated." : "Renewal scheduled.";
+        TempData["PaidRenewal"] = paidThrough is not null;
         return RedirectToAction(nameof(Index));
     }
 

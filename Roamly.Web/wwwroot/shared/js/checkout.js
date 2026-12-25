@@ -11,7 +11,10 @@
     event.preventDefault();
     pending = form;
     const item = form.dataset.itemFrom ? document.querySelector(form.dataset.itemFrom) : null;
-    dialog.querySelector("[data-pay-item]").textContent = item ? item.textContent.trim() : form.dataset.item || "";
+    const name = dialog.querySelector("[data-pay-item]");
+    // An offer title is already in the right language; a plan name still needs translating.
+    name.toggleAttribute("data-user-content", Boolean(item));
+    name.textContent = item ? item.textContent.trim() : form.dataset.item || "";
     dialog.querySelector("[data-pay-amount]").textContent = form.dataset.amount || "";
     reset();
     dialog.showModal();

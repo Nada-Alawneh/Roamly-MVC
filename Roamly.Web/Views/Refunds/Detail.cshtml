@@ -9,8 +9,8 @@
 @{ var (back, backLabel) = User.IsInRole("Admin") ? ("/refunds", "Refund requests") : User.IsInRole("Traveler") ? ($"/jordan/my-trips#booking-{booking.BookingId}", "Back to My Trips")
     : (Roamly.Web.Services.Agreements.BookingSignatures.PartnerPage(booking) + $"#booking-{booking.BookingId}", "Back to bookings"); }
 <p class="workspace-back"><a href="@back">@backLabel</a></p>
+<h1>Booking refund</h1>
 <section class="account-workspace__card">
-    <h1>Booking refund</h1>
     <h2 offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h2>
     <dl class="account-workspace__request-details">
         <div><dt>Booking status</dt><dd>@(booking.Status == "PendingPayment" ? "Payment pending" : booking.Status)</dd></div>
@@ -26,14 +26,17 @@
     @if (booking.ConfirmedUtc is not null && !User.IsInRole("Admin")) { <p><a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a></p> }
     @if (Model.CanRequest)
     {
+        <p>@(User.IsInRole("Traveler") ? "Roamly reviews your request. If it is approved, the booking is cancelled and the full amount goes back to you." : "Roamly reviews your request. If it is approved, the booking is cancelled and the full amount goes back to the traveler.")</p>
         <form method="post" action="/refunds/@booking.BookingId/request" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
             <label>Reason <textarea class="input" name="reason" rows="3" minlength="3" maxlength="500" required></textarea></label>
             <div><button class="btn btn--primary" type="submit">Request full refund</button></div>
         </form>
     }
+    @if (refund?.Status == "Requested" && !Model.CanReview) { <p>Roamly is reviewing this request. You get a notification when it is decided.</p> }
     @if (Model.CanReview)
     {
+        <p>If you approve, the booking is cancelled and the traveler gets the full amount back.</p>
         <form method="post" action="/refunds/@booking.BookingId/review" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
             <label>Review note <textarea class="input" name="note" rows="3" minlength="3" maxlength="500" required></textarea></label>

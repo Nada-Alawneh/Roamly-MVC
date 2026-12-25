@@ -16,9 +16,10 @@
     var each = (booking.GrossMinor / (decimal)Math.Pow(10, digits) / Math.Max((short)1, booking.PartySize)).ToString($"F{digits}") + " " + booking.CurrencyCode;
 }
 @section Styles {
-    <link rel="stylesheet" href="/shared/css/jopacc-checkout.css">
+    <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
 }
 <p class="workspace-back"><a href="/jordan/my-trips#booking-@booking.BookingId">Back to My Trips</a></p>
+<h1>Booking payment</h1>
 @if (paid || isOpen) {
     @await Html.PartialAsync("_CheckoutSteps", (steps, paid ? steps.Length : steps.Length - 2))
 }
@@ -47,7 +48,6 @@
     </dl>
 </aside>
 <section class="account-workspace__card">
-    <h1>Booking payment</h1>
     <dl class="account-workspace__request-details">
         <div><dt>Booking status</dt><dd>@(booking.Status == "PendingPayment" ? "Payment pending" : booking.Status)</dd></div>
     </dl>

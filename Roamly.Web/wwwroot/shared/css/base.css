@@ -17,7 +17,7 @@
   --roamly-navy-light: #17233d;
   --roamly-gold-text: #76571f;
 
-  /* Slate (text, surfaces, borders) */
+  /* Navy greys for text, cream and sand for surfaces and borders */
   --slate-950: #0b1225;
   --slate-900: #0f172a;
   --slate-800: #1e293b;
@@ -25,23 +25,23 @@
   --slate-600: #475569;
   --slate-500: #64748b;
   --slate-400: #94a3b8;
-  --slate-300: #cbd5e1;
-  --slate-200: #e2e8f0;
-  --slate-100: #f1f5f9;
-  --slate-50: #f8fafc;
+  --slate-300: #d8cfbf;
+  --slate-200: #e6dcc8;
+  --slate-100: #f4eee1;
+  --slate-50: #fbf8f1;
   --gray-400: #9ca3af;
   --white: #ffffff;
 
-  /* Brand amber */
-  --brand: #eca828;
-  --amber-400: #fbbf24;
-  --amber-500: #f59e0b;
-  --amber-600: #d97706;
-  --amber-700: #b45309;
-  --amber-800: #92400e;
-  --amber-900: #78350f;
-  --amber-200: #fde68a;
-  --amber-50: #fffbeb;
+  /* Roamly gold: 500 and lighter for fills and dark surfaces, 600 and darker for text on cream */
+  --brand: #c49a49;
+  --amber-400: #e5b95c;
+  --amber-500: #d3a64f;
+  --amber-600: #8a6424;
+  --amber-700: #76571f;
+  --amber-800: #5f4518;
+  --amber-900: #4a3612;
+  --amber-200: #f2dca6;
+  --amber-50: #fff9ed;
 
   /* Accents */
   --emerald-400: #34d399;
@@ -52,24 +52,24 @@
   --emerald-200: #a7f3d0;
   --emerald-100: #d1fae5;
   --emerald-50: #ecfdf5;
-  --sky-400: #38bdf8;
-  --sky-600: #0284c7;
-  --sky-700: #0369a1;
-  --sky-200: #bae6fd;
-  --sky-50: #f0f9ff;
+  --sky-400: #e5b95c;
+  --sky-600: #8a6424;
+  --sky-700: #76571f;
+  --sky-200: #e0d0ac;
+  --sky-50: #f7ecd3;
   --rose-400: #fb7185;
   --rose-500: #f43f5e;
   --rose-600: #e11d48;
   --rose-700: #be123c;
   --rose-100: #ffe4e6;
   --rose-50: #fff1f2;
-  --purple-600: #9333ea;
-  --purple-50: #faf5ff;
-  --phone-yellow: #ffd43b;
+  --purple-600: #2c3f66;
+  --purple-50: #eceff5;
+  --phone-yellow: #e5b95c;
 
   /* Gradients */
-  --grad-amber: linear-gradient(135deg, var(--amber-500) 0%, var(--brand) 50%, var(--amber-600) 100%);
-  --grad-gold: linear-gradient(90deg, #facc15 0%, #ca8a04 100%);
+  --grad-amber: linear-gradient(180deg, #e6c275 0%, #cfa24c 100%);
+  --grad-gold: var(--grad-amber);
   --grad-hero: linear-gradient(135deg, var(--slate-900) 0%, var(--slate-800) 60%, var(--slate-900) 100%);
 
   /* Shadows */
@@ -189,6 +189,7 @@ table { border-collapse: collapse; }
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 10px 18px;
   border-radius: var(--radius-md);
   font-weight: 800;
   white-space: nowrap;
@@ -200,7 +201,7 @@ table { border-collapse: collapse; }
 .btn:active { transform: translateY(1px); }
 
 /* sizes */
-.btn--sm { padding: 8px 16px; font-size: 12px; line-height: 16px; }
+.btn--sm { min-height: 40px; padding: 8px 16px; font-size: 13px; line-height: 18px; }
 .btn--md { padding: 10px 20px; font-size: 14px; line-height: 20px; font-weight: 700; }
 .btn--lg { padding: 14px 32px; font-size: 14px; line-height: 20px; }
 .btn--xl { min-height: 56px; padding: 16px 32px; border-radius: var(--radius-lg); font-size: 16px; line-height: 24px; }
@@ -210,7 +211,7 @@ table { border-collapse: collapse; }
 .btn--primary {
   background: var(--grad-amber);
   color: var(--slate-900);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 6px 16px -6px rgba(138, 100, 36, 0.45);
 }
 
 .btn--dark {
@@ -289,7 +290,7 @@ table { border-collapse: collapse; }
 
 /* Compact uppercase label used in modals */
 .field__label--caps {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 15px;
   text-transform: uppercase;
 }
@@ -313,7 +314,7 @@ table { border-collapse: collapse; }
 .input:focus {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(236, 168, 40, 0.2);
+  box-shadow: 0 0 0 3px rgba(196, 154, 73, 0.2);
 }
 
 .input--sm { font-size: 12px; line-height: 16px; padding: 12px; }
@@ -341,13 +342,13 @@ select.input {
   text-transform: uppercase;
 }
 
-.pill--xs { padding: 2.5px 12px; font-size: 10px; line-height: 15px; }
+.pill--xs { padding: 2.5px 12px; font-size: 12px; line-height: 15px; }
 .pill--emerald { background: var(--emerald-50); color: var(--emerald-600); }
 .pill--slate { background: var(--slate-100); color: var(--slate-500); }
 .pill--sky { background: var(--sky-50); color: var(--sky-700); }
 .pill--amber-outline {
-  background: rgba(236, 168, 40, 0.1);
-  border: 1px solid rgba(236, 168, 40, 0.3);
+  background: rgba(196, 154, 73, 0.1);
+  border: 1px solid rgba(196, 154, 73, 0.3);
   color: var(--amber-500);
   padding: 3px 12px;
 }
@@ -426,3 +427,8 @@ html:has(dialog:modal) {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+small { font-size: max(.875em, 12px); }
+
+/* On the cream page itself a soft button keeps a visible edge. */
+.btn--soft { border: 1px solid #ddcfb1; }

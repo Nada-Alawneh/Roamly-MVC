@@ -1,4 +1,4 @@
-.trip-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.trip-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
 .trip-way { display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; border: 1px solid #d9c8ab; border-block-start: 3px solid #c49a49; border-radius: 1rem; background: #fffdf8; color: #101b30; box-shadow: 0 8px 25px #13213b12; text-align: start; }
 .trip-way__media { position: relative; }
 .trip-way__media img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; object-fit: cover; }

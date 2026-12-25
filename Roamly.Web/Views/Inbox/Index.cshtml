@@ -23,7 +23,12 @@
         <button class="btn btn--primary" type="submit">Message Roamly about your application</button>
     </form>
 }
-@if (Model.Threads.Count == 0) { <p class="account-workspace__card">No conversations yet.</p> }
+@if (Model.Threads.Count == 0)
+{
+    @await Html.PartialAsync("_EmptyState", Model.UnreadOnly || Model.RoleFilter is not null ? ("Nothing in this list.", "/inbox", "Show all conversations")
+        : User.IsInRole("Traveler") ? ("No conversations yet. Open an offer and write to its supplier or travel agency.", "/jordan/offers", "Browse offers")
+        : ("No conversations yet. New messages appear here.", (string?)null, (string?)null))
+}
 @if (Model.Threads.Count > 6) { @await Html.PartialAsync("_WorkspaceSearch", "inbox-thread-list") }
 <div class="inbox-list" id="inbox-thread-list" data-list-pager="8">
 @foreach (var thread in Model.Threads)

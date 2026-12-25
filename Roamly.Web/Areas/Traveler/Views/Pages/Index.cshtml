@@ -8,11 +8,11 @@
   <meta name="description" content="Discover Jordan through local stories, personal itineraries, experiences and complete trips.">
   <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="../shared/css/base.css">
-  <link rel="stylesheet" href="../shared/css/layout.css">
-  <link rel="stylesheet" href="../shared/css/components.css">
-  <link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="../shared/css/features.css"></head>
+  <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
+  <link rel="stylesheet" href="/shared/css/layout.css" asp-append-version="true">
+  <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true">
+  <link rel="stylesheet" href="/travelerDashboard/css/home.css" asp-append-version="true">
+<link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true"></head>
 <body class="home-page">
   @await Html.PartialAsync("_TravelerHeader")
 
@@ -28,13 +28,6 @@
         <svg class="jet-icon" viewBox="0 0 24 24" fill="currentColor">
           <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
         </svg>
-      </div>
-      <div class="flight-hud">
-        <div class="hud-radar-pulse"></div>
-        <div class="hud-info">
-          <span class="hud-flight-num">FLIGHT ROAMLY-2026</span>
-          <span class="hud-terminal" id="hudTerminal">GATE 01: TAKEOFF</span>
-        </div>
       </div>
     </div>
 
@@ -63,9 +56,6 @@
           <button type="button" class="btn-hero-glass" data-film-open="home-jordan-film"><i class="fa-solid fa-play" aria-hidden="true"></i> <span>Watch Jordan with Joe Hattab</span></button>
         </div>
         <div class="hero-proof-bar">
-          <div class="hero-stars-row" aria-hidden="true">
-            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-          </div>
           <span class="hero-proof-text">Local stories · Experiences · Complete trips in Jordan</span>
         </div>
       </div>
@@ -253,7 +243,6 @@
 
         <div class="grid-3">
           <figure class="review">
-            <p class="review__stars" aria-hidden="true">★★★★★</p>
             <blockquote class="review__quote">Tea first, then the recipe and lunch around the same table.</blockquote>
             <figcaption class="review__author">
               <span class="review__avatar review__avatar--amber" aria-hidden="true">AS</span>
@@ -261,7 +250,6 @@
             </figcaption>
           </figure>
           <figure class="review">
-            <p class="review__stars" aria-hidden="true">★★★★★</p>
             <blockquote class="review__quote">Take the forest trail slowly. The castle can wait.</blockquote>
             <figcaption class="review__author">
               <span class="review__avatar review__avatar--sky" aria-hidden="true">AJ</span>
@@ -269,7 +257,6 @@
             </figcaption>
           </figure>
           <figure class="review">
-            <p class="review__stars" aria-hidden="true">★★★★★</p>
             <blockquote class="review__quote">Stay a little longer after sunset, when the desert gets quiet.</blockquote>
             <figcaption class="review__author">
               <span class="review__avatar review__avatar--purple" aria-hidden="true">WR</span>
@@ -307,15 +294,15 @@
 
   @await Html.PartialAsync("_TravelerFooter")
 
-  <script src="../shared/js/platform.js" defer></script><script src="../shared/js/jordan-locations.js" defer></script><script src="../shared/js/main.js" defer></script>
-<script src="../shared/js/sidebar-controls.js" defer></script><script src="../shared/js/translations-ar.js?v=concierge-map-1" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script><script src="../shared/js/roamly-features.js" defer></script><script src="../shared/js/integration.js" defer></script>
+  <script src="/shared/js/platform.js" asp-append-version="true" defer></script><script src="/shared/js/jordan-locations.js" asp-append-version="true" defer></script><script src="/shared/js/main.js" asp-append-version="true" defer></script>
+<script src="/shared/js/sidebar-controls.js" asp-append-version="true" defer></script><script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script><script src="/shared/js/roamly-features.js" asp-append-version="true" defer></script><script src="/shared/js/integration.js" asp-append-version="true" defer></script>
 @if (User.Identity?.IsAuthenticated == true)
 {
     <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
-    <script src="/shared/js/identity-session.js" defer></script>
+    <script src="/shared/js/identity-session.js" asp-append-version="true" defer></script>
 }
-<script src="/shared/js/decorative-video.js" defer></script>
+<script src="/shared/js/decorative-video.js" asp-append-version="true" defer></script>
   @await Html.PartialAsync("_TravelFilm", ("home-jordan-film", "HuUfEF4JIpM", "Jordan with Joe Hattab", false))
-  <script src="/shared/js/travel-film.js" defer></script>
+  <script src="/shared/js/travel-film.js" asp-append-version="true" defer></script>
 </body>
 </html>

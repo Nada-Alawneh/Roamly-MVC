@@ -6,16 +6,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
     <title>The Jordanian Narrative · Roamly</title>
-    <link rel="stylesheet" href="../shared/css/base.css" />
-    <link rel="stylesheet" href="../shared/css/layout.css" />
-    <link rel="stylesheet" href="../shared/css/components.css" />
-    <link rel="stylesheet" href="/shared/css/features.css?v=narrative-player-2" />
+    <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/shared/css/layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true" />
     <link rel="stylesheet" href="/travelerDashboard/css/jordan-narrative.css" asp-append-version="true" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css"
     />
-    <script src="../shared/js/platform.js" defer></script>
+    <script src="/shared/js/platform.js" asp-append-version="true" defer></script>
 </head>
   <body>
     @await Html.PartialAsync("_TravelerHeader")
@@ -404,11 +404,11 @@
       <p class="container jordan-credits"><a href="../shared/assets/img/jordan/CREDITS.md">Media credits</a></p>
     </main>
     @await Html.PartialAsync("_TravelerFooter")
-    <script src="../shared/js/main.js" defer></script>
-    <script src="/shared/js/translations-ar.js?v=concierge-map-1" defer></script>
+    <script src="/shared/js/main.js" asp-append-version="true" defer></script>
+    <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script>
     <script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
-    <script src="../shared/js/roamly-features.js" defer></script>
-    <script src="../shared/js/integration.js" defer></script>
+    <script src="/shared/js/roamly-features.js" asp-append-version="true" defer></script>
+    <script src="/shared/js/integration.js" asp-append-version="true" defer></script>
     <script src="/travelerDashboard/js/jordan-places.js" asp-append-version="true" defer></script>
     <script src="/travelerDashboard/js/jordan-gallery.js" defer></script>
     <script src="/travelerDashboard/js/jordan-narrative.js" asp-append-version="true" defer></script>
@@ -416,8 +416,8 @@
 @if (User.Identity?.IsAuthenticated == true)
 {
     <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
-    <script src="/shared/js/identity-session.js" defer></script>
+    <script src="/shared/js/identity-session.js" asp-append-version="true" defer></script>
 }
-    <script src="/shared/js/travel-film.js" defer></script>
+    <script src="/shared/js/travel-film.js" asp-append-version="true" defer></script>
 </body>
 </html>

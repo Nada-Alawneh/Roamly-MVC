@@ -17,8 +17,10 @@
 .hosting-message p { margin: 4px 0 0; white-space: pre-wrap; unicode-bidi: plaintext; }
 .account-workspace__card .input { width: 100%; min-height: 44px; }
 .supplier-catalog__action { min-height: 42px; padding-inline: 14px; margin-top: 10px; }
-.supplier-catalog__branches { display: flex; gap: 8px 16px; flex-wrap: wrap; }
-.supplier-catalog__branches label { display: flex; align-items: center; gap: 6px; }
+.supplier-catalog__branches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .5rem 1rem; margin: 0; padding: .9rem 1rem; border: 1px solid #e3d9c2; border-radius: .9rem; min-inline-size: 0; }
+.supplier-catalog__branches legend { padding-inline: .4rem; font-weight: 700; }
+.account-workspace__content .supplier-catalog__branches label { display: flex; align-items: center; gap: .6rem; min-block-size: 40px; font-weight: 500; }
+.account-workspace__content :is(.supplier-catalog__branches, .hosting-profile-toggle) input[type="checkbox"] { flex: none; inline-size: 1.15rem; block-size: 1.15rem; accent-color: #101b30; }
 .supplier-catalog__public:has(img,video) { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1fr); gap: 18px; }
 .supplier-catalog__public img, .supplier-catalog__public video { width: 100%; max-height: 240px; border-radius: 8px; object-fit: cover; }
 @media (max-width: 680px) {

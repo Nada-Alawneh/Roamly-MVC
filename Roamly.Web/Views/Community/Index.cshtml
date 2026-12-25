@@ -1,7 +1,7 @@
 @model Roamly.Web.Controllers.CommunityController.Page
 @{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Community"; }
-@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/community-feed.css?v=reels-2"> }
-@section Scripts { <script src="/travelerDashboard/js/community-reels.js?v=2" defer></script> }
+@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/community-feed.css" asp-append-version="true"> }
+@section Scripts { <script src="/travelerDashboard/js/community-reels.js" asp-append-version="true" defer></script> }
 <section class="community-board @(Model.Reels ? "community-board--reels" : null)">
     <header class="community-board__hero">
         <div><h1>Roamly Community</h1><p>Share the places, tables and people that made your trip through Jordan.</p></div>

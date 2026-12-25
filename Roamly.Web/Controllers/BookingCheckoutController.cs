@@ -77,9 +77,9 @@ public sealed class BookingCheckoutController(RoamlyDbContext db, UserManager<Ro
             TempData["HostingNotice"] = "Both signatures are required before payment.";
             return LocalRedirect($"/agreements/booking/{id}");
         }
-        if (code is "Confirmed" or "Submitted")
-            TempData["HostingNotice"] = code == "Confirmed" ? "Payment recorded. Your booking is confirmed." : "JoPACC sandbox request recorded. Settlement is unverified.";
-        else TempData["HostingError"] = code switch
+        // A confirmed payment has its own message on the page.
+        if (code == "Submitted") TempData["HostingNotice"] = "JoPACC sandbox request recorded. Settlement is unverified.";
+        else if (code != "Confirmed") TempData["HostingError"] = code switch
         {
             "Declined" => "The payment was declined. The reservation is still pending.",
             "Abandoned" => "The checkout was abandoned. The reservation remains available until its hold ends.",

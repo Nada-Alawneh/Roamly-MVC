@@ -31,8 +31,8 @@ else
                     <tr>
                         <td data-label="Record"><strong offer-title="@row.Title" offer-title-arabic="@row.TitleArabic"></strong></td>
                         <td data-label="Status"><span class="chip chip--@row.Status.ToLowerInvariant()">@(row.Status == "PendingPayment" ? "Payment pending" : row.Status)</span></td>
-                        <td data-label="Details"><span data-user-content>@(row.Reference ?? "—")</span></td>
-                        <td data-label="Number"><bdi dir="ltr" title="@row.Id">@row.Id.ToString("N")[..8].ToUpperInvariant()</bdi></td>
+                        <td data-label="Details" class="@(row.Reference is null ? "is-blank" : null)"><span data-user-content>@(row.Reference ?? "—")</span></td>
+                        <td data-label="Number"><bdi dir="ltr" title="@row.Id" data-user-content>@row.Id.ToString("N")[..8].ToUpperInvariant()</bdi></td>
                         <td>@if (row.Link is not null) { <a class="btn btn--soft" href="@row.Link">Open</a> }</td>
                     </tr>
                 }

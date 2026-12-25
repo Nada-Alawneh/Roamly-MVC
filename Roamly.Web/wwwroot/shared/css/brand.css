@@ -1,11 +1,4 @@
-/* The full mark is shared across the public site and every workspace. */
-.roamly-mark--dark {
-  filter: brightness(1.32)
-    drop-shadow(0 0 2px rgba(226, 232, 240, 0.5))
-    drop-shadow(0 0 6px rgba(203, 213, 225, 0.32))
-    drop-shadow(0 0 14px rgba(148, 163, 184, 0.2));
-}
-
+/* logo.png sits on cream, logo-light.png on navy. */
 .footer-brand .brand__mark img {
   transition: transform .3s ease;
 }

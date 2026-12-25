@@ -1,0 +1,6 @@
+@model (string Text, string? Href, string? Label)
+@* An empty list says what will appear here and, when there is something to do, where to do it. *@
+<section class="account-workspace__card empty-state">
+    <p>@Model.Text</p>
+    @if (Model.Href is not null) { <a class="btn btn--primary" href="@Model.Href">@Model.Label</a> }
+</section>

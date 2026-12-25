@@ -7,9 +7,9 @@
     <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
     @await Html.PartialAsync("_CheckoutSteps", (new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }, Model.CanPay ? 2 : 1))
 }
+<h1>@Model.Heading</h1>
 <div class="agreement-layout">
 <section class="account-workspace__card">
-    <h1>@Model.Heading</h1>
     @if (Model.BeforePayment)
     {
         @if (User.IsInRole("Traveler") && Model.CanSign) { <p>@(Model.WithAgency ? "Read the terms, then sign. Payment opens once the travel agency signs too." : "Read the terms, then sign. Payment opens once the supplier signs too.")</p> }

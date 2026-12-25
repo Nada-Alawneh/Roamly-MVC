@@ -8,13 +8,13 @@
   <meta name="description" content="Planning trips is free for travelers. See the plans for suppliers and travel agencies.">
   <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="../shared/css/base.css">
-  <link rel="stylesheet" href="../shared/css/layout.css">
-  <link rel="stylesheet" href="../shared/css/components.css">
-  <link rel="stylesheet" href="css/pricing.css">
+  <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
+  <link rel="stylesheet" href="/shared/css/layout.css" asp-append-version="true">
+  <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true">
+  <link rel="stylesheet" href="/travelerDashboard/css/pricing.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/jopacc-checkout.css">
-  <link rel="stylesheet" href="../shared/css/features.css">
-<script src="../shared/js/platform.js" defer></script></head>
+  <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
+<script src="/shared/js/platform.js" asp-append-version="true" defer></script></head>
 <body>
   @await Html.PartialAsync("_TravelerHeader")
 
@@ -146,14 +146,14 @@
 
   @await Html.PartialAsync("_TravelerFooter")
 
-  <script src="../shared/js/main.js" defer></script>
-<script src="../shared/js/translations-ar.js?v=concierge-map-1" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
-<script src="../shared/js/roamly-features.js" defer></script>
-<script src="../shared/js/integration.js" defer></script>
+  <script src="/shared/js/main.js" asp-append-version="true" defer></script>
+<script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
+<script src="/shared/js/roamly-features.js" asp-append-version="true" defer></script>
+<script src="/shared/js/integration.js" asp-append-version="true" defer></script>
 @if (User.Identity?.IsAuthenticated == true)
 {
     <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>
-    <script src="/shared/js/identity-session.js" defer></script>
+    <script src="/shared/js/identity-session.js" asp-append-version="true" defer></script>
 }
 </body>
 </html>

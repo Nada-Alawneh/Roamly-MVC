@@ -6,7 +6,7 @@
 .admin-table tbody tr:last-child td { border-bottom: 0; }
 .admin-table__who { display: flex; align-items: center; gap: .7rem; min-width: 0; }
 .admin-table__who div { display: grid; min-width: 0; }
-.admin-table__who small { color: #6b7280; overflow-wrap: anywhere; }
+.admin-table__who small { font-size: .8rem; color: #5a6272; overflow-wrap: anywhere; }
 .chip { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 700; background: #efe4cf; color: #5c4510; white-space: nowrap; }
 .chip--approved, .chip--active, .chip--confirmed, .chip--published, .chip--accepted, .chip--paid { background: #dcefe4; color: #12633f; }
 .chip--pending, .chip--pendingpayment, .chip--quoted { background: #fbe7bd; color: #7a5200; }
@@ -22,7 +22,13 @@
   .account-decision { position: static; }
   .admin-table thead { display: none; }
   .admin-table table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; }
-  .admin-table tr { padding: .5rem 0; border-bottom: 1px solid #efe4cf; }
-  .admin-table td { border: 0; padding: .3rem 1rem; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
-  .admin-table td[data-label="Account"] { display: block; }
+  .admin-table tr { border-bottom: 1px solid #efe4cf; }
+  .admin-table td { border: 0; }
+  .admin-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: .85rem 1rem; gap: .35rem 1rem; }
+  .admin-table tbody tr:last-child { border-bottom: 0; }
+  .admin-table td { padding: 0; }
+  .admin-table td.is-blank { display: none; }
+  .admin-table td:first-child { grid-column: 1; }
+  .admin-table td:last-child { grid-column: 2; grid-row: 1 / span 5; }
+  .admin-table td:last-child:empty { display: none; }
 }

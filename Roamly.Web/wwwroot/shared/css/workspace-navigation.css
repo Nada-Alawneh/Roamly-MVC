@@ -111,7 +111,7 @@
     .account-workspace.role-workspace { grid-template-columns: minmax(0, 1fr); }
     .workspace-nav-toggle { display: inline-flex; }
     .workspace-topbar__brand { display: block; margin-inline-end: auto; }
-    .workspace-topbar__brand img { display: block; max-inline-size: min(100px, 23vw); height: auto; filter: drop-shadow(0 0 2px #efc879); }
+    .workspace-topbar__brand img { display: block; max-inline-size: min(100px, 23vw); height: auto; }
     .workspace-topbar,
     .workspace-navigation .topbar { gap: .4rem; }
     .workspace-account__label { display: none; }
@@ -135,3 +135,6 @@
     .workspace-navigation .topbar-left { min-inline-size: 0; flex: 1; }
     .workspace-navigation .topbar-left h2 { overflow-wrap: anywhere; }
 }
+
+.workspace-account__caret { flex: none; inline-size: .5rem; block-size: .5rem; margin-block-end: .2rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.workspace-account[open] .workspace-account__caret { margin-block: .2rem 0; transform: rotate(225deg); }

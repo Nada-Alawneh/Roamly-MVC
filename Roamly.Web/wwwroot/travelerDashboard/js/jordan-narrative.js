@@ -173,12 +173,13 @@
     const location = next ? arrival.querySelector(".jordan-arrival-location").textContent : "";
     const mapLabel = [arabic ? "خريطة الأردن" : "Map of Jordan", location].filter(Boolean).join(" · ");
     if (mapTitle.textContent !== mapLabel) mapTitle.textContent = mapLabel;
+    return Boolean(arrival) || finished;
   }
 
   function update() {
     frame = 0;
-    updateCopy();
-    route.hidden = false;
+    // The opening video already carries the title; the map joins at the first place.
+    route.hidden = !updateCopy();
     const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const progress = Math.max(0, Math.min(1, window.scrollY / scrollable));
     const compact = window.innerWidth <= 760;

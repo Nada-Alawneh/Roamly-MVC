@@ -135,6 +135,7 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
+app.UseMiddleware<Roamly.Web.Services.BusyDatabaseMiddleware>();
 app.MapControllers();
 
 app.Run();

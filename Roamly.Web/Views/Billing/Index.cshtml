@@ -39,7 +39,7 @@
     var localDate = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
     <details class="account-workspace__card record-toggle">
         <summary>
-            <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong>
+            @if (row.Type == "subscription") { <strong>@row.Title</strong> } else { <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong> }
             <span>@recordType</span>
             <time datetime="@localDate.ToString("yyyy-MM-dd")">@localDate.ToString("yyyy-MM-dd")</time>
             <span class="workspace-record__amount" dir="auto">@((row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString($"F{row.Digits}")) @row.Currency</span>

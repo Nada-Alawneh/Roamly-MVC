@@ -27,7 +27,7 @@
         <summary aria-label="Account menu">
             @await Html.PartialAsync("_Avatar", (name, photo, (string?)null))
             <span class="workspace-account__label">@role</span>
-            <span aria-hidden="true">⌄</span>
+            <span class="workspace-account__caret" aria-hidden="true"></span>
         </summary>
         <div class="workspace-account__panel">
             <strong data-user-content="@(!applicant ? "" : null)">@name</strong>

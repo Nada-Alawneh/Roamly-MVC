@@ -29,7 +29,6 @@
     object-fit: contain;
     width: 140px;
     height: auto;
-    filter: drop-shadow(0 0 2px #f5d58a);
 }
 
 .role-workspace__links, .role-workspace__utility {

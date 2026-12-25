@@ -4,7 +4,7 @@
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true"> }
 <header class="workspace-page-heading"><div><h1>Agency activity requests</h1><p>A travel agency wants your activity in its package. Send your price for the group.</p></div></header>
-@if (Model.Count == 0) { <p class="account-workspace__card">No agency activity requests yet.</p> }
+@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No agency activity requests yet. When a travel agency adds your activity to a package, it appears here.", (string?)null, (string?)null)) }
 <div class="workspace-card-list" data-list-pager="4">
 @foreach (var request in Model.OrderBy(row => row.Status is "Pending" or "NeedsDetails" ? 0 : row.Status == "Quoted" ? 1 : row.Status == "Confirmed" ? 2 : 3).ThenBy(row => row.ActivityLocalTime))
 {

@@ -46,7 +46,7 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--white);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  border: 1px solid rgba(217, 200, 171, 0.8);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
 }
@@ -80,7 +80,7 @@
   background: rgba(15, 23, 42, 0.8);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 15px;
   font-weight: 700;
   color: var(--white);
@@ -128,7 +128,7 @@
   justify-content: space-between;
   overflow: hidden;
   background: var(--white);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  border: 1px solid rgba(217, 200, 171, 0.8);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
 }
@@ -345,11 +345,11 @@
   width: 62px;
   height: 62px;
   border-radius: 50%;
-  border: 2px solid rgba(245, 158, 11, 0.75);
+  border: 2px solid rgba(196, 154, 73, 0.75);
   background: radial-gradient(circle at 30% 25%, var(--roamly-navy-mid) 0%, var(--roamly-navy) 75%);
   box-shadow:
     0 14px 30px -6px rgba(15, 23, 42, 0.65),
-    0 0 20px rgba(245, 158, 11, 0.35),
+    0 0 20px rgba(196, 154, 73, 0.35),
     inset 0 2px 6px rgba(255, 255, 255, 0.2);
   cursor: grab;
   display: flex;
@@ -366,15 +366,15 @@
   transform: scale(1.08);
   box-shadow:
     0 20px 38px -6px rgba(15, 23, 42, 0.8),
-    0 0 28px rgba(245, 158, 11, 0.6);
+    0 0 28px rgba(196, 154, 73, 0.6);
 }
 
 .roamly-ai-Launcher:hover {
   transform: scale(1.07);
-  border-color: #fbbf24;
+  border-color: #e5b95c;
   box-shadow:
     0 18px 34px -6px rgba(15, 23, 42, 0.75),
-    0 0 25px rgba(245, 158, 11, 0.55);
+    0 0 25px rgba(196, 154, 73, 0.55);
 }
 
 .roamly-ai-Launcher svg {
@@ -416,11 +416,11 @@
   transform: translateY(-50%);
   background: rgba(15, 23, 42, 0.94);
   backdrop-filter: blur(10px);
-  color: #f8fafc;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbf8f1;
+  border: 1px solid rgba(196, 154, 73, 0.4);
   padding: 6px 12px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.45);
@@ -429,7 +429,7 @@
 }
 
 .roamly-ai-tooltip span {
-  color: #fbbf24;
+  color: #e5b95c;
 }
 
 .roamly-ai-widget.align-right .roamly-ai-tooltip {
@@ -453,7 +453,7 @@
   height: 480px;
   max-height: calc(100vh - 120px);
   background: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  border: 1px solid rgba(217, 200, 171, 0.9);
   border-radius: 22px;
   box-shadow:
     0 25px 50px -12px rgba(15, 23, 42, 0.38),
@@ -505,7 +505,7 @@
   padding: 16px 18px;
   background: linear-gradient(135deg, var(--roamly-navy) 0%, var(--roamly-navy-mid) 100%);
   color: #ffffff;
-  border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+  border-bottom: 1px solid rgba(196, 154, 73, 0.25);
   cursor: move;
 }
 
@@ -519,8 +519,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(245, 158, 11, 0.16);
-  border: 1px solid rgba(245, 158, 11, 0.5);
+  background: rgba(196, 154, 73, 0.16);
+  border: 1px solid rgba(196, 154, 73, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -531,11 +531,11 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.6px;
-  color: #fbbf24;
+  color: #e5b95c;
 }
 
 .roamly-ai-header__eyebrow::before {
@@ -560,7 +560,7 @@
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
+  color: #d8cfbf;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -569,7 +569,7 @@
 }
 
 .roamly-ai-close:hover {
-  background: rgba(245, 158, 11, 0.25);
+  background: rgba(196, 154, 73, 0.25);
   color: #ffffff;
 }
 
@@ -577,7 +577,7 @@
 .roamly-ai-messages {
   flex: 1;
   padding: 16px;
-  background: #f8fafc;
+  background: #fbf8f1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -592,7 +592,7 @@
   line-height: 1.5;
   background: #ffffff;
   color: #1e293b;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6dcc8;
   border-bottom-left-radius: 4px;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
 }
@@ -611,8 +611,8 @@
   display: flex;
   gap: 6px;
   padding: 8px 14px;
-  background: #f8fafc;
-  border-top: 1px solid #f1f5f9;
+  background: #fbf8f1;
+  border-top: 1px solid #f4eee1;
   overflow-x: auto;
 }
 
@@ -620,17 +620,17 @@
   flex: none;
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(217, 119, 6, 0.3);
-  background: rgba(245, 158, 11, 0.1);
-  color: #b45309;
-  font-size: 11px;
+  border: 1px solid rgba(196, 154, 73, 0.3);
+  background: rgba(196, 154, 73, 0.1);
+  color: #76571f;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
 .roamly-ai-chip:hover {
-  background: #f59e0b;
+  background: #c49a49;
   color: #ffffff;
 }
 
@@ -640,15 +640,15 @@
   gap: 8px;
   padding: 12px 14px;
   background: #ffffff;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #e6dcc8;
 }
 
 .roamly-ai-input {
   flex: 1;
   padding: 10px 14px;
   border-radius: 12px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
+  border: 1px solid #d8cfbf;
+  background: #fbf8f1;
   font-size: 12.5px;
   font-weight: 500;
   color: #0f172a;
@@ -658,19 +658,19 @@
 
 .roamly-ai-input:focus {
   background: #ffffff;
-  border-color: #f59e0b;
+  border-color: #c49a49;
 }
 
 .roamly-ai-send {
   padding: 10px 16px;
   border-radius: 12px;
   border: none;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: linear-gradient(135deg, #c49a49 0%, #b98a36 100%);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
+  box-shadow: 0 4px 12px rgba(196, 154, 73, 0.3);
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 
@@ -688,39 +688,6 @@
   opacity: 1;
   transform: translateY(-50%) translateX(0);
 }
-
-/* Searchable global currency picker */
-dialog.currency-dialog { position: fixed; top: 50%; right: auto; bottom: auto; left: 50%; width: min(100% - 32px, 500px); max-width: 500px; max-height: min(calc(100dvh - 24px), 720px); margin: 0; padding: 26px; overflow-y: auto; border: 1px solid #e4eaf2; border-radius: 22px; background: #fff; color: #17243b; box-shadow: 0 28px 90px rgba(11,25,46,.24); transform: translate(-50%,-50%); }
-dialog.currency-dialog[open] { animation: currency-dialog-in .2s ease-out both; }
-@keyframes currency-dialog-in { from { opacity: 0; transform: translate(-50%,-48%) scale(.985); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
-dialog.currency-dialog::backdrop { background: rgba(12,24,42,.48); backdrop-filter: blur(5px); }
-.currency-dialog__top { display: flex; align-items: center; justify-content: space-between; }
-.currency-dialog__icon { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #eadfc9; border-radius: 13px; background: #fbf6e9; color: #a8803d; font-size: 17px; }
-.currency-dialog__close { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #e8edf3; border-radius: 11px; background: #fff; color: #748197; cursor: pointer; transition: .2s ease; }
-.currency-dialog__close:hover { border-color: #d6deea; background: #f6f8fb; color: #17243b; }
-.currency-dialog__eyebrow { margin-top: 18px; color: #ae8744; font-size: 9px; font-weight: 800; letter-spacing: .15em; }
-.currency-dialog h2 { margin-top: 4px; color: #17243b; font-size: 23px; line-height: 29px; font-weight: 800; letter-spacing: -.03em; }
-.currency-dialog__lead { margin-top: 6px; color: #8491a4; font-size: 11px; line-height: 17px; }
-.currency-dialog__search { display: flex; height: 44px; align-items: center; gap: 10px; margin-top: 17px; padding: 0 13px; border: 1px solid #dfe5ed; border-radius: 12px; background: #fafbfd; color: #98a3b3; }
-.currency-dialog__search:focus-within { border-color: #c7a45e; background: #fff; box-shadow: 0 0 0 3px rgba(199,164,94,.12); }
-.currency-dialog__search input { width: 100%; border: 0; outline: 0; background: transparent; color: #24334b; font: inherit; font-size: 11px; }
-.currency-dialog__search input::placeholder { color: #9aa4b2; }
-.currency-dialog__status { min-height: 16px; margin: 9px 1px 5px; color: #929dae; font-size: 9px; }
-.currency-dialog__list { display: grid; max-height: min(42vh, 370px); gap: 4px; overflow: auto; padding-right: 3px; overscroll-behavior: contain; }
-.currency-option { display: flex; min-height: 48px; align-items: center; gap: 12px; padding: 7px 10px; border: 1px solid transparent; border-radius: 11px; background: #fff; color: #263650; text-align: left; cursor: pointer; transition: .16s ease; }
-.currency-option:hover { border-color: #e7ebf1; background: #f8fafc; }
-.currency-option.is-selected { border-color: #e9ddc3; background: #fcf8ef; }
-.currency-option__details { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
-.currency-option__details strong { overflow: hidden; color: #34435a; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.currency-option__details small { color: #98a2b0; font-size: 9px; }
-.currency-option__symbol { min-width: 34px; color: #6e7c91; font-size: 11px; font-weight: 700; text-align: right; }
-.currency-option > i { width: 16px; color: #ac843e; font-size: 11px; text-align: center; }
-.currency-option > i[hidden] { display: none; }
-.currency-option:disabled { cursor: not-allowed; opacity: .48; }
-.currency-dialog__no-results { padding: 22px 10px; color: #8793a5; font-size: 11px; line-height: 18px; text-align: center; }
-.currency-dialog__attribution { margin-top: 12px; color: #a0a9b6; font-size: 9px; text-align: right; }
-.currency-dialog__attribution a { color: #96743d; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
-@media (max-width: 520px) { dialog.currency-dialog { padding: 21px 17px; border-radius: 19px; } .currency-dialog__list { max-height: 42vh; } }
 
 /* Shared newsletter envelope icon */
 .site-footer .newsletter__title i { display: inline-block; margin-right: 7px; color: #ecd495; font-size: .8em; vertical-align: .06em; }
@@ -761,3 +728,5 @@ dialog.currency-dialog::backdrop { background: rgba(12,24,42,.48); backdrop-filt
 .site-footer .footer-grid { column-gap:clamp(1rem,4vw,3rem); row-gap:1.4rem; }
 .site-footer .footer-col ul { display:grid; gap:.4rem; }
 .roamly-ai-bubble[hidden] { display:none; }
+/* A button that cannot be pressed yet never looks ready. */
+.btn:disabled, .btn:disabled:hover { background: #e4dccb; border-color: #d8cfbf; color: #5a5346; cursor: not-allowed; box-shadow: none; transform: none; }

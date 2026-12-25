@@ -9,6 +9,7 @@
 .community-post__text { white-space:pre-wrap; }
 .community-mention { color:#56390d; background:#f8e9cb; padding:3px 9px; border-radius:8px; }
 .community-post__image,.community-post__video { display:block; max-inline-size:100%; max-block-size:65svh; border-radius:13px; border:0; background:#111b30; }
+.community-post__image { inline-size:100%; object-fit:contain; background:#f4eee1; }
 .community-post__video--short { inline-size:min(100%,320px); aspect-ratio:9/16; margin-inline:auto; }
 .community-compose summary,.community-post__comments summary { cursor:pointer; font-weight:700; padding-block:8px; }
 .community-post__comments p { padding-block:6px; margin-block:0; }

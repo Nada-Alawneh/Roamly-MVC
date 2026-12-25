@@ -219,6 +219,11 @@
         show(0);
     });
 
+    // On a phone the account pages sit on one scrolling line; keep the open one in sight.
+    const strip = document.querySelector(".traveler-account-nav");
+    const here = strip?.querySelector("[aria-current]");
+    if (here && strip.scrollWidth > strip.clientWidth) here.scrollIntoView({ inline: "center", block: "nearest" });
+
     const reveal = () => {
         const element = target();
         if (element && reveals.map(open => open(element)).includes(true)) element.scrollIntoView();

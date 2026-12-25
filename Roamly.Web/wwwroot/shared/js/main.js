@@ -30,156 +30,6 @@ function usd(number, hasCents) {
   return currencyFormatter(number, hasCents === true);
 }
 
-function initCurrencySelector() {
-  var triggers = document.querySelectorAll(".currency-switch-btn");
-  if (!triggers.length) return;
-  var code = selectedCurrencyCode();
-  var dialog = document.createElement("dialog");
-  dialog.className = "currency-dialog";
-  dialog.setAttribute("aria-labelledby", "currency-dialog-title");
-  dialog.innerHTML = '<div class="currency-dialog__top"><span class="currency-dialog__icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></span><button class="currency-dialog__close" type="button" aria-label="Close currency picker"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><p class="currency-dialog__eyebrow">YOUR DISPLAY PREFERENCE</p><h2 id="currency-dialog-title">Choose your currency</h2><p class="currency-dialog__lead">Prices across Roamly will be shown in your selected currency.</p><label class="currency-dialog__search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" autocomplete="off" placeholder="Search by country, name, or code" aria-label="Search currencies"></label><p class="currency-dialog__status" data-currency-status role="status" aria-live="polite">Loading exchange rates…</p><div class="currency-dialog__list" role="listbox" aria-label="Available currencies"></div><p class="currency-dialog__attribution">Indicative daily rates by <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">ExchangeRate-API</a></p>';
-  document.body.appendChild(dialog);
-  var search = dialog.querySelector("input");
-  var list = dialog.querySelector(".currency-dialog__list");
-  var status = dialog.querySelector("[data-currency-status]");
-  var names = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames([navigator.language || "en"], { type: "currency" }) : null;
-  var fallbackRates = null;
-  try { fallbackRates = JSON.parse(localStorage.getItem("roamlyCurrencyRatesUSD") || "null"); } catch (error) { fallbackRates = null; }
-
-  function symbolFor(currencyCode) {
-    try {
-      return new Intl.NumberFormat(undefined, { style: "currency", currency: currencyCode, maximumFractionDigits: 0 }).formatToParts(0).filter(function (part) { return part.type === "currency"; }).map(function (part) { return part.value; }).join("");
-    } catch (error) { return currencyCode; }
-  }
-
-  function labelFor(currencyCode) {
-    var name = currencyCode;
-    if (names) { try { name = names.of(currencyCode) || currencyCode; } catch (error) {} }
-    return { name: name, symbol: symbolFor(currencyCode) };
-  }
-
-  function updateTriggerLabels() {
-    var symbol = symbolFor(roamlyCurrency.code);
-    triggers.forEach(function (trigger) {
-      var value = trigger.querySelector("strong");
-      if (value) value.textContent = roamlyCurrency.code + " (" + symbol + ")";
-      else trigger.appendChild(document.createTextNode(" " + roamlyCurrency.code + " (" + symbol + ")"));
-    });
-  }
-
-  function convertStaticPrices() {
-    var priceAreas = document.querySelectorAll(".price, .deal-card__price, .plan-card__price");
-    priceAreas.forEach(function (area) {
-      var walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
-      var textNodes = [];
-      while (walker.nextNode()) if (/\$\s*[\d,]+(?:\.\d+)?/.test(walker.currentNode.nodeValue)) textNodes.push(walker.currentNode);
-      textNodes.forEach(function (node) {
-        if (node.__roamlyUsdSource === undefined) node.__roamlyUsdSource = node.nodeValue;
-        node.nodeValue = node.__roamlyUsdSource.replace(/\$\s*([\d,]+(?:\.\d+)?)/g, function (match, value) {
-          return currencyFormatter(Number(value.replace(/,/g, "")), /\.\d+/.test(value));
-        });
-      });
-    });
-  }
-
-  function applyCurrency() {
-    updateTriggerLabels();
-    convertStaticPrices();
-    document.dispatchEvent(new CustomEvent("roamly:currencychange", { detail: { code: roamlyCurrency.code } }));
-  }
-
-  function renderCurrencies(filter) {
-    var codes = Array.from(new Set(Object.keys(roamlyCurrency.rates).concat(roamlyCurrencyFallback))).sort(function (a, b) {
-      return labelFor(a).name.localeCompare(labelFor(b).name);
-    });
-    var query = filter.trim().toLocaleLowerCase();
-    list.textContent = "";
-    codes.filter(function (currencyCode) {
-      var item = labelFor(currencyCode);
-      return !query || currencyCode.toLowerCase().includes(query) || item.name.toLocaleLowerCase().includes(query) || item.symbol.toLocaleLowerCase().includes(query);
-    }).forEach(function (currencyCode) {
-      var item = labelFor(currencyCode);
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "currency-option" + (currencyCode === roamlyCurrency.code ? " is-selected" : "");
-      button.setAttribute("role", "option");
-      button.setAttribute("aria-selected", String(currencyCode === roamlyCurrency.code));
-      var details = document.createElement("span");
-      details.className = "currency-option__details";
-      var name = document.createElement("strong");
-      name.textContent = item.name;
-      var iso = document.createElement("small");
-      iso.textContent = currencyCode;
-      details.append(name, iso);
-      var symbol = document.createElement("span");
-      symbol.className = "currency-option__symbol";
-      symbol.textContent = item.symbol;
-      var check = document.createElement("i");
-      check.className = "fa-solid fa-check";
-      check.setAttribute("aria-hidden", "true");
-      check.hidden = currencyCode !== roamlyCurrency.code;
-      button.append(details, symbol, check);
-      button.addEventListener("click", function () {
-        roamlyCurrency.code = currencyCode;
-        try { localStorage.setItem("roamlyCurrency", currencyCode); } catch (error) {}
-        applyCurrency();
-        renderCurrencies(search.value);
-        dialog.close();
-      });
-      list.appendChild(button);
-    });
-    if (!list.children.length) {
-      var none = document.createElement("p");
-      none.className = "currency-dialog__no-results";
-      none.textContent = "No currencies match that search. Try a country name or 3-letter code.";
-      list.appendChild(none);
-    }
-  }
-
-  function useRateData(data) {
-    if (!data || data.result !== "success" || !data.rates) return false;
-    roamlyCurrency.rates = data.rates;
-    roamlyCurrency.loaded = true;
-    var refreshAt = (data.time_next_update_unix || Math.floor(Date.now() / 1000) + 86400) * 1000;
-    try { localStorage.setItem("roamlyCurrencyRatesUSD", JSON.stringify({ rates: data.rates, refreshAt: refreshAt })); } catch (error) {}
-    status.textContent = "Rates updated daily. Search " + Object.keys(data.rates).length + " available currencies.";
-    renderCurrencies(search.value);
-    applyCurrency();
-    return true;
-  }
-
-  if (fallbackRates && fallbackRates.rates && fallbackRates.refreshAt > Date.now()) useRateData({ result: "success", rates: fallbackRates.rates, time_next_update_unix: Math.floor(fallbackRates.refreshAt / 1000) });
-  roamlyCurrency.code = code;
-  updateTriggerLabels();
-  renderCurrencies("");
-  if (!roamlyCurrency.loaded) {
-    fetch("https://open.er-api.com/v6/latest/USD").then(function (response) {
-      if (!response.ok) throw new Error("Exchange rate request failed");
-      return response.json();
-    }).then(function (data) {
-      if (!useRateData(data)) throw new Error("No exchange rates available");
-    }).catch(function () {
-      roamlyCurrency.failed = true;
-      status.textContent = "Exchange rates could not load. Prices are still displayed in USD.";
-      list.querySelectorAll(".currency-option").forEach(function (option) {
-        if (option.getAttribute("aria-selected") !== "true") option.disabled = true;
-      });
-    });
-  }
-
-  triggers.forEach(function (trigger) {
-    trigger.addEventListener("click", function () {
-      renderCurrencies(search.value);
-      dialog.showModal();
-      search.focus();
-    });
-  });
-  dialog.querySelector(".currency-dialog__close").addEventListener("click", function () { dialog.close(); });
-  dialog.addEventListener("click", function (event) { if (event.target === dialog) dialog.close(); });
-  search.addEventListener("input", function () { renderCurrencies(search.value); });
-  applyCurrency();
-}
-
 function initMenu() {
   var toggleButton = document.querySelector("[data-menu-toggle]");
   if (toggleButton === null) { return; }
@@ -2558,7 +2408,6 @@ function initFlightJourney() {
   var plane = document.getElementById("flightPlane");
   var pathBase = document.getElementById("flightPathBase");
   var pathActive = document.getElementById("flightPathActive");
-  var hudTerminal = document.getElementById("hudTerminal");
   var svg = document.getElementById("flightSkySvg");
   var mainEl = document.getElementById("main");
   var footerEl = document.querySelector("footer, .site-footer, .footer");
@@ -2593,16 +2442,6 @@ function initFlightJourney() {
     activeGrad.setAttribute("x2", "0");
     defs.appendChild(activeGrad);
   }
-
-  var gateLabels = [
-    "GATE 01: TAKEOFF - CLOUD RUNWAY",
-    "GATE 02: TOP DESTINATIONS",
-    "GATE 03: AIR CONCIERGE HUB",
-    "GATE 04: PROMO ESCAPES",
-    "GATE 05: PASSENGER TERMINAL",
-    "GATE 06: ADVENTURE BOARDING",
-    "FINAL DESTINATION: ROAMLY TERMINAL"
-  ];
 
   var pathTotalLength = 0;
   var waypoints = [];
@@ -2672,9 +2511,7 @@ function initFlightJourney() {
       var secTop = rect.top + scrollY - mainTop;
       var secBottom = secTop + rect.height;
       var dark = isSectionDark(sec);
-      var label = gateLabels[i] || ("GATE 0" + (i + 1) + ": TERMINAL");
-      if (i === sections.length - 1) { label = "FINAL DESTINATION: LANDING"; }
-      sectionZones.push({ top: secTop, bottom: secBottom, dark: dark, label: label, el: sec });
+      sectionZones.push({ top: secTop, bottom: secBottom, dark: dark, el: sec });
     }
 
     baseGrad.setAttribute("y1", "0");
@@ -2783,25 +2620,6 @@ function initFlightJourney() {
     pathActive.style.strokeDasharray = "8 10";
     var dashOffset = Math.max(0, pathTotalLength - currentLen);
     pathActive.style.strokeDashoffset = dashOffset;
-
-    var currentGate = sectionZones.length > 0 ? sectionZones[0].label : "";
-    for (var k = 0; k < sectionZones.length; k++) {
-      var zone = sectionZones[k];
-      if (pt.y >= zone.top && pt.y <= zone.bottom) {
-        currentGate = zone.label;
-        break;
-      } else if (pt.y > zone.bottom) {
-        currentGate = zone.label;
-      }
-    }
-
-    if (footerEl !== null && footerEl.getBoundingClientRect().top <= window.innerHeight) {
-      currentGate = "GATE 07: LANDING";
-    }
-
-    if (hudTerminal !== null && hudTerminal.textContent !== currentGate) {
-      hudTerminal.textContent = currentGate;
-    }
   }
 
   window.addEventListener("scroll", updateFlight);
@@ -2895,7 +2713,6 @@ document.querySelectorAll(".site-header .rx-tourism").forEach(function (menu) {
 initMenu();
 initDialogs();
 initWelcomeFilm();
-initCurrencySelector();
 initDestinationAutocomplete("destinationSearch", "destinationSuggestions", "destinationToggle");
 initDestinationAutocomplete("originSearch", "originSuggestions", "originToggle");
 initPlanner();

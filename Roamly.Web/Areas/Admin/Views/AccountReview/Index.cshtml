@@ -48,7 +48,7 @@ else
                     <tr>
                         <td data-label="Account"><div class="admin-table__who">@await Html.PartialAsync("_Avatar", (row.Name, row.Photo, "small"))<div><strong data-user-content>@row.Name</strong><small data-user-content dir="ltr">@row.Email</small></div></div></td>
                         <td data-label="Role">@RoleName(row.Role)</td>
-                        <td data-label="Business"><span data-user-content>@(row.Business ?? "—")</span></td>
+                        <td data-label="Business" class="@(row.Business is null ? "is-blank" : null)"><span data-user-content>@(row.Business ?? "—")</span></td>
                         <td data-label="Status"><span class="chip chip--@row.Status.ToLowerInvariant()">@(row.Status == "Unconfirmed" ? "Email not confirmed" : row.Status)</span></td>
                         <td data-label="Joined"><time dir="ltr">@row.Joined.ToString("yyyy-MM-dd")</time></td>
                         <td><a class="btn @(row.Status == "Pending" ? "btn--primary" : "btn--soft")" href="/adminDashboard/account-reviews/@row.AccountId">@(row.Status == "Pending" ? "Review" : "Open")</a></td>

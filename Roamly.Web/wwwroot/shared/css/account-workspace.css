@@ -330,6 +330,14 @@ html:not([lang="ar"]) .guide-ar, html[lang="ar"] .guide-en { display: none; }
     border-color: #101b30;
 }
 
+@media (max-width: 40rem) {
+    .traveler-account-nav { flex-wrap: nowrap; gap: .5rem; margin-inline: -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
+    .account-workspace__content .traveler-account-nav .btn { flex: none; min-block-size: 44px; padding: .5rem .95rem; white-space: nowrap; }
+}
+
+.empty-state { display: grid; justify-items: center; gap: 1rem; padding-block: 2.25rem !important; text-align: center; }
+.empty-state p { max-inline-size: 34rem; margin: 0 !important; }
+
 .traveler-account-card,
 .workspace-card-stack {
     display: grid;
@@ -427,7 +435,7 @@ html:not([lang="ar"]) .guide-ar, html[lang="ar"] .guide-en { display: none; }
 .account-workspace__card > .account-workspace__actions { margin-block: .75rem; }
 .account-workspace__card > .btn { margin-block-start: .5rem; }
 .account-workspace__card > :last-child { margin-block-end: 0; }
-.agreement-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
+.agreement-terms { padding: 1rem 1.15rem; border: 1px solid #ecdfc4; border-radius: .8rem; background: #fbf6ea; white-space: pre-wrap; overflow-wrap: anywhere; }
 .account-workspace:not(.role-workspace) { display: flex; flex-direction: column; }
 .account-workspace:not(.role-workspace) > main { flex: 1 0 auto; }
 .hosting-form > :is(label:has(textarea), p, div:has(> .btn)) { grid-column: 1 / -1; }
@@ -466,7 +474,7 @@ html:not([lang="ar"]) .guide-ar, html[lang="ar"] .guide-en { display: none; }
 .invoice__parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .invoice__parties section { display: grid; gap: .15rem; align-content: start; background: #fbf6ea; border: 1px solid #ecdfc4; border-radius: .9rem; padding: .8rem 1rem; overflow-wrap: anywhere; }
 .invoice__parties h2, .invoice__for { margin: 0; font-size: .8rem; color: #8a6a1f; text-transform: uppercase; }
-.invoice__for { margin-block-start: 1.2rem; }
+.invoice .invoice__for { margin-block-start: 1.4rem; }
 .invoice__subject { margin: .25rem 0 .8rem; font-size: 1.2rem; }
 .invoice__method { background: #101b30; color: #fff0d1; border-radius: .7rem; padding: .6rem .9rem; font-size: .9rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 @media (max-width: 36rem) { .invoice__parties { grid-template-columns: minmax(0, 1fr); } }

@@ -92,7 +92,7 @@
     shareStory: ["Share a little inspiration", "شارك بعض الإلهام"],
     postType: ["Post type", "نوع المنشور"],
     tip: ["Travel tip", "نصيحة سفر"],
-    review: ["Review", "تقييم"],
+    review: ["Review", "مراجعة"],
     itinerary: ["Itinerary", "برنامج رحلة"],
     yourStory: ["Your story", "حكايتك"],
     shareHint: [
@@ -365,11 +365,10 @@
       .querySelectorAll("[data-language]")
       .forEach((el) => {
         el.setAttribute("aria-pressed", String(el.dataset.language === lang));
-        const label = el.dataset.language === "ar"
-          ? (lang === "ar" ? "العربية" : "Arabic")
-          : (lang === "ar" ? "الإنجليزية" : "English");
+        // Each language is written in its own script, so its readers always find it.
+        const label = el.dataset.language === "ar" ? "العربية" : "English";
         if (el.textContent !== label) el.textContent = label;
-        el.lang = lang;
+        el.lang = el.dataset.language;
       });
     if (observer)
       observer.observe(document.body, {

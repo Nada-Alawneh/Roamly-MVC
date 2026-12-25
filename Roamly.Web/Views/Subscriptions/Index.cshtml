@@ -10,6 +10,7 @@
     static string Money(long minor, byte digits, string? currency) => (minor / (decimal)Math.Pow(10, digits)).ToString("F" + digits) + " " + currency;
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true"> }
+<h1>Manage subscription</h1>
 @if (activeUntil is null)
 {
     @await Html.PartialAsync("_CheckoutSteps", (new[] { "Email confirmed", "Application approved", "New password", "Registration fee", "Monthly or annual plan", "Workspace" }, Model.Registered ? 4 : 3))
@@ -18,7 +19,7 @@
 {
     <section class="account-workspace__card pay-success" role="status">
         <h2>Payment successful</h2>
-        <p>Your plan is active.</p>
+        <p>@(TempData["PaidRenewal"] is true ? "Renewal scheduled." : "Your plan is active.")</p>
         <div class="account-workspace__actions">
             <a class="btn btn--primary" href="@Model.Workspace">Open your workspace</a>
             <a class="btn btn--soft" href="/billing/subscription/@invoice">View invoice</a>
@@ -26,7 +27,6 @@
     </section>
 }
 <section class="account-workspace__card">
-    <h1>Manage subscription</h1>
     <dl class="account-workspace__request-details">
         @if (Model.Simulation) { <div><dt>Registration</dt><dd>@(Model.Registered ? "Paid" : "Awaiting first payment")</dd></div> }
         <div><dt>Subscription</dt><dd>@(activeUntil is null ? "Inactive" : "Active")</dd></div>

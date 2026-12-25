@@ -13,11 +13,11 @@
         {
             <label>Company registration number <input class="input" name="registrationNumber" required maxlength="100"></label>
         }
-        else
-        {
-            <p><strong>Company registration number</strong> <span data-user-content>@Model.Profile.RegistrationNumber</span></p>
-        }
         <label>Contact number <input class="input" name="phone" type="tel" value="@Model.Profile?.ContactPhone" maxlength="32"></label>
+        @if (Model.Profile is not null)
+        {
+            <p class="hosting-form__wide"><strong>Company registration number</strong> <span data-user-content>@Model.Profile.RegistrationNumber</span></p>
+        }
         <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save supplier profile</button></div>
     </form>
 </section>

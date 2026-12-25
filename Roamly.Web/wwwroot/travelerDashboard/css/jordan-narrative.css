@@ -538,7 +538,7 @@
 .jordan-place__hero { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); overflow:hidden; border-radius:22px; background:#111b30; box-shadow:0 14px 30px #101a2d24; }
 .jordan-place__hero figure { position:relative; margin:0; }
 .jordan-place__hero img { display:block; inline-size:100%; block-size:clamp(260px,30vw,380px); object-fit:cover; }
-.jordan-place__hero figcaption { position:absolute; inset-block-end:8px; inset-inline-start:8px; padding:2px 9px; border-radius:999px; background:#101a2dc9; color:#fff7e8; font-size:.72rem; }
+.jordan-place__hero figcaption { position:absolute; inset-block-end:8px; inset-inline-start:8px; padding:2px 9px; border-radius:999px; background:#101a2dc9; color:#fff7e8; font-size:.75rem; }
 .jordan-place__hero figcaption a { color:inherit; text-decoration:none; }
 .jordan-place__hero figcaption a:hover { text-decoration:underline; }
 .jordan-place__name { align-self:center; padding:clamp(1.2rem,3vw,2.6rem); }

@@ -12,7 +12,7 @@
 <section class="workspace-card-list" data-list-pager="8">
     @foreach (var member in new Roamly.Web.Controllers.SupplierCatalogController.TeamRow?[] { null }.Concat(Model.Team))
     {
-        <details class="account-workspace__card record-toggle">
+        <details class="account-workspace__card record-toggle" open="@(member is null && Model.Team.Count == 0)">
             <summary>@if (member is null) { <strong>Add team member</strong> } else { <strong data-user-content>@member.Name</strong><span data-user-content>@member.Email</span><span class="account-workspace__status">@(member.Active ? "Active" : "Inactive")</span> }</summary>
             <form method="post" action="/supplierDashboard/catalog/team" class="account-workspace__review hosting-form">
                 @Html.AntiForgeryToken()

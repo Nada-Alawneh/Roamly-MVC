@@ -21,7 +21,7 @@ public sealed class AccountPreferencesController(RoamlyDbContext db, UserManager
     }
 
     [HttpPost("")]
-    public async Task<IActionResult> Save(string? name, string? phone, string? homeLocation, string? language, string? currency,
+    public async Task<IActionResult> Save(string? name, string? phone, string? homeLocation, string? language,
         CancellationToken ct)
     {
         var account = await Traveler(ct);
@@ -30,7 +30,7 @@ public sealed class AccountPreferencesController(RoamlyDbContext db, UserManager
         phone = phone?.Trim();
         homeLocation = homeLocation?.Trim();
         if (!ModelState.IsValid || name is not { Length: >= 2 and <= 120 } ||
-            phone?.Length > 32 || homeLocation?.Length > 120 || language is not ("ar" or "en") || currency is not ("JOD" or "USD"))
+            phone?.Length > 32 || homeLocation?.Length > 120 || language is not ("ar" or "en"))
         {
             TempData["HostingError"] = "Check your name, contact details and preferences.";
             return RedirectToAction(nameof(Index));
@@ -40,7 +40,6 @@ public sealed class AccountPreferencesController(RoamlyDbContext db, UserManager
         account.Phone = phone;
         account.HomeLocation = homeLocation;
         account.PreferredLanguage = language;
-        account.PreferredCurrency = currency;
         await db.SaveChangesAsync(ct);
         TempData["HostingNotice"] = "Account preferences saved.";
         return RedirectToAction(nameof(Index));
