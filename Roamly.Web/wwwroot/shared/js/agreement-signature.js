@@ -27,6 +27,13 @@
     const canvas = form.querySelector("[data-signature-canvas]");
     const save = form.querySelector("[data-signature-submit]");
     const output = form.elements.ink;
+    // The page that signs many agreements together has one box that chooses them all.
+    const all = form.querySelector("[data-sign-all]");
+    if (all) {
+        const items = [...form.querySelectorAll("[name=items]")];
+        all.addEventListener("change", () => items.forEach(item => { item.checked = all.checked; }));
+        for (const item of items) item.addEventListener("change", () => { all.checked = items.every(row => row.checked); });
+    }
     const strokes = [];
     let pointer = null;
     let stroke = null;

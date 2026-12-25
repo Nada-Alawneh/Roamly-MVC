@@ -1,0 +1,32 @@
+@model (Roamly.Web.Controllers.SupplierCatalogController.Workspace Workspace, Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem Service)
+@{
+    var service = Model.Service;
+    // Entries kept after a failed save open the form again.
+    var retry = (ViewData["SupplierOfferDraft"] as Roamly.Web.Controllers.SupplierCatalogController.OfferInput)?.Id == service.Id;
+    var team = Model.Workspace.Team.Where(member => member.Active && member.Branches.Contains(service.BranchId)).ToList();
+}
+@if (service.RequestId is null && service.Currency == "JOD")
+{
+    <dialog class="record-dialog" id="edit-@service.Id" aria-labelledby="edit-title-@service.Id" data-open="@(retry ? "true" : null)">
+        <header><h2 id="edit-title-@service.Id" offer-title="@service.Title" offer-title-arabic="@service.TitleArabic"></h2><button type="button" data-close-dialog aria-label="Close">×</button></header>
+        <div>@await Html.PartialAsync("_ServiceForm", (Model.Workspace, (Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem?)service))</div>
+    </dialog>
+}
+@if (team.Count > 0)
+{
+    <dialog class="record-dialog" id="team-@service.Id" aria-labelledby="team-title-@service.Id">
+        <header><h2 id="team-title-@service.Id">Assigned team</h2><button type="button" data-close-dialog aria-label="Close">×</button></header>
+        <div><form method="post" action="/supplier/assignment" class="account-workspace__review">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="serviceId" value="@service.Id">
+            <fieldset class="supplier-catalog__branches">
+                <legend>Active team members for this branch</legend>
+                @foreach (var member in team)
+                {
+                    <label><input type="checkbox" name="team" value="@member.Id" checked="@Model.Workspace.Assignments.Any(row => row.ServiceId == service.Id && row.EmployeeId == member.Id)"> <span data-user-content>@member.Name</span></label>
+                }
+            </fieldset>
+            <div><button type="submit" class="btn btn--primary">Save service team</button></div>
+        </form></div>
+    </dialog>
+}

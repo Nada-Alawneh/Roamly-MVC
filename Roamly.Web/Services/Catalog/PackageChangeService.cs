@@ -39,7 +39,7 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
             id = conversation.ConversationId;
             await db.SaveChangesAsync(ct);
         }
-        db.Messages.Add(new Message { ConversationId = id.Value, SenderId = travelerId, Body = message });
+        await Roamly.Web.Services.Hosting.ConversationAccess.SendAsync(db, id.Value, travelerId, message, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return id;
@@ -74,9 +74,10 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
         if (context?.TravelerId is not Guid travelerId || context.Capacity is not short capacity || partySize > capacity ||
             (context.Audience != "Both" && context.Audience != origin) ||
             !await AgencyPackageAvailability.Published(db, now).AnyAsync(row => row.PackageId == context.PackageId, ct) ||
+            await PartnerSignatures.Missing(db, "package", context.PackageId, ct) ||
             !await MatchesConfirmedActivities(context.PackageId, partySize, terms, ct) ||
             await db.CoordinationRequests.Where(row => row.PackageId == context.PackageId && row.Status == "Confirmed")
-                .SumAsync(row => row.QuotedMinor ?? 0, ct) > minor * 8 / 10 ||
+                .SumAsync(row => (row.QuotedMinor ?? 0) * (row.PerPerson ? partySize : 1), ct) > minor * 8 / 10 ||
             // An offer nobody can book is never sent: the package must still have the seats.
             await SeatAvailability.Held(db, now).Where(row => row.PackageId == context.PackageId).SumAsync(row => (int)row.PartySize, ct) + partySize > capacity)
             return false;
@@ -134,6 +135,7 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
         var package = await AgencyPackageAvailability.Published(db, now).AsNoTracking().SingleOrDefaultAsync(row => row.PackageId == packageId, ct);
         if (offer is null || package?.Capacity is not short capacity || ReadTerms(offer.ProposedTermsJson) is not Terms terms ||
             terms.Start < DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, HostingService.JordanTime)) ||
+            await PartnerSignatures.Missing(db, "package", offer.PackageId, ct) ||
             !await MatchesConfirmedActivities(offer.PackageId, offer.PartySize, terms, ct) ||
             await current.SumAsync(row => (int)row.PartySize, ct) + offer.PartySize > capacity)
             return null;
@@ -159,7 +161,7 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
 
     private async Task<bool> MatchesConfirmedActivities(Guid packageId, short partySize, Terms terms, CancellationToken ct) =>
         !await db.CoordinationRequests.AnyAsync(row => row.PackageId == packageId && row.Status == "Confirmed" &&
-            (row.GroupSize != partySize || row.AgencyPackage.StartDate != terms.Start ||
+            ((row.PerPerson ? row.GroupSize < partySize : row.GroupSize != partySize) || row.AgencyPackage.StartDate != terms.Start ||
                 row.AgencyPackage.EndDate != terms.End), ct);
 
     public static Terms? ReadTerms(string json)

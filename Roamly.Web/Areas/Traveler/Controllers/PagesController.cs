@@ -1,29 +1,25 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
+using Roamly.Web.Controllers;
+using Roamly.Web.Data;
+using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Catalog;
 
 namespace Roamly.Web.Areas.Traveler.Controllers;
 
 [Area("Traveler")]
-[Route("travelerDashboard")]
 public sealed class PagesController : Controller
 {
-    [HttpGet("about.html")]
+    [HttpGet("/about")]
     public IActionResult About() => View();
 
-    [HttpGet("adventure-marketplace.html")]
-    public IActionResult AdventureMarketplace(string? view) =>
-        LocalRedirect(view == "chats" && User.IsInRole("Traveler") ? "/inbox" : "/jordan/offers?kind=services");
-
-    [HttpGet("ai-planner.html")]
-    public IActionResult AiPlanner() => LocalRedirect("/jordan/plan");
-
-    [HttpGet("booking-guide.html")]
+    [HttpGet("/booking-guide")]
     public IActionResult BookingGuide() => View();
 
-    [HttpGet("Contact-Us.html")]
+    [HttpGet("/contact")]
     public IActionResult ContactUs() => View();
 
-    [HttpPost("Contact-Us.html")]
+    [HttpPost("/contact")]
     [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("contact")]
     public async Task<IActionResult> SendContact(string? email, string? message, bool urgent,
@@ -37,13 +33,13 @@ public sealed class PagesController : Controller
             message is not { Length: >= 10 and <= 3000 })
         {
             TempData["ContactError"] = "Enter a valid email and a message between 10 and 3000 characters.";
-            return RedirectToAction(nameof(ContactUs));
+            return RedirectToAction(nameof(ContactUs), null, null, "write");
         }
         var recipient = settings["Support:Email"] ?? settings["Smtp:FromAddress"];
         if (!System.Net.Mail.MailAddress.TryCreate(recipient, out var support))
         {
             TempData["ContactError"] = "We couldn't send your message right now. Please try again or email us directly.";
-            return RedirectToAction(nameof(ContactUs));
+            return RedirectToAction(nameof(ContactUs), null, null, "write");
         }
         try
         {
@@ -55,57 +51,52 @@ public sealed class PagesController : Controller
         {
             TempData["ContactError"] = "We couldn't send your message right now. Please try again or email us directly.";
         }
-        return RedirectToAction(nameof(ContactUs));
+        return RedirectToAction(nameof(ContactUs), null, null, "write");
     }
 
 
-    [HttpGet("deals.html")]
-    public IActionResult Deals() => LocalRedirect("/jordan/journey");
+    public sealed record Moment(Guid Id, string Author, string Body, string? PlaceEnglish, string? PlaceArabic, string? Image, string? Video);
+    public sealed record Home(List<Moment> Moments, List<Category> Interests, int Experiences, int Packages);
 
-    [HttpGet("destinations.html")]
-    public IActionResult Destinations() => LocalRedirect("/travelerDashboard/jordan-narrative.html" + Request.QueryString);
+    [HttpGet("/")]
+    public async Task<IActionResult> Index([FromServices] RoamlyDbContext db, [FromServices] SupplierCatalogService services, CancellationToken ct)
+    {
+        // Real community stories that carry their own photo or video: the most liked first, then the newest.
+        // Three of them, each from a different place when there are enough.
+        var posts = await db.CommunityPosts.AsNoTracking()
+            .Where(row => !row.Author.IsSuspended && row.CommunityMedia.Any(media => media.StorageKey.StartsWith("/")))
+            .OrderByDescending(row => row.Accounts.Count).ThenByDescending(row => row.CreatedUtc).Take(24)
+            .Select(row => new
+            {
+                row.PostId, row.PlaceId, row.Body, row.Author.DisplayName, row.Author.RoleCode,
+                PlaceEnglish = row.Place == null ? null : row.Place.EnglishName, PlaceArabic = row.Place == null ? null : row.Place.ArabicName,
+                Media = row.CommunityMedia.OrderBy(media => media.MediaId).Select(media => new { media.MediaKind, media.StorageKey }).ToList()
+            }).ToListAsync(ct);
+        var varied = posts.DistinctBy(row => row.PlaceId).ToList();
+        var moments = varied.Concat(posts.Except(varied)).Take(3).Select(row =>
+        {
+            var video = row.Media.FirstOrDefault(media => media.MediaKind == "Video" && media.StorageKey.StartsWith('/'))?.StorageKey;
+            var image = row.Media.FirstOrDefault(media => media.MediaKind == "Image")?.StorageKey ?? (video is null ? null : CommunityController.ReelCover(video));
+            return new Moment(row.PostId, CommunityController.AuthorName(row.PostId, row.DisplayName, row.RoleCode, row.Media.Select(media => media.StorageKey)),
+                row.Body, row.PlaceEnglish, row.PlaceArabic, image, video);
+        }).ToList();
+        return View(new Home(moments, await db.Categories.AsNoTracking().OrderBy(row => row.CategoryId).ToListAsync(ct),
+            (await services.PublicAsync(ct)).Count, await AgencyPackageAvailability.Published(db, DateTime.UtcNow).CountAsync(ct)));
+    }
 
-    [HttpGet("index.html")]
-    public IActionResult Index() => View();
-
-    [HttpGet("itineraries.html")]
-    public IActionResult Itineraries() => LocalRedirect("/jordan/my-trips");
-
-    [HttpGet("jordan-narrative.html")]
+    [HttpGet("/jordan/narrative")]
     public IActionResult JordanNarrative() => View();
 
-    [HttpGet("partner-onboarding.html")]
-    public IActionResult PartnerOnboarding() => LocalRedirect("/subscriptions");
-
-    [HttpGet("payment.html")]
-    public IActionResult Payment(string? plan) => plan switch
-    {
-        "supplier-starter" or "supplier" or "supplier-annual" => LocalRedirect(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier"),
-        "agency-registration" or "agency-monthly" or "agency-annual" => LocalRedirect(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency"),
-        _ => LocalRedirect("/travelerDashboard/pricing.html")
-    };
-
-    [HttpGet("pricing.html")]
+    [HttpGet("/pricing")]
     public IActionResult Pricing() => View();
 
-    [HttpGet("privacy-policy.html")]
+    [HttpGet("/privacy")]
     public IActionResult PrivacyPolicy() => View();
 
-    [HttpGet("profile.html")]
-    public IActionResult Profile() => LocalRedirect("/account/preferences");
-
-    [HttpGet("set-password.html")]
-    public IActionResult SetPassword() => LocalRedirect("/travelerDashboard/sign-in.html");
-
-    [HttpGet("settings.html")]
-    public IActionResult Settings() => LocalRedirect("/account/preferences#preferences");
-
-    [HttpGet("sign-in.html")]
+    [HttpGet("/sign-in")]
     public IActionResult SignIn() => View();
 
-    [HttpGet("terms.html")]
+    [HttpGet("/terms")]
     public IActionResult Terms() => View();
 
-    [HttpGet("trip.html")]
-    public IActionResult Trip() => LocalRedirect("/jordan/my-trips");
 }

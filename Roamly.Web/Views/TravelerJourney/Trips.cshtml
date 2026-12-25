@@ -1,23 +1,66 @@
 @model Roamly.Web.Controllers.TravelerJourneyController.TripPage
 @using Roamly.Web.Services.Agreements
+@using Roamly.Web.Services.Display
 @using Roamly.Web.Services.Itineraries
-@inject Roamly.Web.Services.Payments.PaymentEnvironment PaymentMode
 @{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "My Trips";
    var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Roamly.Web.Services.Hosting.HostingService.JordanTime)); }
-@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/traveler-plan.css" asp-append-version="true"> }
-@await Html.PartialAsync("_TravelerAccountNav", "trips")
+@section Styles { <link rel="stylesheet" href="/traveler/css/traveler-plan.css" asp-append-version="true"> }
+@{
+    var rows = Model.Bookings.Select(row =>
+    {
+        var signed = Model.Signatures.GetValueOrDefault(row.BookingId);
+        return (Booking: row, State: BookingDesk.Read(BookingSignatures.IsOpen(row, DateTime.UtcNow), row.Status, true,
+            signed?.Contains(row.TravelerId) == true, signed?.Contains(row.PartnerId) == true, row.ServiceId == null));
+    }).OrderBy(row => Array.IndexOf(BookingDesk.Groups.Split('|'), row.State.Group)).ToList();
+    (string Href, string Label) Action(Guid id, string status, string group) => status == "Ready for payment" ? ($"/checkout/bookings/{id}", "Pay with JoPACC")
+        : ($"/agreements/booking/{id}", status == "Your signature is needed" ? "Review and sign" : "Open booking");
+}
 <header class="workspace-page-heading">
-    <h1>My Trips</h1>
-    <div class="account-workspace__actions">
-        <a class="btn btn--primary" href="/jordan/plan">Plan my trip</a>
-        <a class="btn btn--soft" href="/flow-chart">Flow chart</a>
-    </div>
+    <div><h1>My Trips</h1><p>Your bookings in one table, and the trips you planned beside them.</p></div>
+    <div class="account-workspace__actions"><a class="btn btn--primary" href="/jordan/plan">Plan my trip</a></div>
 </header>
-<link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
-<nav class="page-tabs" aria-label="My Trips" data-tabs data-tabs-start="@(Model.Plans.Count == 0 && Model.Bookings.Count > 0 ? "reservations" : "itineraries")">
-    <a href="#itineraries"><span>Saved itineraries</span> <b dir="ltr">@Model.Plans.Count</b></a>
-    <a href="#reservations"><span>Reservations</span> <b dir="ltr">@Model.Bookings.Count</b></a>
+@if (rows.Count > 0 && rows[0].State.Group == "Needs you")
+{
+    var (todo, state) = rows[0];
+    var action = Action(todo.BookingId, state.Status, state.Group);
+    <section class="account-workspace__card todo" aria-labelledby="todo-title">
+        <span class="notice-icon">@Icons.Svg(state.Step == 2 ? "money" : "ticket")</span>
+        <div><h2 id="todo-title">Your next step</h2><p><strong offer-title="@todo.OfferTitle" offer-booking="todo.BookingId"></strong> · <span>@state.Status</span></p></div>
+        <a class="btn btn--primary" href="@action.Href">@action.Label</a>
+    </section>
+}
+<nav class="page-tabs page-tabs--wide" aria-label="My Trips" data-tabs data-tabs-start="@(Context.Request.Query["tab"] == "itineraries" || rows.Count == 0 && Model.Plans.Count > 0 ? "itineraries" : "reservations")">
+    <a href="#reservations"><i class="fa-solid fa-ticket" aria-hidden="true"></i> <span>My bookings</span> <b dir="ltr">@rows.Count</b></a>
+    <a href="#itineraries"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> <span>Saved itineraries</span> <b dir="ltr">@Model.Plans.Count</b></a>
 </nav>
+<section class="page-panel" id="reservations" aria-labelledby="reservations-title">
+<h2 id="reservations-title">My bookings</h2>
+@if (rows.Count == 0) { <section class="account-workspace__card trip-empty"><p>No reservations yet.</p><a class="btn btn--primary" href="/jordan/offers">Browse offers</a></section> }
+else
+{
+<div class="account-workspace__card data-table" data-table id="my-bookings">
+    <table>
+        <thead><tr><th scope="col">Booking</th><th scope="col" data-sort data-filter="month">Visit date</th><th scope="col" data-sort="number">Travelers</th><th scope="col" data-sort="number">Total</th>
+            <th scope="col" data-filter="chips" data-groups="@BookingDesk.Groups">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        @foreach (var (booking, state) in rows)
+        {
+            var action = Action(booking.BookingId, state.Status, state.Group);
+            <tr id="booking-@booking.BookingId">
+                <td><div class="data-table__name">@if (Model.Photos.GetValueOrDefault(booking.BookingId) is string photo) { <img src="@photo" alt="" loading="lazy"> }
+                    <div><strong offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></strong><small data-user-content>@Model.Providers.GetValueOrDefault(booking.PartnerId)</small></div></div></td>
+                <td data-value="@booking.ServiceDate.ToString("yyyy-MM-dd")"><time dir="ltr">@booking.ServiceDate.ToString("yyyy-MM-dd")</time></td>
+                <td data-value="@booking.PartySize"><bdi>@booking.PartySize</bdi></td>
+                <td data-value="@booking.GrossMinor"><bdi class="data-table__money">@BookingDesk.Money(booking.GrossMinor, booking.CurrencyCodeNavigation.MinorUnitDigits, booking.CurrencyCode)</bdi></td>
+                <td data-group="@state.Group"><span class="@StatusTone.Of(state.Status)">@state.Status</span></td>
+                <td class="data-table__actions"><div>@if (state.Group != "Ended" || booking.ConfirmedUtc != null) { <a class="btn @(state.Group == "Needs you" ? "btn--primary" : "btn--soft")" href="@action.Href">@action.Label</a> }</div></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+}
+</section>
 <section class="page-panel" id="itineraries" aria-labelledby="itineraries-title">
 <h2 id="itineraries-title">Saved itineraries</h2>
 @if (Model.Plans.Count == 0)
@@ -52,62 +95,15 @@
                 <p class="trip-card__route" data-search-text data-text-en="@string.Join(" · ", others.Select(row => row.English))" data-text-ar="@string.Join(" · ", others.Select(row => row.Arabic))">@string.Join(" · ", others.Select(row => row.English))</p>
             }
             <a class="btn btn--primary" href="/jordan/my-trips/@plan.TripPlanId">Open itinerary</a>
-        </div>
-    </article>
-}
-</div>
-</section>
-<section class="page-panel" id="reservations" aria-labelledby="reservations-title">
-<h2 id="reservations-title">Reservations</h2>
-@if (Model.Bookings.Count == 0) { <section class="account-workspace__card trip-empty"><p>No reservations yet.</p><a class="btn btn--soft" href="/jordan/offers">Browse offers</a></section> }
-@if (Model.Bookings.Count > 5) { @await Html.PartialAsync("_WorkspaceSearch", "traveler-reservation-list") }
-<div class="workspace-card-list" id="traveler-reservation-list" data-list-pager="5">
-@foreach (var booking in Model.Bookings)
-{
-    var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
-    var signing = BookingSignatures.IsOpen(booking, DateTime.UtcNow);
-    var signed = Model.Signatures.GetValueOrDefault(booking.BookingId);
-    var travelerSigned = signed?.Contains(booking.TravelerId) == true;
-    var partnerSigned = signed?.Contains(booking.PartnerId) == true;
-    var status = signing
-        ? !travelerSigned ? "Your signature is needed" : !partnerSigned ? booking.ServiceId != null ? "Waiting for supplier signature" : "Waiting for travel agency signature" : "Ready for payment"
-        : booking.Status == "PendingPayment" ? "Reservation expired" : booking.Status;
-    var bothSigned = travelerSigned && partnerSigned;
-    var canPay = signing && bothSigned && (PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context));
-    <article class="account-workspace__card record" data-search-record id="booking-@booking.BookingId">
-        <div class="record__head">
-            <h3 data-search-text offer-title="@booking.OfferTitle" offer-booking="booking.BookingId"></h3>
-            <span class="account-workspace__status" data-search-text>@status</span>
-        </div>
-        <dl class="account-workspace__request-details">
-            <div><dt>Date</dt><dd dir="ltr" data-search-text>@booking.ServiceDate.ToString("yyyy-MM-dd")</dd></div>
-            <div><dt>Travelers</dt><dd>@booking.PartySize</dd></div>
-            <div><dt>Total</dt><dd><bdi>@((booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</bdi></dd></div>
-        </dl>
-        <div class="record__actions">
-            @if (canPay) { <a class="btn btn--primary" href="/checkout/bookings/@booking.BookingId">Pay with JoPACC</a> }
-            else if (signing) { <a class="btn @(travelerSigned ? "btn--soft" : "btn--primary")" href="/agreements/booking/@booking.BookingId">@(travelerSigned ? "View booking agreement" : "Review and sign agreement")</a> }
-            else if (booking.ConfirmedUtc != null) { <a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a> }
-        </div>
-        @if (signing)
-        {
-            @await Html.PartialAsync("_CheckoutSteps", (new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }, bothSigned ? 2 : 1))
-        }
-        @if (signing || (booking.ConfirmedUtc != null && booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) || booking.CustomOfferId != null)
-        {
-        <div class="record__more">
-            <details>
-                <summary>Cancel or refund</summary>
-                <div class="account-workspace__actions">
-                    @if (canPay) { <a class="btn btn--soft" href="/agreements/booking/@booking.BookingId">View booking agreement</a> }
-                    @if (booking.ConfirmedUtc != null && booking.PaymentMode != "None" && PaymentMode.IsSimulation(Context)) { <a class="btn btn--soft" href="/refunds/@booking.BookingId">Booking refund</a> }
-                    @if (booking.CustomOfferId != null) { <a class="btn btn--soft" href="/package-changes/reservation/@booking.BookingId">View private package reservation</a> }
-                    @if (signing) { @await Html.PartialAsync("_CancelReservation", (booking.BookingId, false)) }
-                </div>
+            <details class="trip-card__delete">
+                <summary>@Icons.Svg("trash") <span>Delete itinerary</span></summary>
+                <form method="post" action="/jordan/my-trips/@plan.TripPlanId/remove">
+                    @Html.AntiForgeryToken()
+                    <p>It leaves your saved itineraries for good. Your bookings stay.</p>
+                    <div class="trip-card__choice"><button type="submit">Yes, delete</button><button type="button" class="is-quiet" data-close-details>Keep itinerary</button></div>
+                </form>
             </details>
         </div>
-        }
-        @if (booking.PaymentMode == "None") { <p>No payment was collected.</p> }
     </article>
 }
 </div>

@@ -38,6 +38,21 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
             : $"No published offers for {names}. Say so, then mention that the listed offers are in the other destinations shown.", elsewhere);
     }
 
+    /// <summary>"I want to book in Wadi Rum": the real offers of the named place, or null when no place or no offer matches.</summary>
+    public async Task<string?> OffersToBook(string question, bool arabic, CancellationToken ct)
+    {
+        var asked = SearchText.Normalize(question);
+        if (!new[] { "book", "reserve", "احجز", "حجز" }.Any(word => asked.Contains(word, StringComparison.Ordinal)) ||
+            asked.Contains("حجوز", StringComparison.Ordinal) || asked.Contains("booking", StringComparison.Ordinal) ||
+            !JordanStops.NamedIn(question).Any()) return null;
+        if (await PublicOffers(question, null, arabic, ct) is not { Note: null, Offers.Length: > 0 } found) return null;
+        var lines = found.Offers.Select(row => $"• {row.Title} · " + (arabic
+            ? $"{row.Price:0.###} د.أ. {(row.Unit == "Person" ? "للشخص" : "للمجموعة")}" : $"{row.Price:0.###} {row.Currency} per {(row.Unit == "Person" ? "person" : "group")}"));
+        return arabic
+            ? $"لقيتلك هالعروض المتاحة:\n{string.Join('\n', lines)}\nاختار اللي عجبك من «الخدمات والباقات»، حدّد التاريخ وعدد الأشخاص، وابعت طلب الحجز."
+            : $"These offers are open now:\n{string.Join('\n', lines)}\nChoose one in Services and packages, set the date and guests, and send the booking request.";
+    }
+
     private async Task<PublicOffer[]> Offers(int[] ids, bool arabic, CancellationToken ct)
     {
         // Sold-out offers are never recommended.

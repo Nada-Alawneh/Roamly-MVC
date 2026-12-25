@@ -21,19 +21,19 @@
     <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/trip-ways.css" asp-append-version="true">
 }
-<p class="workspace-back"><a href="@returnPath">@(returnPath.EndsWith("#matching-offers", StringComparison.Ordinal) ? "Back to matching offers" : "Back to listings")</a></p>
+@{ ViewData.SetBack(returnPath, returnPath.EndsWith("#matching-offers", StringComparison.Ordinal) ? "Back to matching offers" : "Back to listings"); }
 @await Html.PartialAsync("_CheckoutSteps", (steps, 0))
 <div class="reserve-grid">
     <section class="account-workspace__card">
         <h1 data-text-en="@listing.Title" data-text-ar="@(listing.TitleArabic ?? "عرض سياحي")">@listing.Title</h1>
-        <p class="reserve-price"><bdi>@((listing.Price / unit).ToString($"F{listing.Digits}")) @listing.Currency</bdi> <span>@(listing.PerPerson ? "per traveler" : "per group")</span></p>
+        <p class="reserve-price"><bdi>@((listing.Price / unit).ToString($"F{listing.Digits}") + " " + listing.Currency)</bdi> <span>@(listing.PerPerson ? "per traveler" : "per group")</span></p>
         <p data-text-en="@listing.Details" data-text-ar="@(listing.DetailsArabic ?? "الوصف العربي قيد الإعداد.")" style="overflow-wrap:anywhere;white-space:pre-wrap">@listing.Details</p>
     </section>
     @if (seats.Full)
     {
         <section class="account-workspace__card">
             <h2 data-text-en="@seats.English" data-text-ar="@seats.Arabic">@seats.English</h2>
-            <p>@(seats.Mine ? "You already have a booking here. Open it to sign or pay." : seats.Closed ? "This offer no longer takes bookings. Choose another one." : "All seats are booked. Choose another offer.")</p>
+            <p>@(seats.Mine ? "You already have a booking here. Open it to sign or pay." : seats.Closed ? "This offer no longer takes bookings. Choose another one." : seats.Unsigned ? "This offer opens for booking soon. Choose another one for now." : "All seats are booked. Choose another offer.")</p>
             <div class="account-workspace__actions reservation-actions">
                 @if (seats.Mine) { <a class="btn btn--primary" href="/jordan/my-trips">Open my booking</a> }
                 <a class="btn @(seats.Mine ? "btn--soft" : "btn--primary")" href="@(package ? "/jordan/offers?kind=packages" : "/jordan/offers?kind=services")">See other offers</a>
@@ -59,7 +59,8 @@
                     <div><dt>Date</dt><dd dir="ltr">@choice.Date.ToString("yyyy-MM-dd")</dd></div>
                     <div><dt>Travelers</dt><dd>@choice.Party</dd></div>
                 </dl>
-                <p class="reserve-total"><span>Total</span> <bdi>@total</bdi></p>
+                <p class="reserve-total"><span>Total</span> <bdi data-money-exact>@total</bdi></p>
+                <p class="currency-note" data-currency-note hidden>Payment is in Jordanian dinars. The other amount follows today's exchange rate.</p>
                 <p>@(!paying ? "No payment is collected when you confirm this booking."
                     : package ? "Next: sign the agreement. You pay after the travel agency signs too."
                     : "Next: sign the agreement. You pay after the supplier signs too.")</p>

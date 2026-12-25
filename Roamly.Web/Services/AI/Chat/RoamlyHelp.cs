@@ -31,11 +31,11 @@ public static class RoamlyHelp
         return query switch
         {
             "how can i change my itinerary" or "كيف أعدل خطتي" or "كيف أعدّل خطتي" =>
-                arabic ? "افتح «رحلاتي» لتلاقي خططك المحفوظة. إذا كان التعديل على باقة حجزتها، افتح الحجز وراسل مكتب السياحة والسفر."
-                    : "Open My Trips to find your saved plans. For changes to a booked package, open the booking and contact the travel agency.",
+                arabic ? "افتح «رحلاتي» لتلاقي برامجك المحفوظة، ومن هناك بتعدّل الأيام أو بتحذف البرنامج. إذا كان التعديل على باقة حجزتها، افتح الحجز وراسل مكتب السياحة والسفر."
+                    : "Open My Trips to find your saved itineraries. There you can edit the days or delete one. For changes to a booked package, open the booking and contact the travel agency.",
             "where can i ask about cancellations" or "وين بقدر أسأل عن الإلغاء" or "أين أسأل عن الإلغاء" =>
                 arabic ? "افتح الحجز من «رحلاتي»، وراجع شروط الإلغاء الخاصة فيه. إذا بدك تستفسر، راسل المزوّد أو المكتب من «الرسائل»."
-                    : "Open the booking in My Trips and review its cancellation terms. Use Inbox to ask the supplier or agency about that booking.",
+                    : "Open the booking in My Trips and review its cancellation terms. Use Messages to ask the supplier or agency about that booking.",
             "is trip planning free" or "is planning free" or "is it free" or "هل التخطيط مجاني" or "هل الخطة مجانية" or "التخطيط مجاني" =>
                 TravelerPricing(arabic),
             _ => null

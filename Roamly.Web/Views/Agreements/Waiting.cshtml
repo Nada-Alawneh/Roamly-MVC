@@ -1,0 +1,35 @@
+@model List<Roamly.Web.Controllers.AgreementsController.WaitingAgreement>
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Agreements to sign"; }
+<header class="workspace-page-heading"><div><h1>Agreements to sign</h1><p>Travelers can book only after both sides sign. Read the terms, choose the agreements, then sign once.</p></div></header>
+@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("You have signed everything. New agreements appear here.", (string?)null, (string?)null)); return; }
+<form method="post" action="/agreements/waiting" data-signature-form class="sign-many">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="ink">
+    <section class="account-workspace__card">
+        <label class="sign-many__all"><input type="checkbox" data-sign-all> <span>Choose all</span> (<span dir="ltr">@Model.Count</span>)</label>
+        @foreach (var group in Model.GroupBy(row => row.Group))
+        {
+            var name = group.First();
+            <h2>@if (name.GroupTitle is null) { <span>Hosting agreements</span> } else { <span offer-title="@name.GroupTitle" offer-title-arabic="@name.GroupArabic"></span> }</h2>
+            <ul>
+                @foreach (var item in group)
+                {
+                    <li>
+                        <label><input type="checkbox" name="items" value="@item.Kind|@item.Id|@item.Version"> <strong offer-title="@item.Title" offer-title-arabic="@item.TitleArabic"></strong></label>
+                        <small><span data-user-content>@item.Other</span> · <span>@(item.OtherSigned ? "Signed by the other side" : "The other side has not signed yet")</span></small>
+                        <details><summary>Read the terms</summary><p class="agreement-terms" data-text-en="@item.Terms" data-text-ar="@item.TermsArabic">@item.Terms</p></details>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="account-workspace__card" id="sign">
+        <h2>Sign by hand</h2>
+        <p>Use your finger or mouse to sign in the box.</p>
+        <canvas class="signature-pad" width="1000" height="400" data-signature-canvas aria-label="Draw your signature"></canvas>
+        <div class="account-workspace__actions"><button class="btn btn--soft" type="button" data-signature-clear>Clear signature</button></div>
+        <p><label><input type="checkbox" name="acknowledged" value="yes" required> I reviewed the terms and agree to sign.</label></p>
+        <button class="btn btn--primary" type="submit" disabled data-signature-submit>Sign the chosen agreements</button>
+    </section>
+</form>
+@section Scripts { <script src="/shared/js/agreement-signature.js" asp-append-version="true" defer></script> }

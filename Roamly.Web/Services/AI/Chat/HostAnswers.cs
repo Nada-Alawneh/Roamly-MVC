@@ -38,6 +38,12 @@ public sealed class HostAnswers(RoamlyDbContext db)
         var status = topic == "new" ? "Pending" : "Accepted";
         var rows = await requests.Where(row => row.Status == status && row.StartsUtc > now).OrderBy(row => row.StartsUtc)
             .Select(row => new { row.Dish, row.StartsUtc, row.PartySize, row.FeeMinor }).ToListAsync(ct);
+        // An accepted request still needs her signature, so "anything new?" says it too.
+        var toSign = topic == "new" ? await Unsigned(db, host).CountAsync(ct) : 0;
+        var sign = toSign == 0 ? "" : arabic
+            ? toSign == 1 ? "ضايل عليكي توقيع اتفاقية وحدة. افتحي «طلباتي» ووقّعيها." : $"ضايل عليكي توقيع {toSign} اتفاقيات. افتحي «طلباتي» ووقّعيهم."
+            : $"Agreements waiting for your signature: {toSign}. Open My requests to sign.";
+        if (rows.Count == 0 && toSign > 0) return (arabic ? "ما في طلبات جديدة هسا.\n" : "There are no new requests now.\n") + sign;
         if (rows.Count == 0)
             return topic == "new"
                 ? arabic ? "ما في طلبات جديدة هسا. بنخبرك أول ما يوصلك طلب." : "There are no new requests now. We will tell you as soon as one arrives."
@@ -52,8 +58,13 @@ public sealed class HostAnswers(RoamlyDbContext db)
             var dish = arabic ? HostDetails.Find(row.Dish)?.Arabic ?? row.Dish : row.Dish;
             var when = local.ToString("dddd d MMMM", culture) + (arabic ? " الساعة " : " at ") + local.ToString("HH:mm", CultureInfo.InvariantCulture);
             return arabic ? $"• {dish}، {when}، عدد الضيوف {row.PartySize}، أجرك {Jod(row.FeeMinor)} دينار" : $"• {dish}, {when}, {row.PartySize} guests, your fee is {Jod(row.FeeMinor)} JOD";
-        }));
+        })) + (toSign > 0 ? "\n" + sign : "");
     }
+
+    /// <summary>Accepted hosting requests with a coming date that this supplier or host has not signed yet.</summary>
+    internal static IQueryable<Data.Entities.HostingRequest> Unsigned(RoamlyDbContext db, Guid account) =>
+        db.HostingRequests.AsNoTracking().Where(row => (row.HostId == account || row.SupplierId == account) && row.Status == "Accepted" && row.StartsUtc > DateTime.UtcNow &&
+            !db.AgreementSignatures.Any(sign => sign.AgreementKind == "hosting" && sign.AgreementId == row.Id && sign.SignerId == account));
 
     private static string Jod(long minor) => (minor / 1000m).ToString("0.###", CultureInfo.InvariantCulture);
 }

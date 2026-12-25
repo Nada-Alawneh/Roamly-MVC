@@ -11,6 +11,7 @@ using Roamly.Web.Services.Email;
 using Roamly.Web.Services.Auth;
 using Roamly.Web.Services.Catalog;
 using Roamly.Web.Services.Hosting;
+using Roamly.Web.Services;
 
 var importAccounts = args.SequenceEqual(new[] { "--import-accounts" });
 var builder = WebApplication.CreateBuilder(importAccounts ? [] : args);
@@ -61,6 +62,7 @@ builder.Services.AddHttpClient<JoPaccSandboxCheckout>(client =>
     client.BaseAddress = new Uri(JoPaccSandboxCheckout.SandboxOrigin);
     client.Timeout = TimeSpan.FromSeconds(20);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient<Roamly.Web.Services.Display.ExchangeRates>(client => client.Timeout = TimeSpan.FromSeconds(4));
 builder.Services.AddHttpClient<OllamaClient>((services, client) =>
 {
     var cfg = services.GetRequiredService<IConfiguration>();
@@ -81,7 +83,7 @@ builder.Services.AddIdentity<RoamlyIdentityUser, IdentityRole<Guid>>(options =>
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
 builder.Services.AddAuthentication().AddCookie("Roamly.Applicant", options =>
 {
-    options.LoginPath = "/travelerDashboard/sign-in.html";
+    options.LoginPath = "/sign-in";
     options.Cookie.Name = ".Roamly.Applicant";
     options.Cookie.Path = "/";
     options.Cookie.HttpOnly = true;
@@ -90,7 +92,7 @@ builder.Services.AddAuthentication().AddCookie("Roamly.Applicant", options =>
 });
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/travelerDashboard/sign-in.html";
+    options.LoginPath = "/sign-in";
     options.Cookie.HttpOnly = true;
 });
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
@@ -116,6 +118,7 @@ if (!app.Environment.IsDevelopment())
 app.UseMiddleware<Roamly.Web.Services.ClosedRequestMiddleware>();
 app.UseStatusCodePagesWithReExecute("/status/{0}");
 
+app.UseOldAddresses();
 app.UseRouting();
 var contentTypes = new FileExtensionContentTypeProvider();
 contentTypes.Mappings[".vtt"] = "text/vtt";

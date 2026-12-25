@@ -27,6 +27,7 @@ public sealed class CoordinationRequestConfiguration : IEntityTypeConfiguration<
         entity.HasIndex(e => new { e.SupplierId, e.Status }, "IX_Coordination_Supplier");
 
         entity.Property(e => e.RequestId).HasDefaultValueSql("(newsequentialid())");
+        entity.Property(e => e.PerPerson).HasDefaultValue(false);
         entity.Property(e => e.Activity).HasMaxLength(160);
         entity.Property(e => e.ActivityLocalTime).HasPrecision(0);
         entity.Property(e => e.CurrencyCode)

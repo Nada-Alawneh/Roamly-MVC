@@ -3,7 +3,7 @@
     Layout = "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Package itinerary";
     var package = Model.Package;
-    var path = $"/agencyDashboard/package-studio/{package.PackageId}";
+    var path = $"/agency/{package.PackageId}";
     var nights = package.StartDate is DateOnly start && package.EndDate is DateOnly end ? end.DayNumber - start.DayNumber : -1;
     var draft = package.Status == "Draft";
     // The same conditions the publish action checks, shown before the owner presses the button.
@@ -11,28 +11,38 @@
     var openHotels = package.PackageDays.Count(day => day.DayNumber <= nights &&
         (string.IsNullOrWhiteSpace(day.HotelName) || string.IsNullOrWhiteSpace(day.HotelReference) || day.Rooms is not > 0));
     var openActivities = package.CoordinationRequests.Count(row => row.Status is not ("Confirmed" or "Cancelled"));
+    var signed = (HashSet<Guid>)ViewData["SignedByBoth"]!;
+    var openSignatures = package.CoordinationRequests.Count(row => row.Status == "Confirmed" && !signed.Contains(row.RequestId));
     var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Roamly.Web.Services.Hosting.HostingService.JordanTime));
     var late = package.StartDate < today;
-    var ready = openDays == 0 && openHotels == 0 && openActivities == 0 && !late;
+    var ready = openDays == 0 && openHotels == 0 && openActivities == 0 && openSignatures == 0 && !late;
     var firstOpenDay = Enumerable.Range(1, nights + 1).FirstOrDefault(number => package.PackageDays.All(day => day.DayNumber != number) || package.PackageDays.Any(day => day.DayNumber == number && number <= nights &&
         (string.IsNullOrWhiteSpace(day.HotelName) || string.IsNullOrWhiteSpace(day.HotelReference) || day.Rooms is not > 0)));
-    var step = !draft ? 0 : openDays + openHotels > 0 ? 1 : openActivities > 0 ? 2 : 4;
+    var step = !draft ? openSignatures > 0 ? 2 : 0 : openDays + openHotels > 0 ? 1 : openActivities + openSignatures > 0 ? 2 : 4;
     var parts = new (string Id, string Label, bool Done)[]
     {
         ("details", "Package details", true),
         ("itinerary", "Day-by-day itinerary", !draft || openDays + openHotels == 0),
-        ("activities", "Supplier activities", !draft || (openActivities == 0 && package.CoordinationRequests.Any(row => row.Status == "Confirmed"))),
+        ("activities", "Supplier activities", (!draft && openSignatures == 0) || (draft && openActivities + openSignatures == 0 && package.CoordinationRequests.Any(row => row.Status == "Confirmed"))),
         ("media", "Photos and hotel cost", !draft || package.OfferMedia.Count > 0),
         ("publication", "Publish", !draft)
     }.Where(part => draft || part.Id != "media").ToArray();
 }
-<p class="workspace-back"><a href="/agencyDashboard/package-studio/packages">Back to packages</a></p>
-<header class="workspace-page-heading">
+@{ var cover = package.OfferMedia.Where(row => row.MediaKind == "Image").OrderBy(row => row.SortOrder).FirstOrDefault()?.StorageKey; }
+<link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+<header class="booking-head">
+    @if (cover is not null) { <img src="@cover" alt=""> }
     <div>
+        <span class="@StatusTone.Of(package.Status)">@package.Status</span>
         <h1 offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></h1>
-        <p><span dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd") – @package.EndDate?.ToString("yyyy-MM-dd")</span> · @package.Capacity <span>Travelers</span> · <span>@package.Status</span></p>
+        <dl>
+            <div><dt>Start date</dt><dd dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd")</dd></div>
+            @if (nights > 0) { <div><dt>End date</dt><dd dir="ltr">@package.EndDate?.ToString("yyyy-MM-dd")</dd></div> }
+            <div><dt>Maximum travelers</dt><dd><bdi>@package.Capacity</bdi></dd></div>
+            <div><dt>Price per person</dt><dd><bdi>@((package.PriceMinor / 1000m).ToString("F3")) @package.CurrencyCode</bdi></dd></div>
+        </dl>
+        @if (draft) { <a class="booking-head__link" href="/assistant?recordId=@package.PackageId">Review itinerary with AI</a> }
     </div>
-    @if (draft) { <div class="account-workspace__actions"><a href="/assistant?recordId=@package.PackageId">Review itinerary with AI</a></div> }
 </header>
 <nav class="step-links" aria-label="Package steps" data-tabs data-tabs-steps data-tabs-start="@parts[Math.Min(step, parts.Length - 1)].Id">
     @for (var index = 0; index < parts.Length; index++)
@@ -135,8 +145,8 @@
             }
             else if (existing is not null)
             {
-                <p data-user-content>@existing.Details</p>
-                <p data-user-content>@existing.TransportDetails</p>
+                <p data-text-en="@existing.Details" data-text-ar="@(existing.DetailsArabic ?? existing.Details)">@existing.Details</p>
+                <p data-text-en="@existing.TransportDetails" data-text-ar="@(existing.TransportArabic ?? existing.TransportDetails)">@existing.TransportDetails</p>
                 <p data-user-content>@existing.HotelName</p>
             }
         </details>
@@ -144,7 +154,7 @@
 </section>
 <section id="activities" class="page-panel">
     <h2>Supplier activities</h2>
-    @if (draft) { <p>Optional. Ask a supplier for a price, then agree to add the activity. The price covers the whole group, so a package with activities is booked for the full group.</p> }
+    @if (draft) { <p>Optional. Ask a supplier for a price, then agree to add the activity. A price for each traveler keeps the package open for many bookings. A price for one private group sells the package once.</p> }
     @if (draft && package.PackageDays.Count == 0) { <p class="account-workspace__card">Save the first day, then you can request an activity.</p> }
     else if (!draft && package.CoordinationRequests.Count == 0) { <p class="account-workspace__card">No supplier activities in this package.</p> }
     @if (draft && package.PackageDays.Count > 0 && Model.Suppliers.Count > 0)
@@ -155,49 +165,52 @@
                 @Html.AntiForgeryToken()
                 <label>Itinerary day <select class="input" name="day" required>
                     @foreach (var day in package.PackageDays.Where(day => day.DestinationId != null).OrderBy(row => row.DayNumber))
-                    { <option value="@day.DayNumber" data-user-content>@day.DayNumber · @day.Title</option> }
+                    { <option value="@day.DayNumber" data-option-en="@day.DayNumber · @day.Title" data-option-ar="@day.DayNumber · @(day.TitleArabic ?? day.Title)">@day.DayNumber · @day.Title</option> }
                 </select></label>
                 <label>Supplier <select class="input" name="supplierId" required>
                     @foreach (var supplier in Model.Suppliers) { <option value="@supplier.AccountId" data-user-content>@supplier.BusinessName</option> }
                 </select></label>
                 <label>Activity name <input class="input" name="activity" maxlength="160" required></label>
                 <label>Activity name in Arabic <input class="input" name="activityArabic" lang="ar" dir="rtl" maxlength="160" required></label>
+                <label>The price is for <select class="input" name="perPerson"><option value="true">Each traveler</option><option value="false">One private group</option></select></label>
                 <label>Activity time in Jordan <input class="input" name="time" type="time" required></label>
                 <label class="hosting-form__wide">Request details <textarea class="input" name="details" maxlength="1500" rows="2"></textarea></label>
                 <div><button class="btn btn--primary" type="submit">Send activity request</button></div>
             </form>
         </details>
     }
-    @foreach (var request in package.CoordinationRequests.OrderBy(row => row.ActivityLocalTime))
+    @if (package.CoordinationRequests.Count > 0)
     {
-        <article class="account-workspace__card record" id="activity-@request.RequestId">
-            <div class="record__head"><h3 data-text-en="@request.Activity" data-text-ar="@(request.ActivityArabic ?? request.Activity)">@request.Activity</h3><span class="account-workspace__status">@request.Status</span></div>
-            <dl class="account-workspace__request-details">
-                <div><dt>Supplier</dt><dd data-user-content>@request.Supplier.BusinessName</dd></div>
-                <div><dt>Date and time in Jordan</dt><dd dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</dd></div>
-                @if (request.QuotedMinor is long minor) { <div><dt>Group quote</dt><dd><bdi>@((minor / 1000m).ToString("F3")) JOD</bdi></dd></div> }
-            </dl>
-            <div class="record__actions">
-                <a class="btn btn--soft" href="/agencyDashboard/package-studio/activity/@request.RequestId">Activity messages</a>
-                @if (draft && request.Status == "Quoted")
+    <div class="account-workspace__card data-table" data-table id="package-activities">
+        <table>
+            <thead><tr><th scope="col">Activity</th><th scope="col">Supplier</th><th scope="col">Date and time</th><th scope="col">Price</th><th scope="col" data-filter="chips">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var request in package.CoordinationRequests.OrderBy(row => row.ActivityLocalTime))
                 {
-                    <form method="post" action="@path/agreement">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="requestId" value="@request.RequestId"><input type="hidden" name="quotedMinor" value="@request.QuotedMinor">
-                        <button class="btn btn--primary" type="submit">Agree price and add activity</button>
-                    </form>
+                    var agree = draft && request.Status == "Quoted";
+                    var unsigned = request.Status == "Confirmed" && !signed.Contains(request.RequestId);
+                    <tr id="activity-@request.RequestId">
+                        <td><strong offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></strong></td>
+                        <td><span data-user-content>@request.Supplier.BusinessName</span></td>
+                        <td data-value="@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</time></td>
+                        <td><bdi class="data-table__money">@(request.QuotedMinor is long minor ? $"{minor / 1000m:F3} JOD" : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
+                        <td><span class="@(agree || unsigned ? "chip chip--act" : StatusTone.Of(request.Status))">@(agree ? "Price waiting for you" : unsigned ? "Waiting for signatures" : request.Status == "Pending" ? "Waiting for supplier price" : request.Status)</span></td>
+                        <td class="data-table__actions"><div>
+                            <a class="btn @(agree || unsigned ? "btn--primary" : "btn--soft")" href="/agency/activity/@request.RequestId">@(agree ? "Review the price" : unsigned ? "Open the agreement" : "Open request")</a>
+                            @if (draft && request.Status != "Cancelled" && !signed.Contains(request.RequestId))
+                            {
+                                <form method="post" action="@path/remove-activity">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="requestId" value="@request.RequestId">
+                                    <button class="btn btn--soft" type="submit">Remove</button>
+                                </form>
+                            }
+                        </div></td>
+                    </tr>
                 }
-                @if (draft && request.Status is not ("Confirmed" or "Cancelled"))
-                {
-                    <form method="post" action="@path/remove-activity">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="requestId" value="@request.RequestId">
-                        <button class="btn btn--soft" type="submit">Remove from draft</button>
-                    </form>
-                }
-            </div>
-            @if (request.Reason is not null) { <p data-user-content>@request.Reason</p> }
-        </article>
+            </tbody>
+        </table>
+    </div>
     }
 </section>
 @if (draft)
@@ -221,7 +234,13 @@
 <section class="page-panel" id="publication">
     <h2>Publish</h2>
     <div class="account-workspace__card">
-    @if (!draft)
+    @if (!draft && openSignatures > 0)
+    {
+        <p>Travelers see this package, but booking opens after you and the supplier sign every activity.</p>
+        @if (ViewData["MyTurn"] is true) { <a class="btn btn--primary" href="/agreements/waiting">Agreements to sign</a> }
+        else { <p>You signed. The other side signs next.</p> }
+    }
+    else if (!draft)
     {
         <p>This package is published. Travelers can see and book it.</p>
         <a class="btn btn--soft" href="/jordan/offers?kind=packages&package=@package.PackageId">See it as a traveler</a>
@@ -238,6 +257,7 @@
             @if (openDays > 0) { <li><a href="#itinerary">Fill in the remaining days</a> (<span dir="ltr">@openDays</span>)</li> }
             @if (openHotels > 0) { <li><a href="#itinerary">Add the confirmed hotel for each night</a> (<span dir="ltr">@openHotels</span>)</li> }
             @if (openActivities > 0) { <li><a href="#activities">Agree a price for each activity, or remove it</a> (<span dir="ltr">@openActivities</span>)</li> }
+            @if (openSignatures > 0) { <li><a href="#activities">Sign each activity agreement, you and the supplier</a> (<span dir="ltr">@openSignatures</span>)</li> }
             @if (late) { <li>The start date has passed. Create a new package with a later date.</li> }
         </ul>
     }

@@ -1,0 +1,39 @@
+@* The same short account menu for the five accounts, on the main site and inside each workspace. *@
+@using Roamly.Web.Services.Display
+@model (string Name, string? Photo, bool Workspace)
+@{
+    var traveler = User.IsInRole("Traveler");
+    var supplier = User.IsInRole("Supplier");
+    var agency = User.IsInRole("Agency");
+    var host = User.IsInRole("Host");
+    var admin = User.IsInRole("Admin");
+    var applicant = !traveler && !supplier && !agency && !host && !admin;
+    var links = new List<(string Href, string Label, string Icon)>();
+    if (traveler) links.Add(("/jordan/my-trips", "My Trips", "ticket"));
+    else if (applicant) links.Add(("/inbox/notifications", "Notifications", "bell"));
+    else if (!Model.Workspace) links.Add((admin ? "/admin/overview" : supplier ? "/supplier/overview" : agency ? "/agency" : "/hosting/overview", "My dashboard", "chart"));
+    links.Add(("/inbox", "Messages", "message"));
+    if (traveler) links.Add(("/billing", "Billing and receipts", "file"));
+    if (traveler) links.Add(("/account/preferences", "Account Settings", "gear"));
+    if (supplier || agency || host || admin) links.Add((supplier ? "/supplier/profile" : agency ? "/agency/profile" : host ? "/hosting/profile" : "/account/preferences", agency ? "Office profile" : "My Profile", "user"));
+    if (Model.Workspace) links.Add(("/", "Main site", "globe"));
+}
+<link rel="stylesheet" href="/shared/css/account-menu.css" asp-append-version="true">
+<div class="account-menu">
+    <div class="account-menu__who">
+        @await Html.PartialAsync("_Avatar", (Model.Name, Model.Photo, (string?)null))
+        <p><strong data-user-content="@(applicant ? null : "")">@Model.Name</strong>@if (!applicant && User.Identity?.Name is string email && email != Model.Name) { <small data-user-content dir="ltr">@email</small> }</p>
+    </div>
+    <ul>
+        @foreach (var (href, label, icon) in links) { <li><a href="@href">@Icons.Svg(icon) <span>@label</span></a></li> }
+    </ul>
+    <div class="account-menu__currency">@await Html.PartialAsync("_CurrencyFold")</div>
+    @if (applicant)
+    {
+        <form method="post" action="/inbox/applicant-sign-out">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="account-menu__out">@Icons.Svg("out") <span>Log Out</span></button>
+        </form>
+    }
+    else { <button type="button" class="account-menu__out" data-logout>@Icons.Svg("out") <span>Log Out</span></button> }
+</div>

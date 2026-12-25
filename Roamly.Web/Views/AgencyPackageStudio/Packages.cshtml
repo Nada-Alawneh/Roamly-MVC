@@ -3,53 +3,50 @@
     Layout = "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Packages";
 }
-@{
-    var drafts = Model.Packages.Where(row => row.Status == "Draft").ToList();
-    var published = Model.Packages.Where(row => row.Status != "Draft").ToList();
-}
 <header class="workspace-page-heading">
     <div><h1>Packages</h1><p>Create the package, fill in its days, agree activity prices with suppliers, then publish.</p></div>
 </header>
 @if (Model.Profile is null)
 {
-    <section class="account-workspace__card"><p>Complete your office profile first.</p><div class="account-workspace__actions"><a class="btn btn--primary" href="/agencyDashboard/package-studio/profile">Complete profile</a></div></section>
+    <section class="account-workspace__card"><p>Complete your office profile first.</p><div class="account-workspace__actions"><a class="btn btn--primary" href="/agency/profile">Complete profile</a></div></section>
     return;
 }
-<nav class="page-tabs" aria-label="Packages" data-tabs data-tabs-start="@(Model.Packages.Count == 0 ? "new-package" : drafts.Count > 0 ? "drafts" : "published")">
-    <a href="#published"><span>Published packages</span> <b dir="ltr">@published.Count</b></a>
-    <a href="#drafts"><span>Drafts to finish</span> <b dir="ltr">@drafts.Count</b></a>
+<nav class="page-tabs page-tabs--wide" aria-label="Packages" data-tabs data-tabs-start="@(Model.Packages.Count == 0 ? "new-package" : "packages")">
+    <a href="#packages"><span>My packages</span> <b dir="ltr">@Model.Packages.Count</b></a>
     <a href="#new-package"><span aria-hidden="true">+</span> <span>Create a package</span></a>
 </nav>
-@foreach (var (id, title, empty, rows) in new[] { ("published", "Published packages", "Nothing is published yet.", published), ("drafts", "Drafts to finish", "No drafts right now.", drafts) })
-{
-    <section class="page-panel" id="@id" aria-labelledby="@(id)-title">
-        <h2 id="@(id)-title">@title</h2>
-        @if (rows.Count == 0) { <p class="account-workspace__card">@empty</p> }
-        @if (rows.Count > 5) { @await Html.PartialAsync("_WorkspaceSearch", $"{id}-list") }
-        <div id="@(id)-list" class="workspace-card-list" data-list-pager="5">
-            @foreach (var package in rows)
-            {
-                <article class="account-workspace__card record" data-search-record>
-                    <div class="record__head"><h3 data-search-text offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></h3>
-                        @if (package.Status is not ("Draft" or "Published")) { <span class="account-workspace__status">@package.Status</span> }</div>
-                    <dl class="account-workspace__request-details">
-                        <div><dt>Dates</dt><dd dir="ltr" data-search-text>@package.StartDate?.ToString("yyyy-MM-dd") – @package.EndDate?.ToString("yyyy-MM-dd")</dd></div>
-                        <div><dt>Price per person</dt><dd><bdi>@((package.PriceMinor / 1000m).ToString("F3")) @package.CurrencyCode</bdi></dd></div>
-                        <div><dt>Maximum travelers</dt><dd>@package.Capacity</dd></div>
-                    </dl>
-                    <div class="record__actions">
-                        @if (id == "drafts") { <a class="btn btn--primary" href="/agencyDashboard/package-studio/@package.PackageId">Continue package draft</a> }
-                        else { <a class="btn btn--soft" href="/agencyDashboard/package-studio/@package.PackageId">Open itinerary</a> }
-                    </div>
-                </article>
-            }
-        </div>
-    </section>
-}
+<section class="page-panel" id="packages" aria-labelledby="packages-title">
+    <h2 id="packages-title">My packages</h2>
+    @if (Model.Packages.Count == 0) { <p class="account-workspace__card">No packages yet. Create your first one.</p> }
+    else
+    {
+    <div class="account-workspace__card data-table" data-table id="package-list">
+        <table>
+            <thead><tr><th scope="col" data-sort>Package</th><th scope="col" data-sort data-filter="month">Start date</th><th scope="col" data-sort>End date</th><th scope="col" data-sort="number">Price per person</th><th scope="col" data-sort="number">Maximum travelers</th>
+                <th scope="col" data-filter="chips" data-groups="Draft|Published">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var package in Model.Packages.OrderBy(row => row.Status == "Draft" ? 0 : 1).ThenBy(row => row.StartDate))
+                {
+                    var photo = package.OfferMedia.Where(row => row.MediaKind == "Image").OrderBy(row => row.SortOrder).FirstOrDefault()?.StorageKey;
+                    <tr id="package-@package.PackageId">
+                        <td><div class="data-table__name">@if (photo is not null) { <img src="@photo" alt="" loading="lazy"> }<strong offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></strong></div></td>
+                        <td data-value="@package.StartDate?.ToString("yyyy-MM-dd")"><time dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd")</time></td>
+                        <td data-value="@package.EndDate?.ToString("yyyy-MM-dd")"><time dir="ltr">@package.EndDate?.ToString("yyyy-MM-dd")</time></td>
+                        <td data-value="@package.PriceMinor"><bdi class="data-table__money">@((package.PriceMinor / 1000m).ToString("F3")) @package.CurrencyCode</bdi></td>
+                        <td data-value="@package.Capacity"><bdi>@package.Capacity</bdi></td>
+                        <td><span class="@StatusTone.Of(package.Status)">@package.Status</span></td>
+                        <td class="data-table__actions"><div><a class="btn @(package.Status == "Draft" ? "btn--primary" : "btn--soft")" href="/agency/@package.PackageId">@(package.Status == "Draft" ? "Continue package draft" : "Open package")</a></div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+</section>
 <section class="page-panel" id="new-package" aria-labelledby="new-package-title">
 <h2 id="new-package-title">Create a package</h2>
 <div class="account-workspace__card">
-<form method="post" action="/agencyDashboard/package-studio/new" class="account-workspace__review hosting-form" data-step-form="new">
+<form method="post" action="/agency/new" class="account-workspace__review hosting-form" data-step-form="new">
 @Html.AntiForgeryToken()
 <fieldset class="form-part hosting-form__wide">
     <legend><span class="form-part__number" dir="ltr" data-user-content>1</span> <span>Destination, dates and group</span></legend>

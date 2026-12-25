@@ -1,0 +1,13 @@
+/* Opening screen and slow-page screen. Behaviour: splash.js. */
+.splash { position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 1.5rem; padding: 1.5rem; background: #fffdf8; transition: opacity .45s ease; }
+.splash[hidden] { display: none; }
+.splash--leaving { opacity: 0; pointer-events: none; }
+.splash__logo { inline-size: min(40rem, 84vw); block-size: auto; }
+.splash__text { max-inline-size: 34rem; margin: 0; color: #101b30; font-weight: 600; line-height: 1.7; text-align: center; }
+.splash__text:empty { display: none; }
+.splash__skip { position: absolute; inset-block-end: max(1.5rem, env(safe-area-inset-bottom)); inset-inline-end: 1.5rem; min-block-size: 2.75rem; padding: .5rem 1.4rem; border: 1px solid #c49a49; border-radius: 999px; background: #fff; color: #101b30; font: inherit; font-weight: 700; cursor: pointer; }
+.splash__skip[hidden] { display: none; }
+.splash__skip:hover { background: #f8edd6; }
+.splash__skip:focus-visible { outline: 3px solid #101b30; outline-offset: 3px; }
+.has-splash { overflow: hidden; }
+@media print { .splash { display: none; } }

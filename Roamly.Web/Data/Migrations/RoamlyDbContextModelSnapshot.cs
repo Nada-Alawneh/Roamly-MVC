@@ -1185,6 +1185,11 @@ namespace Roamly.Web.Data.Migrations
                     b.Property<Guid>("PackageId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("PerPerson")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<int>("PlaceId")
                         .HasColumnType("int");
 

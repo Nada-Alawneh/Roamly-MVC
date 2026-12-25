@@ -17,7 +17,7 @@ namespace Roamly.Web.Controllers;
 [Authorize(Roles = "Supplier")]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-[Route("supplierDashboard/catalog")]
+[Route("supplier")]
 public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
     SupplierCatalogService catalog, HostingService hosting, ServiceOfferTranslator translator) : Controller
 {
@@ -56,11 +56,18 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
             .Select(row => new TeamRow(row.EmployeeId, row.DisplayName, row.WorkEmail, row.WorkPhone, row.IsActive,
                 row.EmployeeBranches.Select(branch => branch.BranchId).ToList())).ToListAsync(ct);
         await this.ShowArabicTitles(db, await db.Bookings.Where(row => row.PartnerId == id).Select(row => row.BookingId).ToListAsync(ct), ct);
+        var accepted = requests.Where(row => row.Status == "Accepted" && row.ServiceId == null && row.StartsUtc > DateTime.UtcNow).ToList();
+        var unsigned = await PartnerSignatures.UnsignedServices(db, offers.Select(offer => offer.Id).ToArray(), ct);
+        foreach (var row in accepted) if (!await PartnerSignatures.HostingSigned(db, row.Id, ct)) unsigned.Add(row.Id);
+        ViewData["Unsigned"] = unsigned;
+        // Dishes a travel agency already has inside a package are not published on their own.
+        ViewData["InPackage"] = (await db.CoordinationRequests.Where(row => row.SupplierId == id && row.ServiceId != null && (row.Status == "Confirmed" || row.Status == "Quoted") &&
+            db.HostingRequests.Any(host => host.ServiceId == row.ServiceId)).Select(row => row.ServiceId!.Value).ToListAsync(ct)).ToHashSet();
         return View(view, new Workspace(await catalog.Profiles(id).AsNoTracking().SingleOrDefaultAsync(ct),
             await NarrativePlaceOptions.Load(db, ct, offers.Select(offer => offer.PlaceId).Distinct().ToArray()),
             await db.ServiceBranches.AsNoTracking().Include(row => row.Category).OrderBy(row => row.CategoryId).ThenBy(row => row.BranchId).ToListAsync(ct),
             offers, team,
-            requests.Where(row => row.Status == "Accepted" && row.ServiceId == null && row.StartsUtc > DateTime.UtcNow).ToList(),
+            accepted,
             await db.ServiceEmployees.AsNoTracking().Where(row => row.SupplierId == id).ToListAsync(ct),
             await PartnerBookings.ListAsync(db, id, ct)));
     }
@@ -186,7 +193,7 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
                     { TitleArabic = null, DescriptionArabic = null, AvailabilityArabic = null },
                     new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
                 TempData["HostingError"] = "Translation is unavailable. Your entries are still in the form. Try saving again shortly.";
-                return LocalRedirect(input.Id is Guid serviceId ? $"/supplierDashboard/catalog#service-{serviceId}" : "/supplierDashboard/catalog#new-service");
+                return LocalRedirect(input.Id is Guid serviceId ? $"/supplier#service-{serviceId}" : "/supplier#new-service");
             }
         }
         var english = sourceArabic ? counterpart : source;
@@ -225,7 +232,7 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         TempData["HostingNotice"] = input.Id is null ? "Service saved as a draft." : "Service saved.";
-        return LocalRedirect($"/supplierDashboard/catalog#service-{service.ServiceId}");
+        return LocalRedirect($"/supplier#service-{service.ServiceId}");
     }
 
     [HttpPost("hosting-draft")]
@@ -242,6 +249,8 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
             return Feedback("Check the cooking experience description, price and image link.");
         if (!await db.HostingRequests.AnyAsync(row => row.Id == requestId && row.SupplierId == id && row.Status == "Accepted"
             && row.ServiceId == null && row.StartsUtc > DateTime.UtcNow, ct)) return NotFound();
+        if (!await PartnerSignatures.HostingSigned(db, requestId, ct))
+            return Feedback("You and the host must both sign the agreement first.");
         // The traveler's payment must cover the host's full fee after Roamly's 20%.
         if (await db.HostingRequests.AnyAsync(row => row.Id == requestId && row.FeeMinor > amount * row.PartySize * 8 / 10, ct))
             return Feedback("This price does not cover the host's fee and Roamly's 20% commission. Raise the price per person.");
@@ -287,7 +296,7 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         TempData["HostingNotice"] = "Service team saved.";
-        return LocalRedirect($"/supplierDashboard/catalog#service-{serviceId}");
+        return LocalRedirect($"/supplier#service-{serviceId}");
     }
 
     [HttpPost("publication")]
@@ -296,9 +305,11 @@ public sealed class SupplierCatalogController(RoamlyDbContext db, UserManager<Ro
         var id = await SupplierAsync(ct);
         if (id is null) return Forbid();
         var changed = await catalog.SetPublicationAsync(id.Value, serviceId, publish, ct);
-        Feedback(!changed ? "Publishing requires paid registration, an active subscription and an available service."
+        Feedback(!changed && publish && await PartnerSignatures.Missing(db, "service", serviceId, ct) ? "You and the host must both sign the agreement first."
+            : !changed && publish && await PartnerSignatures.InsidePackage(db, serviceId, null, ct) ? "This dish is already inside a travel agency's package, so it is not sold on its own."
+            : !changed ? "Publishing requires paid registration, an active subscription and an available service."
             : publish ? "Service published." : "Service unpublished.", changed);
-        return LocalRedirect($"/supplierDashboard/catalog#service-{serviceId}");
+        return LocalRedirect($"/supplier#service-{serviceId}");
     }
 
     private async Task<Guid?> SupplierAsync(CancellationToken ct)

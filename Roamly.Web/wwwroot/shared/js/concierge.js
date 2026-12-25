@@ -200,7 +200,7 @@ function initFloatingAIChat() {
       if (session.redirected || session.status === 401 || session.status === 403) {
         botBubble.textContent = "";
         const link = document.createElement("a");
-        link.href = "/travelerDashboard/sign-in.html?next=roamly-assistant";
+        link.href = "/sign-in?next=roamly-assistant";
         link.textContent = requestedLanguage === "ar" ? "سجّل الدخول إلى روملي" : "Sign in to Roamly";
         botBubble.appendChild(link);
         return;

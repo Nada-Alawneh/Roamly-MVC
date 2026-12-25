@@ -14,7 +14,7 @@ namespace Roamly.Web.Controllers;
 [Authorize(Roles = "Supplier")]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-[Route("supplierDashboard/service-assistant")]
+[Route("supplier/service-assistant")]
 public sealed class SupplierServiceAssistantController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
     OllamaClient ollama, IConfiguration settings) : Controller
 {

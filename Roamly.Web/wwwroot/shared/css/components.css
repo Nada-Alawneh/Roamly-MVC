@@ -722,8 +722,8 @@
 }
 
 .site-header .brand__mark img, .site-footer .brand__mark img { display:block; height:auto; object-fit:contain; }
-.site-header .brand__mark img { inline-size:clamp(105px,11vw,172px); }
-.site-footer .brand__mark img { inline-size:clamp(125px,14vw,180px); }
+.site-header .brand__mark img { inline-size:clamp(112px,11.7vw,183px); }
+.site-footer .brand__mark img { inline-size:clamp(133px,15vw,192px); }
 .site-footer .footer-brand__text { margin-block:.65rem 0; }
 .site-footer .footer-grid { column-gap:clamp(1rem,4vw,3rem); row-gap:1.4rem; }
 .site-footer .footer-col ul { display:grid; gap:.4rem; }

@@ -2,50 +2,50 @@
 @inject Roamly.Web.Data.RoamlyDbContext Db
 @{
     var identity = User.Identity?.IsAuthenticated == true ? User.Identity.Name : null;
-    var dashboard = User.IsInRole("Admin") ? "/adminDashboard/overview"
-        : User.IsInRole("Supplier") ? "/supplierDashboard/catalog/overview"
-        : User.IsInRole("Agency") ? "/agencyDashboard/package-studio"
-        : User.IsInRole("Host") ? "/hosting/overview" : null;
     var person = identity is null ? null : await Db.Users.AsNoTracking().Where(row => row.UserName == identity)
         .Join(Db.Accounts, row => row.AccountId, row => row.AccountId, (user, account) => new { account.DisplayName, account.AvatarStorageKey })
         .FirstOrDefaultAsync(Context.RequestAborted);
-    string? CurrentPage(string path) =>
-        string.Equals(Context.Request.Path.Value, path, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+    // The menu marks the page itself, and also its section on the pages that follow from it.
+    string? CurrentPage(string path, string? section = null) =>
+        string.Equals(Context.Request.Path.Value, path, StringComparison.OrdinalIgnoreCase) ? "page"
+        : section is not null && Context.Request.Path.StartsWithSegments(section) ? "true" : null;
 }
 <link rel="stylesheet" href="/shared/css/people.css" asp-append-version="true">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header" data-session-identity="@identity">
     <div class="container site-header__inner">
-        <a class="brand" href="/travelerDashboard/index.html" aria-label="Roamly home">
-            <span class="brand__mark"><img src="/shared/assets/img/logo.png" alt="" width="180" height="70"></span>
+        <a class="brand" href="/" aria-label="Roamly home">
+            <span class="brand__mark"><img src="~/shared/assets/img/logo-motion.svg" asp-append-version="true" alt="" width="190" height="62"></span>
         </a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
             <i class="fa-solid fa-bars" aria-hidden="true"></i><span class="sr-only">Menu</span>
         </button>
         <nav class="site-nav" id="site-nav" aria-label="Main">
             <ul class="nav-pill">
-                <li><a class="nav-pill__link" href="/travelerDashboard/index.html" aria-current="@CurrentPage("/travelerDashboard/index.html")">Home</a></li>
-                <li><a class="nav-pill__link" href="/travelerDashboard/jordan-narrative.html" aria-current="@CurrentPage("/travelerDashboard/jordan-narrative.html")" data-i18n="jordan">The Jordanian Narrative</a></li>
+                <li><a class="nav-pill__link" href="/" aria-current="@CurrentPage("/")">Home</a></li>
+                <li><a class="nav-pill__link" href="/jordan/narrative" aria-current="@CurrentPage("/jordan/narrative", "/jordan/guide")" data-i18n="jordan">The Jordanian Narrative</a></li>
                 <li><a class="nav-pill__link" href="/jordan/food" aria-current="@CurrentPage("/jordan/food")">Our food</a></li>
-                <li><a class="nav-pill__link" href="/jordan/journey" aria-current="@CurrentPage("/jordan/journey")">Plan My Trip</a></li>
-                <li><a class="nav-pill__link" href="/jordan/offers" aria-current="@CurrentPage("/jordan/offers")">Services and packages</a></li>
-                <li><a class="nav-pill__link" href="/travelerDashboard/pricing.html" aria-current="@CurrentPage("/travelerDashboard/pricing.html")">Pricing</a></li>
-                <li><a class="nav-pill__link" href="/travelerDashboard/about.html" aria-current="@CurrentPage("/travelerDashboard/about.html")">About Us</a></li>
-                <li><a class="nav-pill__link" href="/travelerDashboard/Contact-Us.html" aria-current="@CurrentPage("/travelerDashboard/Contact-Us.html")">Contact Us</a></li>
-                <li><a class="nav-pill__link" href="/travelerDashboard/community.html" aria-current="@CurrentPage("/travelerDashboard/community.html")" data-i18n="community">Community</a></li>
+                <li><a class="nav-pill__link" href="/jordan/journey" aria-current="@CurrentPage("/jordan/journey", "/jordan/plan")">Plan My Trip</a></li>
+                <li><a class="nav-pill__link" href="/jordan/offers" aria-current="@CurrentPage("/jordan/offers", "/jordan/reserve")">Services and packages</a></li>
+                <li><a class="nav-pill__link" href="/pricing" aria-current="@CurrentPage("/pricing")">Pricing</a></li>
+                <li><a class="nav-pill__link" href="/about" aria-current="@CurrentPage("/about")">About Us</a></li>
+                <li><a class="nav-pill__link" href="/contact" aria-current="@CurrentPage("/contact")">Contact Us</a></li>
+                <li><a class="nav-pill__link" href="/community" aria-current="@CurrentPage("/community")" data-i18n="community">Community</a></li>
             </ul>
         </nav>
+        @if (identity is null) { @await Html.PartialAsync("_LocaleMenu") }
         <div class="header-actions">
             @if (identity is null)
             {
                 <div id="guestActions" class="nav-auth-group">
-                    <a href="/travelerDashboard/sign-in.html" class="btn btn--dark btn--md">
+                    <a href="/sign-in" class="btn btn--dark btn--md">
                         <i class="fa-regular fa-circle-user" aria-hidden="true"></i> Sign In
                     </a>
                 </div>
             }
             else
             {
+                @await Html.PartialAsync("_NoticeBell")
                 <div class="user-menu-wrap" id="loggedActions">
                     <button type="button" class="user-menu-trigger" id="userMenuToggle" aria-label="Account menu" aria-expanded="false" aria-controls="userDropdownMenu">
                         @await Html.PartialAsync("_Avatar", (person?.DisplayName ?? identity, person?.AvatarStorageKey, "small"))
@@ -53,32 +53,7 @@
                         <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                     </button>
                     <div class="user-dropdown" id="userDropdownMenu">
-                        <div class="user-dropdown__header">
-                            <p class="user-dropdown__title">Signed in as</p>
-                            <p class="user-dropdown__email" data-user-content>@identity</p>
-                        </div>
-                        <ul class="user-dropdown__list">
-                            @if (dashboard is not null)
-                            {
-                                <li><a href="@dashboard">My dashboard</a></li>
-                                @if (User.IsInRole("Supplier")) { <li><a href="/supplierDashboard/catalog/profile">My Profile</a></li> }
-                                @if (User.IsInRole("Agency")) { <li><a href="/agencyDashboard/package-studio/profile">Office profile</a></li> }
-                                @if (User.IsInRole("Host")) { <li><a href="/hosting/profile">My Profile</a></li> }
-                                @if (User.IsInRole("Agency") || User.IsInRole("Supplier")) { <li><a href="/subscriptions">Manage subscription</a></li> }
-                                @if (!User.IsInRole("Admin")) { <li><a href="/earnings">My transfers</a></li> }
-                            }
-                            else if (User.IsInRole("Traveler"))
-                            {
-                                <li><a href="/jordan/my-trips">My Trips</a></li>
-                                <li><a href="/travelerDashboard/settings.html">Account Settings</a></li>
-                                <li><a href="/flow-chart">Flow chart</a></li>
-                            }
-                            <li><a href="/inbox">Inbox</a></li>
-                            <li><a href="/inbox/notifications">Notifications</a></li>
-                            <li><a href="/billing">Billing and receipts</a></li>
-                            <li class="user-dropdown__divider"></li>
-                            <li><button type="button" id="logoutBtn" class="logout-link"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Log Out</button></li>
-                        </ul>
+                        @await Html.PartialAsync("_AccountMenu", (person?.DisplayName ?? identity, person?.AvatarStorageKey, false))
                     </div>
                 </div>
             }

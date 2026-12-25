@@ -1,27 +1,50 @@
 @model Roamly.Web.Controllers.AgreementsController.Page
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = Model.Heading; }
-<p class="workspace-back"><a href="@Model.BackLink">@(Model.BackLink.StartsWith("/jordan/my-trips", StringComparison.Ordinal) ? "Back to My Trips"
-    : Model.BackLink.EndsWith("/bookings", StringComparison.Ordinal) ? "Back to bookings" : "Back to related record")</a></p>
-@if (Model.BeforePayment && User.IsInRole("Traveler"))
+@{ ViewData.SetBack(Model.BackLink, Model.BackLink.StartsWith("/jordan/my-trips", StringComparison.Ordinal) ? "Back to My Trips"
+    : Model.BackLink.Contains("/bookings", StringComparison.Ordinal) ? "Back to bookings" : Model.BackLink == "/billing" ? "Back to billing" : Model.Kind == "offer" ? "Back to conversation" : "Back to the request");
+   var traveler = User.IsInRole("Traveler"); }
+@if (Model.Booking is { } booking)
 {
+    @* One page for one booking: what it is, where it stands, and the one thing to do next. *@
     <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
-    @await Html.PartialAsync("_CheckoutSteps", (new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" }, Model.CanPay ? 2 : 1))
+    <header class="booking-head">
+        @if (booking.Photo is not null) { <img src="@booking.Photo" alt=""> }
+        <div>
+            <span class="@StatusTone.Of(booking.Status)">@booking.Status</span>
+            <h1 offer-title="@booking.Title" offer-booking="Model.Id"></h1>
+            <dl>
+                <div><dt>@(traveler ? "Provided by" : "Traveler")</dt><dd data-user-content>@booking.Other</dd></div>
+                <div><dt>Visit date</dt><dd dir="ltr">@booking.Date.ToString("yyyy-MM-dd")</dd></div>
+                <div><dt>Guests</dt><dd><bdi>@booking.People</bdi></dd></div>
+                <div><dt>Total</dt><dd><bdi data-money-exact>@booking.Total</bdi></dd></div>
+            </dl>
+        </div>
+    </header>
+    @if (booking.Step > 0) { @await Html.PartialAsync("_CheckoutSteps", (Roamly.Web.Services.Agreements.BookingDesk.Steps, booking.Step)) }
+    <section class="account-workspace__card todo" aria-labelledby="next-title">
+        <span class="notice-icon">@Icons.Svg(booking.Step == 4 ? "check" : booking.Step == 2 ? "money" : "ticket")</span>
+        <div>
+            <h2 id="next-title">@(booking.Group == "Needs you" ? "Your next step" : booking.Group == "Waiting" ? "Nothing to do now" : booking.Group == "Confirmed" ? "All done" : "This booking has ended")</h2>
+            <p>@(Model.CanPay ? "Both sides signed. Pay to confirm your booking."
+                : Model.BeforePayment && Model.CanSign ? traveler ? Model.WithAgency ? "Read the terms, then sign. Payment opens once the travel agency signs too." : "Read the terms, then sign. Payment opens once the supplier signs too." : "Read the terms, then sign. The traveler pays after both signatures."
+                : Model.BeforePayment ? traveler ? Model.WithAgency ? "You signed. The travel agency signs next, then we notify you to pay." : "You signed. The supplier signs next, then we notify you to pay."
+                    : booking.Step == 2 ? "Both sides signed. We notify you as soon as the traveler pays." : "You signed. The traveler signs next, then pays."
+                : booking.Refund == "Requested" ? "A refund request is with Roamly for review."
+                : booking.Group == "Confirmed" ? traveler ? "Paid and confirmed. Your invoice is ready." : "Paid and confirmed. Your share is on its way to you."
+                : booking.Refund == "Refunded" ? "The booking was cancelled and the full amount went back to the traveler." : "Nothing more is needed here.")</p>
+        </div>
+        <div class="account-workspace__actions">
+            @if (Model.CanPay) { <a class="btn btn--primary" href="/checkout/bookings/@Model.Id">Pay with JoPACC</a> }
+            else if (Model.CanSign) { <a class="btn btn--primary" href="#sign">Sign now</a> }
+            else if (booking.Invoice is not null) { <a class="btn btn--primary" href="@booking.Invoice">View invoice</a> }
+            @if (booking.Refund is not null || booking.CanRefund) { <a class="btn btn--soft" href="/refunds/@Model.Id">@(booking.Refund is null ? "Request a refund" : "View the refund")</a> }
+            @if (Model.BeforePayment) { @await Html.PartialAsync("_CancelReservation", (Model.Id, !traveler)) }
+        </div>
+    </section>
 }
-<h1>@Model.Heading</h1>
+else { <header class="workspace-page-heading"><h1>@Model.Heading</h1></header> }
 <div class="agreement-layout">
 <section class="account-workspace__card">
-    @if (Model.BeforePayment)
-    {
-        @if (User.IsInRole("Traveler") && Model.CanSign) { <p>@(Model.WithAgency ? "Read the terms, then sign. Payment opens once the travel agency signs too." : "Read the terms, then sign. Payment opens once the supplier signs too.")</p> }
-        else if (Model.CanSign) { <p>Read the terms, then sign. The traveler pays after both signatures.</p> }
-        @if (Model.CanPay) { <a class="btn btn--primary" href="/checkout/bookings/@Model.Id">Pay with JoPACC</a> }
-        else if (!Model.CanSign)
-        {
-            <p>@(User.IsInRole("Traveler") ? Model.WithAgency ? "You signed. The travel agency signs next, then we notify you to pay." : "You signed. The supplier signs next, then we notify you to pay." :
-                Model.Signatures.Count == 2 ? "Waiting for traveler payment" : "Waiting for traveler signature")</p>
-        }
-    }
-    @if (Model.BeforePayment && Model.Kind == "booking") { <div class="account-workspace__actions">@await Html.PartialAsync("_CancelReservation", (Model.Id, !User.IsInRole("Traveler")))</div> }
     <h2>Agreed terms</h2>
     @if (Model.TermsArabic is not null)
     {
@@ -49,7 +72,7 @@
 </section>
 @if (Model.CanSign)
 {
-    <section class="account-workspace__card">
+    <section class="account-workspace__card" id="sign">
         <h2>Sign by hand</h2>
         <form method="post" action="/agreements/@Model.Kind/@Model.Id" data-signature-form>
             @Html.AntiForgeryToken()

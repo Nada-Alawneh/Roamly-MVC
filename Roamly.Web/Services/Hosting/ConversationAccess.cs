@@ -24,7 +24,7 @@ public static class ConversationAccess
 
     public static IQueryable<ConversationParticipant> For(RoamlyDbContext db, Guid account, string role, bool applicant = false)
     {
-        var owned = db.ConversationParticipants.Where(row => row.AccountId == account && row.HiddenUtc == null &&
+        var owned = db.ConversationParticipants.Where(row => row.AccountId == account &&
             row.Conversation.ConversationParticipants.Count() == 2);
         IQueryable<ConversationParticipant>? allowed = null;
         foreach (var (kind, peer) in Paths(role, applicant))
@@ -55,11 +55,31 @@ public static class ConversationAccess
             """, ct);
     }
 
+    /// <summary>
+    /// Saves a message. "Delete chat" keeps the moment of deletion in HiddenUtc: older messages stay hidden for that person only, and a
+    /// new message brings the chat back. The database announces a message only to people who never deleted the chat, so the rest are told here.
+    /// </summary>
+    public static async Task SendAsync(RoamlyDbContext db, Guid conversation, Guid sender, string body, CancellationToken ct)
+    {
+        var message = new Message { ConversationId = conversation, SenderId = sender, Body = body };
+        db.Messages.Add(message);
+        await db.SaveChangesAsync(ct);
+        var link = $"/inbox/{conversation}";
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT roamly.Notifications (Id, AccountId, EventKey, Channel, PayloadJson, Status, CreatedUtc)
+            SELECT NEWID(), member.AccountId, CONCAT('message:', {message.MessageId}), 'InApp',
+                (SELECT 'New message' AS title, {link} AS link FOR JSON PATH, WITHOUT_ARRAY_WRAPPER), 'Pending', SYSUTCDATETIME()
+            FROM roamly.ConversationParticipants member JOIN roamly.Accounts account ON account.AccountId = member.AccountId
+            WHERE member.ConversationId = {conversation} AND member.AccountId <> {sender} AND member.HiddenUtc IS NOT NULL AND account.IsSuspended = 0
+            """, ct);
+    }
+
     public sealed record ChatLine(string Sender, string Body, bool IsMine, DateTime SentUtc);
 
     public static async Task<List<ChatLine>> ReadAsync(RoamlyDbContext db, Guid account, Guid conversation, CancellationToken ct)
     {
-        var messages = await db.Messages.AsNoTracking().Where(row => row.ConversationId == conversation)
+        var messages = await db.Messages.AsNoTracking().Where(row => row.ConversationId == conversation &&
+                !db.ConversationParticipants.Any(member => member.ConversationId == conversation && member.AccountId == account && member.HiddenUtc >= row.SentUtc))
             .OrderByDescending(row => row.MessageId).Take(100)
             .Select(row => new ChatLine(row.ConversationParticipant.Account.DisplayName, row.Body,
                 row.SenderId == account, row.SentUtc)).ToListAsync(ct);

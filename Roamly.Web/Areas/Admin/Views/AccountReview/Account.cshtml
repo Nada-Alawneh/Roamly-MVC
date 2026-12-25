@@ -8,7 +8,6 @@
     var statusName = row.Status == "Unconfirmed" ? "Email not confirmed" : row.Status;
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/admin.css" asp-append-version="true"> }
-<a class="workspace-back-link" href="/adminDashboard/account-reviews">Back to all accounts</a>
 <header class="workspace-page-heading account-head">
     @await Html.PartialAsync("_Avatar", (row.Name, row.Photo, "large"))
     <div><h1 data-user-content>@row.Name</h1><p><span>@roleName</span> · <span data-user-content dir="ltr">@row.Email</span></p></div>
@@ -32,7 +31,7 @@
     }
     @if (row.Status == "Approved" && row.Role is ("Supplier" or "Agency") && row.ReviewId is Guid partnerReview)
     {
-        <form method="post" action="/adminDashboard/account-reviews/partner-access" class="filter-row filter-row--plain">
+        <form method="post" action="/admin/account-reviews/partner-access" class="filter-row filter-row--plain">
             @Html.AntiForgeryToken()
             <input type="hidden" name="reviewId" value="@partnerReview">
             <label>Access period
@@ -45,7 +44,7 @@
             <button class="btn btn--soft" type="submit">Grant access without payment</button>
         </form>
     }
-    @if (!string.IsNullOrWhiteSpace(row.Reason))
+    @if (!string.IsNullOrWhiteSpace(row.Reason) && row.Reason != "Owner-provisioned account.")
     {
         <p><strong>@(row.Status == "Pending" ? "Latest clarification" : "Decision note")</strong> <span data-user-content>@row.Reason</span></p>
     }
@@ -55,7 +54,7 @@
         var pictures = Photos.FoodPhotos(row.AccountId);
         <dl class="account-workspace__request-details">
             <div><dt>Area</dt><dd><span data-text-en="@row.Host.Area" data-text-ar="@row.Host.AreaArabic">@row.Host.Area</span> <span dir="auto" data-user-content>@row.Host.Town</span></dd></div>
-            <div><dt>Phone number</dt><dd dir="ltr" data-user-content>@row.Phone</dd></div>
+            @if (!string.IsNullOrWhiteSpace(row.Phone)) { <div><dt>Phone number</dt><dd dir="ltr" data-user-content>@row.Phone</dd></div> }
             @if (details.Guests is int guests) { <div><dt>Most guests at once</dt><dd><bdi>@guests</bdi></dd></div> }
         </dl>
         @await Html.PartialAsync("_DishList", details.Dishes)
@@ -81,7 +80,7 @@
     else if (row.Status == "Unconfirmed") { <p>You can decide after the applicant confirms their email.</p> }
     else if (row.Status == "Pending" && row.ReviewId is not null)
     {
-        <form class="account-workspace__review" method="post" action="/adminDashboard/account-reviews/decision">
+        <form class="account-workspace__review" method="post" action="/admin/account-reviews/decision">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" value="@row.ReviewId">
             <p>Approve, ask for more information, or reject. The last two need a reason, and the applicant receives it by email.</p>
@@ -96,7 +95,7 @@
     else if (row.Suspended)
     {
         <p>This account is suspended. It cannot sign in and its offers are hidden.</p>
-        <form method="post" action="/adminDashboard/account-reviews/suspension">
+        <form method="post" action="/admin/account-reviews/suspension">
             @Html.AntiForgeryToken()
             <input type="hidden" name="accountId" value="@row.AccountId">
             <input type="hidden" name="suspend" value="false">
@@ -106,7 +105,7 @@
     else if (row.Status == "Rejected") { <p>This application was rejected. No further action is needed.</p> }
     else
     {
-        <form class="account-workspace__review" method="post" action="/adminDashboard/account-reviews/suspension">
+        <form class="account-workspace__review" method="post" action="/admin/account-reviews/suspension">
             @Html.AntiForgeryToken()
             <input type="hidden" name="accountId" value="@row.AccountId">
             <input type="hidden" name="suspend" value="true">

@@ -1,62 +1,53 @@
 @model Roamly.Web.Controllers.BillingController.Page
-@{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Billing and receipts"; }
-@if (User.IsInRole("Traveler")) { @await Html.PartialAsync("_TravelerAccountNav", "billing") }
-<header class="workspace-page-heading">
-<div>
-    <h1>Billing and receipts</h1>
-    <p>Find completed payments, refunds, and transfer records for your account.</p>
-</div>
-<div class="account-workspace__actions">
-@if (Model.ApplicationId is Guid application)
-{
-    <a href="/agreements/application/@application">Review approval acknowledgment</a>
+@using Roamly.Web.Services.Agreements
+@using Roamly.Web.Services.Hosting
+@{
+    var traveler = User.IsInRole("Traveler");
+    Layout = traveler ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Billing and receipts";
+    string Kind(string type) => type switch { "payment" => "Booking payments", "subscription" => "Subscriptions and registration", "refund" => "Refunds", "commission" => "Platform commission", _ => traveler ? "Transfers received" : "Transfers" };
+    // Money that was sent back or never arrived is not part of the totals.
+    // Older subscriptions were paid in another currency, so each currency keeps its own total.
+    List<(string Amount, string Currency)> Sums(string type) => Model.Entries.Where(row => row.Type == type && row.Status is not ("Reversed" or "Cancelled" or "Failed" or "Pending" or "Processing"))
+        .GroupBy(row => (row.Currency, row.Digits)).OrderBy(group => group.Key.Currency == "JOD" ? 0 : 1)
+        .Select(group => ((group.Sum(row => row.Amount) / (decimal)Math.Pow(10, group.Key.Digits)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), group.Key.Currency))
+        .DefaultIfEmpty(("0", "JOD")).ToList();
+    var tiles = Model.Admin ? new[] { ("commission", "Roamly commission"), ("payment", "Booking payments"), ("subscription", "Subscriptions and registration"), ("refund", "Refunds") }
+        : traveler ? new[] { ("payment", "Paid for bookings"), ("refund", "Refunded to you") }
+        : User.IsInRole("Host") ? new[] { ("transfer", "Received") }
+        : new[] { ("transfer", "Received from bookings"), ("subscription", "Paid to Roamly") };
 }
-</div>
+<header class="workspace-page-heading">
+    <div><h1>Billing and receipts</h1><p>Every payment in one table. Filter by what it was for, then open its invoice.</p></div>
+    @if (Model.ApplicationId is Guid application) { <div class="account-workspace__actions"><a href="/agreements/application/@application">Approval document</a></div> }
 </header>
-<nav class="page-tabs" aria-label="Billing record type">
-    @foreach (var (key, label) in new[] { ("all", "All records"), ("payment", "Booking payments"),
-        ("subscription", "Subscriptions and registration"), ("refund", "Refund receipts"),
-        ("transfer", "Transfers received"), ("commission", "Platform commission") })
-    {
-        if (key == "commission" && !Model.Admin) { continue; }
-        if (key == "subscription" && User.IsInRole("Traveler") && Model.Filter != key) { continue; }
-        if (key == "transfer" && User.IsInRole("Traveler") && Model.Filter != key) { continue; }
-        <a href="/billing?type=@key" aria-current="@(Model.Filter == key ? "page" : null)">@label</a>
-    }
-</nav>
 @if (Model.Entries.Count == 0)
 {
-    <section class="account-workspace__card">
-        <h2>No billing records here yet.</h2>
-        @if (User.IsInRole("Traveler")) { <a class="btn btn--soft" href="/jordan/my-trips">View reservations in My Trips</a> }
-    </section>
+    @await Html.PartialAsync("_EmptyState", ("No billing records here yet.", traveler ? "/jordan/my-trips" : null, traveler ? "View reservations in My Trips" : null))
+    return;
 }
-<div class="workspace-card-list" data-list-pager="8">
-@foreach (var row in Model.Entries)
-{
-    var recordType = row.Type switch { "payment" => "Booking payment", "subscription" => "Subscription or registration",
-        "commission" => "Platform commission", "refund" => "Refund receipt", _ => "Transfer received" };
-    var localDate = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
-    <details class="account-workspace__card record-toggle">
-        <summary>
-            @if (row.Type == "subscription") { <strong>@row.Title</strong> } else { <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong> }
-            <span>@recordType</span>
-            <time datetime="@localDate.ToString("yyyy-MM-dd")">@localDate.ToString("yyyy-MM-dd")</time>
-            <span class="workspace-record__amount" dir="auto">@((row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString($"F{row.Digits}")) @row.Currency</span>
-            <span class="account-workspace__status">@row.Status</span>
-        </summary>
-        <dl class="account-workspace__request-details">
-            <div><dt>Date and time in Jordan</dt><dd>@localDate.ToString("yyyy-MM-dd HH:mm")</dd></div>
-            <div><dt>Record reference</dt><dd style="overflow-wrap:anywhere">@row.Id</dd></div>
-            @if (row.AccountName is not null) { <div><dt>Account</dt><dd data-user-content>@row.AccountName</dd></div> }
-            @if (row.BookingId is Guid booking) { <div><dt>Booking reference</dt><dd style="overflow-wrap:anywhere">@booking</dd></div> }
-            @if (row.Reference is not null && !row.Simulation) { <div><dt>Provider reference</dt><dd style="overflow-wrap:anywhere" data-user-content>@row.Reference</dd></div> }
-        </dl>
-        <a class="btn btn--primary" href="/billing/@row.Type/@row.Id">View invoice</a>
-        @if (row.BookingId is Guid reservation && User.IsInRole("Traveler"))
+<dl class="money-tiles">
+    @for (var index = 0; index < tiles.Length; index++) { <div class="@(index == 0 ? "is-main" : null)"><dt>@tiles[index].Item2</dt>@foreach (var (amount, currency) in Sums(tiles[index].Item1)) { <dd><bdi>@($"{amount} {currency}")</bdi></dd> }</div> }
+</dl>
+<div class="account-workspace__card data-table" data-table id="billing" data-table-start="@(Model.Filter == "all" ? null : Kind(Model.Filter))" data-search="Name or invoice number">
+    <table>
+        <thead><tr><th scope="col">For</th><th scope="col" data-filter="chips" data-groups="Booking payments|Subscriptions and registration|Transfers|Platform commission|Refunds">Type</th>
+            <th scope="col">Invoice number</th><th scope="col" data-sort data-filter="month">Date</th><th scope="col" data-sort="number">Amount</th><th scope="col" data-filter>Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Entries)
         {
-            <a class="btn btn--soft" href="/jordan/my-trips#booking-@reservation">View reservation</a>
+            var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), HostingService.JordanTime);
+            <tr id="invoice-@row.Id">
+                <td><div class="data-table__name"><span class="notice-icon notice-icon--@(row.Type is "subscription" ? "account" : row.Type is "refund" ? "hosting" : "money")">@Icons.Svg(row.Type switch { "payment" => "ticket", "refund" => "refund", "subscription" => "check", _ => "money" })</span>
+                    <div>@if (row.Type == "subscription") { <strong>@row.Title</strong> } else { <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong> }
+                    @if (row.AccountName is not null) { <small data-user-content>@row.AccountName</small> }</div></div></td>
+                <td>@Kind(row.Type)</td>
+                <td><bdi dir="ltr" data-user-content>@Roamly.Web.Services.Email.InvoiceMail.Number(row.Id)</bdi></td>
+                <td data-value="@date.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@date.ToString("yyyy-MM-dd")</time></td>
+                <td data-value="@row.Amount"><bdi class="data-table__money">@BookingDesk.Money(row.Amount, row.Digits, row.Currency)</bdi></td>
+                <td><span class="@StatusTone.Of(row.Status)">@row.Status</span></td>
+                <td class="data-table__actions"><div><a class="btn btn--soft" href="/billing/@row.Type/@row.Id">View invoice</a></div></td>
+            </tr>
         }
-    </details>
-}
+        </tbody>
+    </table>
 </div>

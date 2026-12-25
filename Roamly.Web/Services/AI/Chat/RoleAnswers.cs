@@ -15,7 +15,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
 
     private static readonly Dictionary<string, string> Statuses = new()
     {
-        ["Draft"] = "مسودة", ["Published"] = "منشورة", ["Pending"] = "قيد الانتظار", ["PendingPayment"] = "بانتظار الدفع",
+        ["Draft"] = "مسودة", ["Published"] = "منشورة", ["Pending"] = "قيد الانتظار", ["PendingPayment"] = "بانتظار الدفع", ["PendingSignature"] = "بانتظار التوقيع",
         ["Confirmed"] = "مؤكد", ["Cancelled"] = "ملغي", ["Expired"] = "منتهي", ["Accepted"] = "مقبول", ["Rejected"] = "مرفوض",
         ["Declined"] = "مرفوض", ["Approved"] = "مقبول", ["Quoted"] = "وصل عرض سعر", ["NeedsDetails"] = "بحاجة لتوضيح",
         ["Settled"] = "تم التحويل", ["Failed"] = "تعذّر التحويل", ["Reversed"] = "معكوس", ["Refunded"] = "تم الاسترداد",
@@ -52,7 +52,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
             return null;
 
         string? topic =
-            Has(q, "summary", "overview", "ملخص حسابي", "شو عندي", "وضع حسابي", "my account") ? "summary" :
+            Has(q, "summary", "overview", "ملخص حسابي", "ملخص المنصة", "ملخص اليوم", "شو عندي", "وضع حسابي", "my account") ? "summary" :
             Has(q, "refund", "استرداد") ? "refunds" :
             Has(q, "unread", "messages", "رساله", "رسائل") ? "messages" :
             Has(q, "subscription", "اشتراك") ? "subscription" :
@@ -78,8 +78,10 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
             };
             var all = new List<string>();
             foreach (var part in parts)
-                if (await Section(part, role, owner, arabic, 3, ct) is { } section) all.Add(section);
-            return await Waiting(role, owner, arabic, ct) + "\n\n" + string.Join("\n\n", all);
+                if (await Section(part, role, owner, arabic, 0, ct) is { } section)
+                    all.AddRange(section.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => "• " + line));
+            // The summary is short on purpose: what is waiting, then one number for each part. Each part has its own question for details.
+            return await Waiting(role, owner, arabic, ct) + "\n\n" + (role == "Admin" ? arabic ? "المنصة بالأرقام:" : "The platform in numbers:" : arabic ? "حسابك بالأرقام:" : "Your account in numbers:") + "\n" + string.Join('\n', all);
         }
         return await Section(topic, role, owner, arabic, Shown, ct);
     }
@@ -88,7 +90,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
     {
         string T(string english, string translated) => arabic ? translated : english;
         string S(string status) => arabic ? Statuses.GetValueOrDefault(status, status)
-            : status == "PendingPayment" ? "Payment pending" : status;
+            : status == "PendingPayment" ? "Payment pending" : status == "PendingSignature" ? "Waiting for signatures" : status;
         var digits = await db.Currencies.AsNoTracking().ToDictionaryAsync(row => row.Code, row => row.MinorUnitDigits, ct);
         string Money(long minor, string currency) =>
             (minor / (decimal)Math.Pow(10, digits.GetValueOrDefault(currency, (byte)3))).ToString("0.###", CultureInfo.InvariantCulture)
@@ -97,6 +99,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
         string Day(DateOnly? date) => date?.ToString("d MMMM yyyy", culture) ?? "-";
         string List(string title, int total, IEnumerable<string> lines)
         {
+            if (total == 0 && take > 0) return $"{title}: {T("none yet", "ما في لسه")}";
             var result = new StringBuilder($"{title}: {total}");
             var shown = 0;
             foreach (var line in lines.Take(take)) { result.Append("\n• ").Append(line); shown++; }
@@ -120,7 +123,10 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
                     (role == "Traveler" ? row.TravelerId == owner : row.PartnerId == owner));
                 var items = await rows.OrderByDescending(row => row.CreatedUtc).Take(take)
                     .Select(row => new { row.BookingId, row.OfferTitle, row.ServiceDate, row.GrossMinor, row.CurrencyCode,
-                        Status = row.Status == "PendingPayment" && row.PaymentExpiresUtc <= DateTime.UtcNow ? "Expired" : row.Status }).ToListAsync(ct);
+                        Status = row.Status == "PendingPayment" && row.PaymentExpiresUtc <= DateTime.UtcNow ? "Expired"
+                        // Payment opens after both sides sign, so an open booking says which of the two it is waiting for.
+                        : row.Status == "PendingPayment" && db.AgreementSignatures.Count(sign => sign.AgreementKind == "booking" && sign.AgreementId == row.BookingId) < 2 ? "PendingSignature"
+                        : row.Status }).ToListAsync(ct);
                 var titles = await Titles(items.Select(row => row.BookingId));
                 return List(T("Bookings", "الحجوزات"), await rows.CountAsync(ct),
                     items.Select(row => $"{titles.GetValueOrDefault(row.BookingId, row.OfferTitle)} · {Day(row.ServiceDate)} · {S(row.Status)} · {Money(row.GrossMinor, row.CurrencyCode)}"));
@@ -198,7 +204,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
                 }
                 if (role is "Supplier" or "Agency")
                     lines.Add(await Section("subscription", role, owner, arabic, take, ct) ?? "");
-                lines.Add(T("Open Billing and receipts to view or print each invoice.", "افتح «الفواتير والإيصالات» لعرض كل فاتورة أو طباعتها."));
+                if (take > 0) lines.Add(T("Open Billing and receipts to view or print each invoice.", "افتح «الفواتير والإيصالات» لعرض كل فاتورة أو طباعتها."));
                 return string.Join("\n\n", lines.Where(line => line.Length > 0));
             }
             case "subscription" when role is "Traveler" or "Supplier" or "Agency":
@@ -225,10 +231,11 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
             case "messages":
             {
                 var unread = await (from member in db.ConversationParticipants.AsNoTracking()
-                    where member.AccountId == owner && member.HiddenUtc == null
+                    where member.AccountId == owner
                     from message in db.Messages
                     where message.ConversationId == member.ConversationId && message.SenderId != owner &&
-                        (member.LastReadUtc == null || message.SentUtc > member.LastReadUtc)
+                        (member.LastReadUtc == null || message.SentUtc > member.LastReadUtc) &&
+                        (member.HiddenUtc == null || message.SentUtc > member.HiddenUtc)
                     select message.MessageId).CountAsync(ct);
                 return T($"Unread messages: {unread}", $"الرسائل غير المقروءة: {unread}");
             }
@@ -302,7 +309,9 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
         var items = new List<string>();
         void Add(int count, string english, string translated) { if (count > 0) items.Add($"• {(arabic ? translated : english)}: {count}"); }
         if (role == "Traveler")
-            Add(await open.CountAsync(row => row.TravelerId == owner, ct), "Bookings to sign or pay", "حجوزات بدها توقيع أو دفع");
+            Add(await open.CountAsync(row => row.TravelerId == owner && (
+                !db.AgreementSignatures.Any(sign => sign.AgreementKind == "booking" && sign.AgreementId == row.BookingId && sign.SignerId == owner) ||
+                db.AgreementSignatures.Count(sign => sign.AgreementKind == "booking" && sign.AgreementId == row.BookingId) >= 2), ct), "Bookings to sign or pay", "حجوزات بدها توقيع أو دفع");
         if (role is "Supplier" or "Agency")
             Add(await open.CountAsync(row => row.PartnerId == owner && !db.AgreementSignatures.Any(sign =>
                 sign.AgreementKind == "booking" && sign.AgreementId == row.BookingId && sign.SignerId == owner), ct), "Bookings to sign", "حجوزات بانتظار توقيعك");
@@ -310,6 +319,12 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
             Add(await db.CoordinationRequests.CountAsync(row => row.SupplierId == owner && (row.Status == "Pending" || row.Status == "NeedsDetails"), ct), "Agency requests to price", "طلبات مكاتب بانتظار سعرك");
         if (role == "Agency")
             Add(await db.CoordinationRequests.CountAsync(row => row.AgencyId == owner && row.Status == "Quoted", ct), "Supplier prices to review", "أسعار مزوّدين بانتظار موافقتك");
+        var jordanNow = TimeZoneInfo.ConvertTimeFromUtc(now, HostingService.JordanTime);
+        if (role is "Supplier" or "Agency")
+            Add(await db.CoordinationRequests.CountAsync(row => (row.SupplierId == owner || row.AgencyId == owner) && row.Status == "Confirmed" && row.ActivityLocalTime > jordanNow &&
+                !db.AgreementSignatures.Any(sign => sign.AgreementKind == "activity" && sign.AgreementId == row.RequestId && sign.SignerId == owner), ct), "Activity agreements to sign", "اتفاقيات أنشطة بانتظار توقيعك");
+        if (role is "Supplier" or "Host")
+            Add(await HostAnswers.Unsigned(db, owner).CountAsync(ct), "Hosting agreements to sign", "اتفاقيات استضافة بانتظار توقيعك");
         if (role == "Host")
             Add(await db.HostingRequests.CountAsync(row => row.HostId == owner && row.Status == "Pending" && row.StartsUtc > now, ct), "Requests to answer", "طلبات بانتظار ردّك");
         if (role == "Admin")
@@ -317,7 +332,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
             Add(await db.AccountReviews.CountAsync(row => row.Status == "Pending", ct), "Applications to review", "طلبات تسجيل بانتظار قرارك");
             Add(await db.BookingRefunds.CountAsync(row => row.Status == "Requested", ct), "Refunds to decide", "طلبات استرداد بانتظار قرارك");
         }
-        return items.Count == 0 ? arabic ? "أمورك تمام، ما في إشي بانتظارك هسا. هاد ملخصك:" : "All clear, nothing is waiting for you now. Here is your summary:"
+        return items.Count == 0 ? arabic ? "أمورك تمام، ما في إشي بانتظارك هسا." : "All clear, nothing is waiting for you now."
             : (arabic ? "بانتظارك هسا:\n" : "Waiting for you now:\n") + string.Join('\n', items);
     }
 

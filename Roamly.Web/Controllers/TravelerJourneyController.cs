@@ -25,7 +25,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
     private const string PlanKey = "SavePlan";
     private const string ReserveKey = "Reservation";
     private static readonly TimeSpan DraftLifetime = TimeSpan.FromHours(24);
-    private const string SignInUrl = "/travelerDashboard/sign-in.html?next=";
+    private const string SignInUrl = "/sign-in?next=";
 
     public sealed record PlanInput(string? Origin, string? Arrival, int PlaceId, DateOnly Start, DateOnly End,
         short Travelers, decimal? Budget, string? Style, short[]? Interests, string[]? Days, string? Note = null,
@@ -63,7 +63,8 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         public int LeftOn(DateOnly day) => Seats.Daily ? Math.Max(0, Seats.Capacity - Taken.GetValueOrDefault(day)) : Seats.Full ? 0 : Seats.Left;
     }
     private sealed record ReservationDraft(Selection Selection, Listing Listing);
-    public sealed record TripPage(List<TripPlan> Plans, List<Booking> Bookings, IReadOnlyDictionary<Guid, HashSet<Guid>> Signatures);
+    public sealed record TripPage(List<TripPlan> Plans, List<Booking> Bookings, IReadOnlyDictionary<Guid, HashSet<Guid>> Signatures,
+        IReadOnlyDictionary<Guid, string> Photos, IReadOnlyDictionary<Guid, string> Providers);
     private static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime));
 
     [HttpGet("journey")]
@@ -329,6 +330,8 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         selection = selection with { ReturnTo = OfferReturnPath(selection.ReturnTo) };
         var listing = await Find(selection.Kind, selection.Id, ct);
         if (listing is null) return Error("Journey", "This listing is no longer available.");
+        if (await PartnerSignatures.Missing(db, selection.Kind, selection.Id, ct))
+            return Error("Reserve", "This offer opens for booking soon. Choose another one for now.", new { selection.Kind, selection.Id, selection.ReturnTo });
         var total = listing.PerPerson ? listing.Price * selection.Party : listing.Price;
         if (!ModelState.IsValid || selection.Party < 1 || selection.Party > listing.Capacity ||
             (listing.FixedPartySize is short group && selection.Party != group) ||
@@ -420,7 +423,10 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         return View(new TripPage(
             await db.TripPlans.AsNoTracking().AsSplitQuery().Include(row => row.TripPlanDays).Include(row => row.TripPlanStops).ThenInclude(row => row.Place)
                 .Where(row => row.TravelerId == traveler).OrderByDescending(row => row.SavedUtc).ToListAsync(ct),
-            bookings, signed.GroupBy(row => row.AgreementId).ToDictionary(group => group.Key, group => group.Select(row => row.SignerId).ToHashSet())));
+            bookings, signed.GroupBy(row => row.AgreementId).ToDictionary(group => group.Key, group => group.Select(row => row.SignerId).ToHashSet()),
+            await BookingDesk.Photos(db, db.Bookings.Where(row => row.TravelerId == traveler), ct),
+            await db.PartnerProfiles.Where(row => db.Bookings.Any(booking => booking.TravelerId == traveler && booking.PartnerId == row.AccountId))
+                .ToDictionaryAsync(row => row.AccountId, row => row.BusinessName, ct)));
     }
 
     [HttpGet("my-trips/{id:guid}")]
@@ -500,8 +506,8 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         plan.Categories.Clear();
         db.TripPlans.Remove(plan);
         await db.SaveChangesAsync(ct);
-        TempData["HostingNotice"] = "Itinerary removed from My Trips.";
-        return RedirectToAction(nameof(Trips));
+        TempData["HostingNotice"] = "Your itinerary is deleted.";
+        return RedirectToAction(nameof(Trips), new { tab = "itineraries" });
     }
 
     private async Task<Listing?> Find(string kind, Guid id, CancellationToken ct)
@@ -519,7 +525,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
                 $"الانطلاق: {package.PickupArabic ?? "تُراجع مع المكتب"}", $"الوصول: {package.DropoffArabic ?? "تُراجع مع المكتب"}",
                 $"حتى {package.EndDate:yyyy-MM-dd}" }.Concat(package.PackageDays.OrderBy(day => day.DayNumber)
                 .Select(day => $"اليوم {day.DayNumber}: {day.TitleArabic ?? "برنامج اليوم"}\n{day.DetailsArabic ?? pendingArabic}\n{day.TransportArabic}\n{day.HotelName}")));
-            var groupSize = await db.CoordinationRequests.Where(row => row.PackageId == id && row.Status == "Confirmed")
+            var groupSize = await db.CoordinationRequests.Where(row => row.PackageId == id && row.Status == "Confirmed" && !row.PerPerson)
                 .Select(row => (short?)row.GroupSize).FirstOrDefaultAsync(ct);
             return new Listing(package.Title, details, package.AgencyId, package.CurrencyCode, package.CurrencyCodeNavigation.MinorUnitDigits,
                 package.PriceMinor, package.Capacity!.Value, package.StartDate, true, package.TitleArabic, detailsArabic, groupSize);

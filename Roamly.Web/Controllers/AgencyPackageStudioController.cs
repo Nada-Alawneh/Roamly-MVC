@@ -16,7 +16,7 @@ namespace Roamly.Web.Controllers;
 [Authorize(Roles = "Agency,Supplier")]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-[Route("agencyDashboard/package-studio")]
+[Route("agency")]
 public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users) : Controller
 {
     public sealed record Studio(PartnerProfile? Profile, List<Place> Places, List<AgencyPackage> Packages, List<PartnerBookings.Row> Bookings);
@@ -49,7 +49,7 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         if (actor is null) return Forbid();
         await this.ShowArabicTitles(db, await db.Bookings.Where(row => row.PartnerId == actor.AccountId).Select(row => row.BookingId).ToListAsync(ct), ct);
         return View(view, new Studio(await Partners("Agency").AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == actor.AccountId, ct),
-            await NarrativePlaceOptions.Load(db, ct), await db.AgencyPackages.AsNoTracking().Where(row => row.AgencyId == actor.AccountId)
+            await NarrativePlaceOptions.Load(db, ct), await db.AgencyPackages.AsNoTracking().Include(row => row.OfferMedia).Where(row => row.AgencyId == actor.AccountId)
                 .OrderByDescending(row => row.UpdatedUtc).ToListAsync(ct),
             await PartnerBookings.ListAsync(db, actor.AccountId, ct)));
     }
@@ -113,6 +113,9 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
             .Include(row => row.CoordinationRequests).ThenInclude(row => row.Supplier)
             .Include(row => row.OfferMedia)
             .SingleOrDefaultAsync(row => row.PackageId == id && row.AgencyId == actor.AccountId, ct);
+        ViewData["SignedByBoth"] = await SignedByBoth(id, ct);
+        ViewData["MyTurn"] = await db.CoordinationRequests.AnyAsync(row => row.PackageId == id && row.Status == "Confirmed" &&
+            !db.AgreementSignatures.Any(sign => sign.AgreementKind == "activity" && sign.AgreementId == row.RequestId && sign.SignerId == actor.AccountId), ct);
         return package is null ? NotFound() : View(new Editor(package, await NarrativePlaceOptions.Load(db, ct,
                 package.PackageDays.Where(day => day.DestinationId.HasValue).Select(day => day.DestinationId!.Value)
                     .Append(package.PlaceId).Distinct().ToArray()),
@@ -187,7 +190,7 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     [Authorize(Roles = "Agency")]
     [HttpPost("{id:guid}/request")]
     public async Task<IActionResult> RequestActivity(Guid id, Guid supplierId, short day, string? activity, TimeOnly time,
-        string? details, string? activityArabic, CancellationToken ct)
+        string? details, string? activityArabic, CancellationToken ct, bool perPerson = true)
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
@@ -202,7 +205,7 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         var request = new CoordinationRequest { RequestId = Guid.NewGuid(), PackageId = id, AgencyId = actor.AccountId,
             SupplierId = supplierId, PlaceId = placeId, Activity = activity!.Trim(), RequestDetails = details?.Trim(),
             ActivityArabic = activityArabic?.Trim(),
-            ActivityLocalTime = start.AddDays(day - 1).ToDateTime(time), GroupSize = guests, CurrencyCode = "JOD", Status = "Pending" };
+            ActivityLocalTime = start.AddDays(day - 1).ToDateTime(time), GroupSize = guests, PerPerson = perPerson, CurrencyCode = "JOD", Status = "Pending" };
         db.CoordinationRequests.Add(request);
         await db.SaveChangesAsync(ct);
         db.Conversations.Add(new Conversation { ConversationKind = "Coordination", RequestId = request.RequestId,
@@ -218,11 +221,10 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
-        ViewData["HostedServices"] = await db.HostingRequests.AsNoTracking()
-            .Where(row => row.SupplierId == actor.AccountId && row.Status == "Accepted" && row.ServiceId != null)
-            .ToListAsync(ct);
+        ViewData["SignedByBoth"] = (await db.AgreementSignatures.Where(row => row.AgreementKind == "activity")
+            .GroupBy(row => row.AgreementId).Where(group => group.Count() >= 2).Select(group => group.Key).ToListAsync(ct)).ToHashSet();
         return View(await db.CoordinationRequests.AsNoTracking().Where(row => row.SupplierId == actor.AccountId)
-            .Include(row => row.Agency).Include(row => row.Place).OrderBy(row => row.ActivityLocalTime).ToListAsync(ct));
+            .Include(row => row.Agency).Include(row => row.Place).Include(row => row.AgencyPackage).OrderBy(row => row.ActivityLocalTime).ToListAsync(ct));
     }
 
     [Authorize(Roles = "Supplier")]
@@ -245,13 +247,23 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
             {
                 var agreement = await db.HostingRequests.AsNoTracking().SingleOrDefaultAsync(row => row.ServiceId == serviceId &&
                     row.SupplierId == actor.AccountId && row.Status == "Accepted", ct);
-                if (agreement is null || agreement.PartySize != requested.GroupSize || agreement.FeeMinor > amount ||
+                if (agreement is null || requested.PerPerson || agreement.PartySize != requested.GroupSize || agreement.FeeMinor > amount ||
                     agreement.CurrencyCode != requested.CurrencyCode ||
                     TimeZoneInfo.ConvertTimeFromUtc(agreement.StartsUtc, HostingService.JordanTime) != requested.ActivityLocalTime ||
                     !await db.SupplierServices.AnyAsync(row => row.ServiceId == serviceId && row.PlaceId == requested.PlaceId, ct))
                 {
                     TempData["HostingError"] = "The hosting agreement must match the activity date, time, destination and group.";
-                    return RedirectToAction(nameof(Supplier));
+                    return RedirectToAction(nameof(Activity), new { id });
+                }
+                if (await db.SupplierServices.AnyAsync(row => row.ServiceId == serviceId && row.Status == "Published", ct) || await PartnerSignatures.InsidePackage(db, serviceId, id, ct))
+                {
+                    TempData["HostingError"] = "This dish is already offered elsewhere. Unpublish it from Services first, or choose another one.";
+                    return RedirectToAction(nameof(Activity), new { id });
+                }
+                if (!await PartnerSignatures.HostingSigned(db, agreement.Id, ct))
+                {
+                    TempData["HostingError"] = "You and the host must both sign the agreement first.";
+                    return RedirectToAction(nameof(Activity), new { id });
                 }
             }
             count = await pending.ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "Quoted")
@@ -261,7 +273,7 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         }
         else count = 0;
         TempData["HostingNotice"] = count == 1 ? "Activity response saved." : "The response could not be saved. Check the price or reason.";
-        return RedirectToAction(nameof(Supplier));
+        return RedirectToAction(nameof(Activity), new { id });
     }
 
     [Authorize(Roles = "Agency")]
@@ -283,7 +295,12 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
                 row.QuotedMinor == quotedMinor && row.QuoteExpiresUtc > DateTime.UtcNow)
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "Confirmed").SetProperty(row => row.AttachedDayNumber, day), ct);
         await transaction.CommitAsync(ct);
-        return Notice(changed == 1 ? "Price agreed and activity added to the itinerary." : "The quote changed or expired. Review it before accepting.", id);
+        if (changed == 1)
+        {
+            TempData["HostingNotice"] = "Price agreed and activity added to the itinerary.";
+            return RedirectToAction(nameof(Activity), new { id = requestId });
+        }
+        return Notice("The quote changed or expired. Review it before accepting.", id);
     }
 
     [Authorize(Roles = "Agency")]
@@ -303,10 +320,15 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
             return Notice("Complete every day, including transport and confirmed hotels for overnight stays.", id);
         if (await db.CoordinationRequests.AnyAsync(row => row.PackageId == id && row.Status != "Confirmed" && row.Status != "Cancelled", ct))
             return Notice("Confirm every activity price or remove activities you will not include.", id);
+        // The supplier's price is a promise from both sides, so travelers cannot buy the package before both have signed it.
+        if (await PartnerSignatures.Missing(db, "package", id, ct))
+            return Notice("You and the supplier must both sign every activity agreement before publishing.", id);
         // The package price must pay every agreed activity after Roamly's 20%, or travelers could sign and then fail to pay.
         var activities = await db.CoordinationRequests.Where(row => row.PackageId == id && row.Status == "Confirmed")
-            .Select(row => new { row.QuotedMinor, row.GroupSize }).ToListAsync(ct);
-        if (activities.Count > 0 && activities.Sum(row => row.QuotedMinor ?? 0) > package.PriceMinor * activities.Min(row => row.GroupSize) * 8 / 10)
+            .Select(row => new { row.QuotedMinor, row.GroupSize, row.PerPerson }).ToListAsync(ct);
+        // One group price fixes the size of the whole booking. Otherwise every price is compared for a single traveler.
+        var travelers = activities.Where(row => !row.PerPerson).Select(row => (long)row.GroupSize).DefaultIfEmpty(1).Min();
+        if (activities.Count > 0 && activities.Sum(row => (row.QuotedMinor ?? 0) * (row.PerPerson ? travelers : 1)) > package.PriceMinor * travelers * 8 / 10)
             return Notice("The package price does not cover its activities and Roamly's 20% commission. Raise the price per person.", id);
         if (!await AgencyPackageAvailability.ActiveAgencies(db, DateTime.UtcNow).AnyAsync(row => row.AccountId == actor.AccountId, ct))
             return Notice("Publishing requires an active agency subscription.", id);
@@ -321,13 +343,20 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
-        var request = await db.CoordinationRequests.AsNoTracking().Include(row => row.Agency).Include(row => row.Supplier)
+        var request = await db.CoordinationRequests.AsNoTracking().Include(row => row.Agency).Include(row => row.Supplier).Include(row => row.Place).Include(row => row.AgencyPackage)
             .SingleOrDefaultAsync(row => row.RequestId == id && (row.AgencyId == actor.AccountId || row.SupplierId == actor.AccountId), ct);
         if (request is null) return NotFound();
         var allowed = ConversationAccess.For(db, actor.AccountId, actor.RoleCode);
         var conversation = await Membership(id, actor.AccountId).Where(key => allowed.Any(member => member.ConversationId == key))
             .Select(key => (Guid?)key).SingleOrDefaultAsync(ct);
         var messages = conversation is Guid threadId ? await ConversationAccess.ReadAsync(db, actor.AccountId, threadId, ct) : [];
+        ViewData["Signers"] = await db.AgreementSignatures.Where(row => row.AgreementKind == "activity" && row.AgreementId == id).Select(row => row.SignerId).ToListAsync(ct);
+        if (request.PerPerson)
+            ViewData["Booked"] = await db.Bookings.Where(row => row.PackageId == request.PackageId && row.Status == "Confirmed").SumAsync(row => (int)row.PartySize, ct);
+        // An accepted cooking request of the same day, time and group can be part of the supplier's price.
+        if (request.SupplierId == actor.AccountId && !request.PerPerson)
+            ViewData["HostedServices"] = (await db.HostingRequests.AsNoTracking().Where(row => row.SupplierId == actor.AccountId && row.Status == "Accepted" && row.ServiceId != null && row.PartySize == request.GroupSize).ToListAsync(ct))
+                .Where(row => TimeZoneInfo.ConvertTimeFromUtc(row.StartsUtc, HostingService.JordanTime) == request.ActivityLocalTime).ToList();
         return View(new ActivityThread(request, request.AgencyId == actor.AccountId, messages));
     }
 
@@ -340,10 +369,22 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         var conversation = await Membership(id, actor.AccountId)
             .Where(key => allowed.Any(member => member.ConversationId == key))
             .Select(key => (Guid?)key).SingleOrDefaultAsync(ct);
-        if (conversation is null) return NotFound();
+        if (conversation is null)
+        {
+            var request = await db.CoordinationRequests.AsNoTracking().SingleOrDefaultAsync(row => row.RequestId == id &&
+                (row.AgencyId == actor.AccountId || row.SupplierId == actor.AccountId), ct);
+            if (request is null || await db.Conversations.AnyAsync(row => row.RequestId == id, ct)) return NotFound();
+            if (!Valid(body,2000)) { TempData["HostingError"] = "Enter a message of up to 2,000 characters."; return RedirectToAction(nameof(Activity), new { id }); }
+            // An included service starts without a chat; the first message opens it.
+            var thread = new Conversation { ConversationId = Guid.NewGuid(), ConversationKind = "Coordination", RequestId = id,
+                ConversationParticipants = [new() { AccountId = request.AgencyId }, new() { AccountId = request.SupplierId }] };
+            db.Conversations.Add(thread);
+            await db.SaveChangesAsync(ct);
+            conversation = thread.ConversationId;
+        }
         if (Valid(body,2000))
         {
-            db.Messages.Add(new Message { ConversationId = conversation.Value, SenderId = actor.AccountId, Body = body!.Trim() });
+            await ConversationAccess.SendAsync(db, conversation.Value, actor.AccountId, body!.Trim(), ct);
             await db.SaveChangesAsync(ct);
         }
         else TempData["HostingError"] = "Enter a message of up to 2,000 characters.";
@@ -363,12 +404,23 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        // Until both sides sign, the agency can still take the activity out; otherwise a missing signature would block the package.
         var changed = await db.CoordinationRequests.Where(row => row.RequestId == requestId && row.PackageId == id &&
-            row.AgencyId == actor.AccountId && row.AgencyPackage.Status == "Draft" &&
-            row.Status != "Confirmed" && row.Status != "Cancelled")
-            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "Cancelled"), ct);
-        return Notice(changed == 1 ? "Activity removed from this draft." : "An agreed activity cannot be removed.", id);
+            row.AgencyId == actor.AccountId && row.AgencyPackage.Status == "Draft" && row.Status != "Cancelled" &&
+            db.AgreementSignatures.Count(sign => sign.AgreementKind == "activity" && sign.AgreementId == row.RequestId &&
+                (sign.SignerId == row.AgencyId || sign.SignerId == row.SupplierId)) < 2)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "Cancelled").SetProperty(row => row.AttachedDayNumber, (short?)null), ct);
+        await transaction.CommitAsync(ct);
+        return Notice(changed == 1 ? "Activity removed from this draft." : "An activity signed by both sides cannot be removed.", id);
     }
+
+    /// <summary>The activities of this package whose agreement carries the signatures of the agency and the supplier.</summary>
+    private async Task<HashSet<Guid>> SignedByBoth(Guid package, CancellationToken ct) =>
+        (await db.CoordinationRequests.Where(row => row.PackageId == package &&
+            db.AgreementSignatures.Count(sign => sign.AgreementKind == "activity" && sign.AgreementId == row.RequestId &&
+                (sign.SignerId == row.AgencyId || sign.SignerId == row.SupplierId)) == 2)
+            .Select(row => row.RequestId).ToListAsync(ct)).ToHashSet();
 
     [Authorize(Roles = "Agency")]
     [HttpPost("{id:guid}/presentation")]

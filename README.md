@@ -65,7 +65,7 @@ A full offer stays in the list, but it is paused. If only one day is full, Roaml
 
 Um Khaled said yes long before Lina arrived. She saw the dish, the date, the number of guests and her full fee, asked a question in the chat, and then accepted.
 
-Now Lina reserves. Her seats are held for 24 hours while she and the supplier sign the same terms. Roamly keeps a copy of exactly what they signed.
+Now Lina reserves. Her seats are held for 24 hours while she and the supplier sign the same terms. Roamly keeps a copy of exactly what they signed. The partners sign with each other first: the host with the supplier, and the supplier with the travel agency. Until they do, travelers see the offer but cannot book it.
 
 ### 5. Pay
 

@@ -105,7 +105,7 @@ public sealed class AccountSessionController(
                 foreach (var admin in await database.Accounts.Where(row => row.RoleCode == "Admin" && !row.IsSuspended)
                              .Select(row => row.AccountId).ToListAsync(cancellationToken))
                     mail.InApp(admin, $"application:{review.Id}", "New partner application to review",
-                        "/adminDashboard/account-reviews?status=Pending");
+                        "/admin/account-reviews?status=Pending");
             }
             // The confirmed address and its emails are saved together.
             if (!(await users.UpdateAsync(user)).Succeeded) return wrong;
@@ -144,7 +144,7 @@ public sealed class AccountSessionController(
     // Older emails link to these addresses. The code now has one place: the sign-in page.
     [HttpGet("/account/email")]
     [HttpGet("/account/email/{step}")]
-    public IActionResult CodePage() => LocalRedirect("/travelerDashboard/sign-in.html?step=code");
+    public IActionResult CodePage() => LocalRedirect("/sign-in?step=code");
 
     [HttpPost("logout")]
     [HttpPost("/account/sign-out")]
@@ -153,7 +153,7 @@ public sealed class AccountSessionController(
     {
         await signIn.SignOutAsync();
         await HttpContext.SignOutAsync(ApplicantScheme);
-        return Request.Path == "/account/sign-out" ? LocalRedirect("/travelerDashboard/sign-in.html") : NoContent();
+        return Request.Path == "/account/sign-out" ? LocalRedirect("/sign-in") : NoContent();
     }
 
     private async Task<(RoamlyIdentityUser User, Account Profile)?> Member(string? email, CancellationToken ct)

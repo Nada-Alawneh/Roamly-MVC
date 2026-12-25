@@ -29,12 +29,13 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
         var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == identity.AccountId && !row.IsSuspended, ct);
         if (account is null || !User.IsInRole(account.RoleCode)) return Forbid();
         var admin = account.RoleCode == "Admin";
+        // The table holds every record and filters on the page; the address only picks the filter it opens with.
         type = type is "payment" or "subscription" or "transfer" or "refund" || (type == "commission" && admin) ? type : "all";
-        var entries = await Entries(account, type, ct);
+        var entries = await Entries(account, "all", ct);
         var applicationId = await db.AccountReviews.Where(row => row.AccountId == account.AccountId && row.Status == "Approved" && row.ReviewerId != null)
             .OrderByDescending(row => row.CreatedUtc).Select(row => (Guid?)row.Id).FirstOrDefaultAsync(ct);
         await this.ShowArabicTitles(db, entries.Where(row => row.BookingId != null).Select(row => row.BookingId!.Value), ct);
-        return View(new Page(admin, type, entries.OrderByDescending(row => row.Date).Take(100).ToList(), applicationId));
+        return View(new Page(admin, type, entries.OrderByDescending(row => row.Date).ToList(), applicationId));
     }
 
     // Only records the signed-in account may list can be opened as an invoice.
@@ -69,7 +70,8 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
             lines.Add(new("Charge", plan.ChargeKind == "Registration" ? "One-time registration fee" : "Partner subscription"));
             if (plan.StartsUtc is DateTime from && plan.EndsUtc is DateTime until)
                 lines.Add(new("Period", $"{from:yyyy-MM-dd} → {until:yyyy-MM-dd}", true));
-            return new(entry, roamly, await Of(plan.AccountId), lines, breakdown, entry.Simulation ? "Payment simulation" : null);
+            breakdown.Add(new(plan.ChargeKind == "Registration" ? "One-time registration fee" : "Partner subscription", Money(entry.Amount), true));
+            return new(entry, roamly, await Of(plan.AccountId), lines, breakdown, entry.Simulation ? "JoPACC" : null);
         }
 
         var booking = await db.Bookings.AsNoTracking().Where(row => row.BookingId == entry.BookingId)
@@ -80,11 +82,13 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
         lines.Add(new("Provided by", partner.Name, true));
         lines.Add(new("Visit date", booking.ServiceDate.ToString("yyyy-MM-dd"), true));
         lines.Add(new("Guests", booking.PartySize.ToString(), true));
-        var method = entry.Simulation ? "JoPACC payment simulation. No real money moved." : null;
+        var method = entry.Simulation ? "JoPACC" : null;
         var admin = viewer.RoleCode == "Admin";
         switch (entry.Type)
         {
             case "payment":
+                breakdown.Add(new("Price per person", Money(booking.GrossMinor / Math.Max((short)1, booking.PartySize)), true));
+                breakdown.Add(new("Guests", "× " + booking.PartySize, true));
                 var payer = await db.PaymentShares.AsNoTracking().Where(row => row.ShareId == entry.Id).Select(row => row.PayerId).SingleAsync(ct);
                 return new(entry, roamly, await Of(payer), lines, breakdown, method);
             case "refund":

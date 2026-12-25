@@ -4,7 +4,7 @@
     var pending = ViewData["SupplierOfferDraft"] as Roamly.Web.Controllers.SupplierCatalogController.OfferInput;
     if (pending?.Id != offer?.Id) pending = null;
 }
-<form method="post" action="/supplierDashboard/catalog/service" class="account-workspace__review hosting-form" data-service-editor data-step-form="@(offer is null ? "new" : "edit")">
+<form method="post" action="/supplier/service" class="account-workspace__review hosting-form" data-service-editor data-step-form="@(offer is null ? "new" : "edit")">
     @Html.AntiForgeryToken()
     @if (offer is not null) { <input type="hidden" name="id" value="@offer.Id"> }
     <fieldset class="form-part hosting-form__wide">

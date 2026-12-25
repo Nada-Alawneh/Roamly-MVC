@@ -27,7 +27,11 @@ public partial class CoordinationRequest
 
     public DateTime ActivityLocalTime { get; set; }
 
+    /// <summary>The whole group, or the most travelers the supplier can take when the price is for each traveler.</summary>
     public short GroupSize { get; set; }
+
+    /// <summary>The quoted price is for each traveler, so the package can be booked many times until its seats are full.</summary>
+    public bool PerPerson { get; set; }
 
     public long? BudgetMinor { get; set; }
 

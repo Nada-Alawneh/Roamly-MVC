@@ -46,7 +46,7 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             mode.IsSimulation(HttpContext), Guid.NewGuid(),
             await db.PartnerProfiles.Where(profile => profile.AccountId == owner.AccountId)
                 .Select(profile => profile.ManualAccessUntilUtc).SingleOrDefaultAsync(ct),
-            owner.RoleCode == "Agency" ? "/agencyDashboard/package-studio" : "/supplierDashboard/catalog/overview"));
+            owner.RoleCode == "Agency" ? "/agency" : "/supplier/overview"));
     }
 
     // Two separate payments, always in this order: the one-time registration fee, then a monthly or annual plan.
@@ -61,7 +61,7 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
         if (scenario != "Success")
         {
             TempData["HostingError"] = scenario == "Declined" ? "The subscription payment was declined." :
-                "The simulated subscription checkout was abandoned.";
+                "The subscription payment was not completed.";
             return RedirectToAction(nameof(Index));
         }
         // The lock below already keeps one checkout per account. Wider range locks only made two new partners block each other.

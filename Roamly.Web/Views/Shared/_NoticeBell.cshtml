@@ -1,0 +1,51 @@
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@using Roamly.Web.Services.Display
+@using Roamly.Web.Services.Notifications
+@inject Roamly.Web.Data.RoamlyDbContext Db
+@{
+    var role = new[] { "Traveler", "Supplier", "Agency", "Host", "Admin" }.FirstOrDefault(User.IsInRole);
+    if (role is null || !Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) { return; }
+    var ct = Context.RequestAborted;
+    var account = await Db.Users.AsNoTracking().Where(row => row.Id == userId).Select(row => row.AccountId).FirstOrDefaultAsync(ct);
+    var mine = NoticeFeed.For(Db, account);
+    var unread = await mine.CountAsync(row => row.ReadUtc == null, ct);
+    var latest = await NoticeFeed.ShowAll(Db, await mine.OrderBy(row => row.ReadUtc != null).ThenByDescending(row => row.CreatedUtc).Take(6).ToListAsync(ct), role, ct);
+}
+<link rel="stylesheet" href="/shared/css/notices.css" asp-append-version="true">
+<details class="notice-bell" data-notice-bell>
+    <summary aria-label="Notifications">
+        @Icons.Svg("bell")
+        @if (unread > 0) { <b class="notice-bell__count" dir="ltr" data-user-content>@(unread > 9 ? "9+" : unread)</b> }
+    </summary>
+    <div class="notice-bell__panel">
+        <header><strong>Notifications</strong>
+            @if (unread > 0)
+            {
+                <form method="post" action="/inbox/notifications/read-all" data-read-all>
+                    @Html.AntiForgeryToken()
+                    <button type="submit">@Icons.Svg("check") <span>Mark all as read</span></button>
+                </form>
+            }
+        </header>
+        <p class="notice-bell__error" data-read-error role="alert" hidden>We couldn’t mark them as read. Please try again.</p>
+        @if (latest.Count == 0) { <p>No notifications yet. News about your bookings and messages appears here.</p> }
+        else
+        {
+            <form method="post">
+                @Html.AntiForgeryToken()
+                @foreach (var notice in latest)
+                {
+                    <button type="submit" formaction="/inbox/notifications/@notice.Id" class="notice-row @(notice.Read ? null : "is-unread")">
+                        <span class="notice-icon notice-icon--@notice.Topic.ToLowerInvariant()">@Icons.Svg(notice.Icon)</span>
+                        <span class="notice-row__text"><strong>@notice.Title</strong>
+                            @if (notice.About is not null) { <span offer-title="@notice.About" offer-title-arabic="@notice.AboutArabic"></span> }
+                            <time dir="ltr">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(notice.CreatedUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time></span>
+                    </button>
+                }
+            </form>
+        }
+        <a class="notice-bell__all" href="/inbox/notifications">See all notifications</a>
+    </div>
+</details>
+<script src="/shared/js/notices.js" asp-append-version="true" defer></script>

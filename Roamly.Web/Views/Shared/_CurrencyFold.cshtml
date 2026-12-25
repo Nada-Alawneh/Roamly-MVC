@@ -1,0 +1,6 @@
+@* The currency inside an account menu: one row that opens the search. *@
+@inject Roamly.Web.Services.Display.ExchangeRates Rates
+<details class="currency-fold" data-currency-holder>
+    <summary>@Roamly.Web.Services.Display.Icons.Svg("money") <span>Currency</span> <b dir="ltr" data-user-content>@((await Rates.ForAsync(Context)).Code)</b></summary>
+    @await Html.PartialAsync("_CurrencyMenu")
+</details>

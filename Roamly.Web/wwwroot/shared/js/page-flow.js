@@ -219,10 +219,11 @@
         show(0);
     });
 
-    // On a phone the account pages sit on one scrolling line; keep the open one in sight.
-    const strip = document.querySelector(".traveler-account-nav");
-    const here = strip?.querySelector("[aria-current]");
-    if (here && strip.scrollWidth > strip.clientWidth) here.scrollIntoView({ inline: "center", block: "nearest" });
+    // A question folded inside a card closes from its own quiet button.
+    document.addEventListener("click", event => {
+        const close = event.target.closest("[data-close-details]");
+        if (close) close.closest("details").open = false;
+    });
 
     const reveal = () => {
         const element = target();

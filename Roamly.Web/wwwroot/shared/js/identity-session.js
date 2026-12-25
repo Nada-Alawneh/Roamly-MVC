@@ -10,7 +10,7 @@ document.addEventListener("click", async function (event) {
     });
     if (!response.ok) throw new Error("Sign-out could not be completed.");
     for (const storage of [localStorage, sessionStorage]) storage.removeItem("roamlySignedInEmail");
-    location.replace("/travelerDashboard/sign-in.html");
+    location.replace("/sign-in");
   } catch {
     window.alert("Sign-out could not be completed. Please try again.");
   }

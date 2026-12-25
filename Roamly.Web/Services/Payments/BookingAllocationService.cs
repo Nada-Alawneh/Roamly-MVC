@@ -52,12 +52,15 @@ public sealed class BookingAllocationService(RoamlyDbContext db)
 
             foreach (var activity in activities)
             {
-                if (activity.CurrencyCode != booking.CurrencyCode || activity.QuotedMinor is not long fee ||
-                    fee > partnerRemaining || activity.GroupSize != booking.PartySize) return null;
-                var key = $"activity:{activity.RequestId:N}";
+                if (activity.CurrencyCode != booking.CurrencyCode || activity.QuotedMinor is not long quoted ||
+                    (activity.PerPerson ? booking.PartySize > activity.GroupSize : activity.GroupSize != booking.PartySize)) return null;
+                var fee = activity.PerPerson ? quoted * booking.PartySize : quoted;
+                if (fee > partnerRemaining) return null;
+                // A price for each traveler is paid again with every booking; a group price is paid once.
+                var key = activity.PerPerson ? $"activity:{activity.RequestId:N}:{booking.BookingId:N}" : $"activity:{activity.RequestId:N}";
                 if (await db.BookingPayouts.AnyAsync(row => row.TransferKey == key && row.BookingId != booking.BookingId, ct))
                     return null;
-                var supplierRemaining = activity.ServiceId is Guid activityService
+                var supplierRemaining = !activity.PerPerson && activity.ServiceId is Guid activityService
                     ? await CoverHost(activityService, activity.SupplierId, DateOnly.FromDateTime(activity.ActivityLocalTime), activity.GroupSize, fee)
                     : fee;
                 if (supplierRemaining is null) return null;

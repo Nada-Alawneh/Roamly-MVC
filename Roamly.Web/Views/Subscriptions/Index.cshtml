@@ -18,6 +18,7 @@
 @if (TempData["PaidInvoice"] is object invoice)
 {
     <section class="account-workspace__card pay-success" role="status">
+        <span class="pay-success__mark" aria-hidden="true">@Icons.Svg("plane")</span>
         <h2>Payment successful</h2>
         <p>@(TempData["PaidRenewal"] is true ? "Renewal scheduled." : "Your plan is active.")</p>
         <div class="account-workspace__actions">
@@ -42,7 +43,7 @@
     else if (!Model.Simulation)
     {
         <p>Roamly will activate your workspace. Sign in again after your access is granted.</p>
-        <p><a class="btn btn--soft" href="/travelerDashboard/sign-in.html">Back to sign in</a></p>
+        <p><a class="btn btn--soft" href="/sign-in">Back to sign in</a></p>
     }
     else { <p>@(Model.Registered ? "Choose a plan to open your workspace." : "Two payments open your workspace: the one-time registration fee, then a monthly or annual plan.")</p> }
 </section>
@@ -61,7 +62,7 @@
                 <input type="hidden" name="intent" value="@Model.Intent">
                 <input type="hidden" name="reviewedTotal" value="@Model.RegistrationFee">
                 <input type="hidden" name="scenario" value="Success">
-                <button class="btn btn--primary jopacc-checkout__button" type="submit">Pay registration fee</button>
+                <button class="btn btn--primary jopacc-checkout__button" type="submit">Pay with JoPACC</button>
             </form>
         </section>
     </div>
@@ -87,7 +88,7 @@ else if (Model.Simulation)
                     <input type="hidden" name="intent" value="@Model.Intent">
                     <input type="hidden" name="reviewedTotal" value="@total">
                     <input type="hidden" name="scenario" value="Success">
-                    <button class="btn btn--primary jopacc-checkout__button" type="submit">Continue to payment</button>
+                    <button class="btn btn--primary jopacc-checkout__button" type="submit">Pay with JoPACC</button>
                 </form>
             </section>
         }

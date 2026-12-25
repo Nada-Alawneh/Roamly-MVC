@@ -97,3 +97,6 @@
 .record__more > details > summary { margin: 0; }
 .account-workspace__content .agreement-layout form { display: grid; justify-items: start; gap: .75rem; }
 .agreement-layout form > * { margin: 0; }
+/* Two big choices at the top of a page, clearly above the filters of the list. */
+.page-tabs--wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.page-tabs--wide a { justify-content: center; min-block-size: 58px; border-radius: 1rem; font-size: 1.08rem; }

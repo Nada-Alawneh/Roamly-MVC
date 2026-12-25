@@ -14,12 +14,29 @@ public sealed class CommunityController(RoamlyDbContext db, UserManager<RoamlyId
 {
     public sealed record Media(string Kind, string Url);
     public sealed record Comment(string Author, string Body);
-    public sealed record Mention(Guid Id, string Name, string Role);
-    public sealed record Post(Guid Id, string Author, string Role, string Body, DateTime Posted, Guid? PartnerId, string? Partner,
+    public sealed record Mention(Guid Id, string Name, string Role, string? Photo);
+    public sealed record Post(Guid Id, string Author, string? Photo, string Role, string Body, DateTime Posted, Guid? PartnerId, string? Partner, string? PartnerRole,
         int Likes, bool Liked, List<Media> Media, List<Comment> Comments);
-    public sealed record Page(List<Post> Posts, List<Mention> Partners, bool CanPost, bool Reels, Guid? Partner);
+    public sealed record Page(List<Post> Posts, List<Mention> Partners, bool CanPost, bool Reels, Guid? Partner, string? Me, string? MyPhoto);
 
-    [HttpGet("/travelerDashboard/community.html")]
+    // The name shown on a story. Stories shared for friends through the Roamly account keep the friend's name.
+    public static string AuthorName(Guid id, string author, string role, IEnumerable<string> media) => id.ToString() switch
+    {
+        "17bb37d8-71fd-f111-a04c-f89e94f910a9" => "سجى ذيابات",
+        "6ef1019a-750b-47e9-82dd-e3377cf00253" => "رغد ذيابات",
+        _ when role != "Admin" => author,
+        _ => media.Any(url => url is "/shared/assets/video/community/jordan-community-reel-1.mp4" or "/community/media/5ec99cae082b4e86bf09fdd51fc93e66.mp4")
+            ? "رحّال الأردن" : "Roamly"
+    };
+
+    public static string? ReelCover(string url) => url switch
+    {
+        "/shared/assets/video/community/jordan-community-reel-1.mp4" => "/shared/assets/video/community/jordan-community-reel-1.jpg",
+        "/shared/assets/video/community/jordan-community-reel-2.mp4" => "/shared/assets/video/community/jordan-community-reel-2.jpg",
+        _ => null
+    };
+
+    [HttpGet("/community")]
     public async Task<IActionResult> Index(bool reels, Guid? partner, CancellationToken ct)
     {
         var actor = await Actor(ct);
@@ -27,16 +44,16 @@ public sealed class CommunityController(RoamlyDbContext db, UserManager<RoamlyId
                 (!reels || row.CommunityMedia.Any(media => media.MediaKind == "Video")) &&
                 (partner == null || row.PartnerId == partner))
             .OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.PostId)
-            .Take(50).Select(row => new Post(row.PostId, row.Author.DisplayName, row.Author.RoleCode, row.Body, row.CreatedUtc,
-                row.PartnerId, row.Partner != null ? row.Partner.BusinessName : null, row.Accounts.Count,
+            .Take(50).Select(row => new Post(row.PostId, row.Author.DisplayName, row.Author.AvatarStorageKey, row.Author.RoleCode, row.Body, row.CreatedUtc,
+                row.PartnerId, row.Partner != null ? row.Partner.BusinessName : null, row.Partner != null ? row.Partner.Account.RoleCode : null, row.Accounts.Count,
                 actor != null && row.Accounts.Any(account => account.AccountId == actor.AccountId),
                 row.CommunityMedia.OrderBy(media => media.MediaId).Select(media => new Media(media.MediaKind, media.StorageKey)).ToList(),
                 row.CommunityComments.Where(comment => !comment.Author.IsSuspended).OrderByDescending(comment => comment.CommentId).Take(20)
                     .Select(comment => new Comment(comment.Author.DisplayName, comment.Body)).ToList()))
             .ToListAsync(ct);
         var partners = await Partners().OrderBy(row => row.BusinessName)
-            .Select(row => new Mention(row.AccountId, row.BusinessName, row.Account.RoleCode)).ToListAsync(ct);
-        return View(new Page(posts, partners, actor?.RoleCode == "Traveler", reels, partner));
+            .Select(row => new Mention(row.AccountId, row.BusinessName, row.Account.RoleCode, row.Account.AvatarStorageKey)).ToListAsync(ct);
+        return View(new Page(posts, partners, actor?.RoleCode == "Traveler", reels, partner, actor?.DisplayName, actor?.AvatarStorageKey));
     }
 
     [Authorize(Roles = "Traveler")]
@@ -93,7 +110,7 @@ public sealed class CommunityController(RoamlyDbContext db, UserManager<RoamlyId
                     PayloadJson = System.Text.Json.JsonSerializer.Serialize(new
                     {
                         title = "A traveler mentioned you in the community.",
-                        link = $"/travelerDashboard/community.html#post-{post.PostId}"
+                        link = $"/community#post-{post.PostId}"
                     })
                 });
             }
@@ -181,7 +198,7 @@ public sealed class CommunityController(RoamlyDbContext db, UserManager<RoamlyId
         return actor is not null && User.IsInRole(actor.RoleCode) ? actor : null;
     }
 
-    private IActionResult Back(Guid? id = null) => LocalRedirect("/travelerDashboard/community.html" + (id is Guid post ? "#post-" + post : ""));
+    private IActionResult Back(Guid? id = null) => LocalRedirect("/community" + (id is Guid post ? "#post-" + post : ""));
     private IActionResult Notice(string text, bool success, Guid? id = null)
     {
         TempData[success ? "HostingNotice" : "HostingError"] = text;

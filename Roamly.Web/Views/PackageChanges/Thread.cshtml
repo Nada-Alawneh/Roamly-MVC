@@ -8,7 +8,6 @@
     var arabic = System.Globalization.CultureInfo.GetCultureInfo("ar-JO");
     var waiting = !Model.Agency && Model.Offers.Any(offer => offer.BookingId is null && offer.ExpiresUtc > now && offer.Status is ("Offered" or "Accepted"));
 }
-<p class="workspace-back"><a href="/package-changes">Back to package conversations</a></p>
 <header class="workspace-page-heading"><div><h1 offer-title="@Model.Package.Title" offer-title-arabic="@Model.Package.TitleArabic"></h1>
     <p>@(Model.Agency ? "Agree on the changes in the chat, then send the traveler one offer with the final price." : "Tell the agency what you want to change. It sends you an offer with the final price.")</p></div></header>
 <nav class="page-tabs" aria-label="Package conversation" data-tabs data-tabs-start="@(waiting ? "offers" : "messages")">
@@ -45,7 +44,7 @@
     {
         var active = offer.ExpiresUtc > now;
         <article class="account-workspace__card record">
-            <div class="record__head"><h2 dir="ltr">@((offer.TotalMinor / (decimal)Math.Pow(10, offer.Digits)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)) <span>@offer.Currency</span></h2>
+            <div class="record__head"><h2 dir="ltr">@((offer.TotalMinor / (decimal)Math.Pow(10, offer.Digits)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " " + offer.Currency)</h2>
                 <span class="account-workspace__status">@(!active && offer.BookingId is null && offer.Status is ("Offered" or "Accepted") ? "Expired" : offer.Status)</span></div>
             <dl class="account-workspace__request-details">
                 <div><dt>Travelers</dt><dd><bdi>@offer.PartySize</bdi></dd></div>

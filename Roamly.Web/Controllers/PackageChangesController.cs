@@ -93,8 +93,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
             return NotFound();
         if (Valid(body,2000))
         {
-            db.Messages.Add(new Message { ConversationId = id, SenderId = actor.AccountId, Body = body!.Trim() });
-            await db.SaveChangesAsync(ct);
+            await ConversationAccess.SendAsync(db, id, actor.AccountId, body!.Trim(), ct);
         }
         else TempData["HostingError"] = "Enter a message of up to 2,000 characters.";
         return RedirectToAction(nameof(Thread), new { id });

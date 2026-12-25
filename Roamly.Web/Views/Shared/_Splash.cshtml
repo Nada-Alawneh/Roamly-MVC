@@ -1,0 +1,9 @@
+@model bool
+@* The logo builds itself, then the planet turns and the plane flies. Model true: also opens the home page. Every page: covers a slow next page. *@
+<link rel="stylesheet" href="/shared/css/splash.css" asp-append-version="true">
+<div class="splash" data-splash data-opening="@(Model ? "true" : null)" hidden>
+    <img class="splash__logo" data-splash-logo data-src="/shared/assets/img/logo-intro.svg?v=2" alt="Roamly" width="2266" height="740">
+    <p class="splash__text" data-splash-text role="status"></p>
+    <button type="button" class="splash__skip" data-splash-skip hidden>Skip</button>
+</div>
+<script src="/shared/js/splash.js" asp-append-version="true"></script>

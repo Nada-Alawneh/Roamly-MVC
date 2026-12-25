@@ -248,7 +248,7 @@ function initPlannerPayment() {
       prepareTripConfirmation(selected ? selected.value : "full");
       var paymentParams = new URLSearchParams(); paymentParams.set("payment", selected ? selected.value : "full");
       var bookingId = new URLSearchParams(window.location.search).get("bookingId"); if (bookingId) paymentParams.set("bookingId", bookingId);
-      window.location.href = "trip.html?" + paymentParams.toString();
+      window.location.href = "/jordan/my-trips?" + paymentParams.toString();
     });
     checkout.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -331,7 +331,7 @@ function initTripConfirmation() {
 
   const booking = bookings[0];
   const packagePayment = booking.packagePayment;
-  const paid = bookings.every((row) => row.payment?.status === "Paid (demo)");
+  const paid = bookings.every((row) => row.payment?.status === "Paid");
   const amount = packagePayment?.totalCents ??
     bookings.reduce((total, row) => total + (row.financials?.grossCents || 0), 0);
   const format = new Intl.NumberFormat(document.documentElement.lang || "en", {
@@ -345,10 +345,10 @@ function initTripConfirmation() {
   description.textContent = paid ? "Payment preview recorded" : "Booking total";
   summary.append(total, document.createElement("br"), description);
   if (group) {
-    next.href = "payment.html?group=" + encodeURIComponent(group);
+    next.href = "/pricing?group=" + encodeURIComponent(group);
     next.textContent = "View receipt";
   } else {
-    next.href = "profile.html";
+    next.href = "/account/preferences";
     next.textContent = "View profile";
   }
 
@@ -1180,8 +1180,8 @@ function initPlanner() {
     preview.innerHTML = personal.innerHTML;
     preview.querySelector("strong").textContent = localTravelerText("Preview my plan", "شوف خطّتك");
     personal.replaceWith(preview);
-    experiences.href = "adventure-marketplace.html?" + query;
-    packages.href = "../agencyDashboard/packages.html?" + query;
+    experiences.href = "/jordan/offers?kind=services&" + query;
+    packages.href = "/jordan/packages?" + query;
     const heading = document.createElement("h2");
     heading.id = "planner-offers-title";
     heading.textContent = localTravelerText("Choose what works for your trip", "اختار اللي بناسب رحلتك");
@@ -1204,7 +1204,7 @@ function initPlanner() {
         sessionStorage.setItem("roamlyPendingPlanner", JSON.stringify(readPlannerValues()));
         sessionStorage.setItem("roamlyPlannerExplicitResume", "1");
         sessionStorage.setItem("roamlyOpenPlanAfterLogin", "1");
-        window.location.href = "sign-in.html?next=ai-planner.html";
+        window.location.href = "/sign-in?next=trip-plan";
         return;
       }
       if (savePlannerItinerary(form, getTravelersCount())) showItinerarySaved(saveButton);
@@ -1268,7 +1268,7 @@ function initPlanner() {
     if (!email || (window.RoamlyPlatform && !RoamlyPlatform.account())) {
       sessionStorage.setItem("roamlyPendingPlanner", JSON.stringify(readPlannerValues()));
       sessionStorage.setItem("roamlyPlannerExplicitResume", "1");
-      window.location.href = "sign-in.html?next=ai-planner.html";
+      window.location.href = "/sign-in?next=trip-plan";
       return;
     }
 
@@ -1596,7 +1596,7 @@ function initItineraries() {
       actions.className = "itinerary-card__actions";
       var resume = document.createElement("a");
       resume.className = "itinerary-card__open";
-      resume.href = "ai-planner.html?" + new URLSearchParams({ destination: item.destination, travelers: String(item.travelers), duration: item.duration, budget: item.budget, style: item.style, ...(item.conciergePlan ? { conciergeId: item.id } : {}) }).toString();
+      resume.href = "/jordan/plan?" + new URLSearchParams({ destination: item.destination, travelers: String(item.travelers), duration: item.duration, budget: item.budget, style: item.style, ...(item.conciergePlan ? { conciergeId: item.id } : {}) }).toString();
       resume.innerHTML = 'Continue planning <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>';
       var remove = document.createElement("button");
       remove.type = "button";
@@ -1721,6 +1721,7 @@ function initDestinationFilter() {
     });
   }
 
+  if (!searchInput) return;
   searchInput.addEventListener("input", applyFilters);
   prepareRecommendation();
   applyFilters();
@@ -2039,26 +2040,20 @@ function initSignInJourney() {
     var nextPage = new URLSearchParams(window.location.search).get("next");
     var signedAccount = readAccounts().find(function (account) { return account.email === emailValue; });
       var destination = nextPage === "workflow-notifications" ? "/inbox/notifications"
-      : signedAccount?.role === "admin" ? "../adminDashboard/overview"
-      : signedAccount?.role === "supplier" ? "/supplierDashboard/catalog/overview"
-      : signedAccount?.role === "agency" ? "/agencyDashboard/package-studio"
-      : signedAccount?.role === "host" ? "../hosting/overview"
+      : signedAccount?.role === "admin" ? "/admin/overview"
+      : signedAccount?.role === "supplier" ? "/supplier/overview"
+      : signedAccount?.role === "agency" ? "/agency"
+      : signedAccount?.role === "host" ? "/hosting/overview"
       : /^service-chat-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nextPage || "")
       ? "/inbox/service/" + nextPage.slice("service-chat-".length)
       : nextPage === "roamly-assistant" ? "/assistant"
-      : nextPage === "community" ? "/travelerDashboard/community.html"
+      : nextPage === "community" ? "/community"
       : nextPage === "jordan-plan" ? "/jordan/plan/result"
       : nextPage === "resume-reservation" ? "/jordan/reserve/resume"
-      : (nextPage === "../agencyDashboard/packages.html" || nextPage?.startsWith("../agencyDashboard/packages.html?")) ? nextPage
       : /^package-change-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nextPage || "")
       ? "/package-changes/start/" + nextPage.slice("package-change-".length)
-      : nextPage && nextPage.indexOf("adventure-marketplace.html") === 0
-      ? nextPage
-      : nextPage === "ai-planner.html" && sessionStorage.getItem("roamlyPendingPlanner")
-      ? "ai-planner.html?resume=1"
-      : nextPage?.startsWith("payment.html?order=") ? nextPage
-      : nextPage === "pricing.html" || nextPage === "payment.html" || nextPage === "ai-planner.html" || nextPage === "profile.html?view=friends" ? nextPage
-      : "index.html";
+      : nextPage === "trip-plan" ? "/jordan/plan"
+      : "/";
     const finish = () => {
       window.clearTimeout(redirectFallback);
       window.location.href = destination;
@@ -2117,7 +2112,7 @@ function initSignInJourney() {
   });
   if (new URLSearchParams(location.search).get("step") === "code") setMode("code");
   const registrationRole = new URLSearchParams(location.search).get("register");
-  if (["agency", "supplier", "host"].includes(registrationRole)) {
+  if (["traveler", "agency", "supplier", "host"].includes(registrationRole)) {
     accountType.value = registrationRole;
     setMode("register");
     showPart(1);
@@ -2291,8 +2286,8 @@ function initAuthSession() {
   var wrap = toggle ? toggle.closest(".user-menu-wrap") : null;
   var accountLinks = wrap && wrap.querySelector(".user-dropdown__list");
   if (!serverHeader && email && accountLinks && ["supplier","agency","admin","host"].includes(savedAccount?.role)) {
-    const paths = { supplier:"../supplierDashboard/index.html", agency:"../agencyDashboard/index.html", admin:"../adminDashboard/overview", host:"../hosting/overview" };
-    for (const link of accountLinks.querySelectorAll('a[href="profile.html"], a[href="itineraries.html"], a[href="settings.html"]')) link.closest("li")?.remove();
+    const paths = { supplier:"/supplier/overview", agency:"/agency", admin:"/admin/overview", host:"/hosting/overview" };
+    for (const link of accountLinks.querySelectorAll('a[href="/account/preferences"], a[href="/jordan/my-trips"], a[href="/account/preferences"]')) link.closest("li")?.remove();
     const item = document.createElement("li");
     const link = document.createElement("a");
     link.href = paths[savedAccount.role];
@@ -2303,19 +2298,19 @@ function initAuthSession() {
   if (!serverHeader && email && (!savedAccount || savedAccount.role === "traveler") && accountLinks) {
     var friends = document.createElement("li");
     var friendsLink = document.createElement("a");
-    friendsLink.href = "../travelerDashboard/profile.html?view=friends";
+    friendsLink.href = "/account/preferences";
     friendsLink.innerHTML = '<i class="fa-solid fa-user-group" aria-hidden="true"></i> <span data-i18n="myFriends">My friends</span>';
     friends.append(friendsLink);
     accountLinks.insertBefore(friends, accountLinks.children[2] || null);
     var supplierChats = document.createElement("li");
     var supplierChatsLink = document.createElement("a");
-    supplierChatsLink.href = "../travelerDashboard/adventure-marketplace.html?view=chats";
+    supplierChatsLink.href = "/inbox";
     supplierChatsLink.innerHTML = '<i class="fa-regular fa-comments" aria-hidden="true"></i> <span>Supplier conversations</span>';
     supplierChats.append(supplierChatsLink);
     friends.after(supplierChats);
     const officeChats = document.createElement("li");
     const officeLink = document.createElement("a");
-    officeLink.href = "../agencyDashboard/packages.html#requests";
+    officeLink.href = "/jordan/packages#requests";
     officeLink.textContent = "Travel office bookings and messages";
     officeChats.append(officeLink);
     supplierChats.after(officeChats);
@@ -2339,7 +2334,7 @@ function initAuthSession() {
       sessionStorage.removeItem("roamlySignedInEmail");
       localStorage.removeItem("roamlySignedInEmail");
       var brand = document.querySelector(".site-header .brand");
-      window.location.href = brand ? brand.href : "index.html";
+      window.location.href = brand ? brand.href : "/";
     });
   }
 }
@@ -2442,6 +2437,8 @@ function initFlightJourney() {
     activeGrad.setAttribute("x2", "0");
     defs.appendChild(activeGrad);
   }
+
+  var radar = document.getElementById("hudTerminal");
 
   var pathTotalLength = 0;
   var waypoints = [];
@@ -2620,6 +2617,26 @@ function initFlightJourney() {
     pathActive.style.strokeDasharray = "8 10";
     var dashOffset = Math.max(0, pathTotalLength - currentLen);
     pathActive.style.strokeDashoffset = dashOffset;
+    updateRadar(pt.y);
+  }
+
+  // The radar names the section the plane is over; each section carries its own label.
+  function updateRadar(planeY) {
+    if (radar === null) { return; }
+    // Never sit on top of the search bar.
+    var hud = radar.closest(".flight-hud");
+    var search = document.querySelector(".search-widget");
+    if (search !== null) {
+      var bar = search.getBoundingClientRect(), box = hud.getBoundingClientRect();
+      hud.classList.toggle("is-away", bar.bottom > box.top && bar.top < box.bottom);
+    }
+    var current = sectionZones[0];
+    sectionZones.forEach(function (zone) { if (zone.el.dataset.radarEn && planeY >= zone.top) { current = zone; } });
+    if (footerEl !== null && footerEl.getBoundingClientRect().top <= window.innerHeight * 0.75) { current = { el: hud }; }
+    if (!current || !current.el.dataset.radarEn || radar.dataset.textEn === current.el.dataset.radarEn) { return; }
+    radar.dataset.textEn = current.el.dataset.radarEn;
+    radar.dataset.textAr = current.el.dataset.radarAr;
+    radar.textContent = document.documentElement.lang === "ar" ? radar.dataset.textAr : radar.dataset.textEn;
   }
 
   window.addEventListener("scroll", updateFlight);
@@ -2743,10 +2760,7 @@ if (!document.body.classList.contains("no-concierge") && !document.querySelector
 
   var email = (sessionStorage.getItem("roamlySignedInEmail") || localStorage.getItem("roamlySignedInEmail") || "").toLowerCase();
   if (!email) {
-    var wantsFriends = new URLSearchParams(location.search).get("view") === "friends";
-    window.location.replace(wantsFriends
-      ? "sign-in.html?next=" + encodeURIComponent("profile.html?view=friends")
-      : "sign-in.html");
+    window.location.replace("/sign-in");
     return;
   }
 

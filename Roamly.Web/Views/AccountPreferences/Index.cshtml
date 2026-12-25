@@ -4,7 +4,6 @@
     Layout = admin ? "~/Views/Hosting/_Layout.cshtml" : "~/Views/Shared/_TravelerLayout.cshtml";
     ViewData["Title"] = admin ? "My profile" : "Account Settings";
 }
-@if (!admin) { @await Html.PartialAsync("_TravelerAccountNav", "settings") }
 <header class="workspace-page-heading">
     <h1>@ViewData["Title"]</h1>
 </header>
@@ -17,13 +16,6 @@
     <label>Email address <input class="input" type="email" value="@Model.Email" readonly></label>
     <label>Phone number <input class="input" name="phone" type="tel" maxlength="32" autocomplete="tel" value="@Model.Phone"></label>
     <label>City or country of residence <input class="input" name="homeLocation" maxlength="120" value="@Model.HomeLocation"></label>
-    <h2 class="hosting-form__wide" id="preferences">Preferences</h2>
-    <label>Email language
-        <select class="input" name="language">
-            <option value="en" selected="@(Model.PreferredLanguage != "ar")">English</option>
-            <option value="ar" selected="@(Model.PreferredLanguage == "ar")">Arabic</option>
-        </select>
-    </label>
     <div class="hosting-form__wide account-workspace__actions">
         <button type="submit" class="btn btn--primary">Save preferences</button>
         <a class="btn btn--soft" href="/account/password/forgot">Reset password</a>

@@ -1,54 +1,60 @@
 @model Roamly.Web.Controllers.BillingController.InvoicePage
+@using Roamly.Web.Services.Agreements
 @{
-    Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
+    var traveler = User.IsInRole("Traveler");
+    Layout = traveler ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
     var row = Model.Record;
     var number = Roamly.Web.Services.Email.InvoiceMail.Number(row.Id);
     ViewData["Title"] = "Invoice " + number;
     var kind = row.Type switch { "payment" => "Booking invoice", "subscription" => "Subscription invoice",
         "commission" => "Commission statement", "refund" => "Refund receipt", _ => "Transfer statement" };
     var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.Date, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
-    var amount = (row.Amount / (decimal)Math.Pow(10, row.Digits)).ToString("F" + row.Digits) + " " + row.Currency;
+    var amount = BookingDesk.Money(row.Amount, row.Digits, row.Currency);
     var total = row.Type switch { "refund" => "Refunded to you", "transfer" => "Transferred amount", "commission" => "Roamly commission", _ => "Total paid" };
+    if (row.Type == "refund" && !traveler) { total = "Refund amount"; }
+    // The stripes repeat the invoice number, so every invoice has its own.
+    var stripes = row.Id.ToByteArray().SelectMany(part => new[] { part % 4 + 1, part / 64 + 1 }).ToArray();
 }
+@section Styles { <link rel="stylesheet" href="/shared/css/invoice.css" asp-append-version="true"> }
 <div class="account-workspace__actions invoice-actions">
-    <a class="btn btn--soft" href="/billing">Back to billing</a>
     <button type="button" class="btn btn--primary" onclick="window.print()">Print or save as PDF</button>
+    @if (row.BookingId is Guid related && !User.IsInRole("Admin") && !User.IsInRole("Host")) { <a class="btn btn--soft" href="/agreements/booking/@related">Open booking</a> }
 </div>
-<article class="account-workspace__card invoice">
-    <header class="invoice__head">
-        <img src="/shared/assets/img/logo.png" alt="Roamly" width="150" height="60">
-        <div><h1>@kind</h1><p dir="ltr">@number</p><p dir="ltr">@date.ToString("yyyy-MM-dd HH:mm")</p></div>
-        <span class="invoice__status">@row.Status</span>
+<article class="invoice-pass" data-money-exact>
+    <header class="invoice-pass__head">
+        <div><img src="~/shared/assets/img/logo-light.png" asp-append-version="true" alt="Roamly" width="170" height="55">
+            <span class="@StatusTone.Of(row.Status)">@row.Status</span></div>
+        <div class="invoice-pass__title"><h1>@kind</h1><p><bdi dir="ltr" data-user-content>@number</bdi></p></div>
+        <div class="invoice-pass__route" aria-hidden="true"><span>From the whole world</span><i>@Icons.Svg("plane")</i><span>To Jordan</span></div>
+        <span class="invoice-pass__sky" aria-hidden="true">@Icons.Svg("plane")@Icons.Svg("plane")@Icons.Svg("plane")</span>
     </header>
-    <div class="invoice__parties">
-        @foreach (var (label, party) in new[] { ("Issued by", Model.From), ("Issued to", Model.To) })
-        {
-            <section>
-                <h2>@label</h2>
-                <strong data-user-content>@party.Name</strong>
-                @if (party.Detail is not null) { <span>@party.Detail</span> }
-                @if (party.Email is not null) { <span dir="ltr" data-user-content>@party.Email</span> }
-            </section>
-        }
-    </div>
-    <h2 class="invoice__for">For</h2>
-    <p class="invoice__subject">@if (row.Type == "subscription") { <strong>@row.Title</strong> } else { <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong> }</p>
-    <dl class="account-workspace__request-details">
-        @foreach (var line in Model.Lines)
-        {
-            <div><dt>@line.Label</dt><dd>@if (line.Written) { <bdi data-user-content>@line.Value</bdi> } else { <span>@line.Value</span> }</dd></div>
-        }
-        @if (row.BookingId is Guid booking) { <div><dt>Booking number</dt><dd dir="ltr">@booking.ToString("N")[..8].ToUpperInvariant()</dd></div> }
-    </dl>
-    <table class="invoice__lines">
-        <tbody>
-            @foreach (var line in Model.Breakdown)
+    <div class="invoice-pass__body">
+        <div class="invoice-pass__parties">
+            @foreach (var (label, party) in new[] { ("Issued by", Model.From), ("Issued to", Model.To) })
             {
-                <tr><th scope="row">@line.Label</th><td dir="auto">@line.Value</td></tr>
+                <section><h2>@label</h2><strong data-user-content>@party.Name</strong>
+                    @if (party.Detail is not null) { <span>@party.Detail</span> }
+                    @if (party.Email is not null) { <span dir="ltr" data-user-content>@party.Email</span> }</section>
             }
-        </tbody>
-        <tfoot><tr><th scope="row">@total</th><td dir="auto">@amount</td></tr></tfoot>
-    </table>
-    @if (Model.PaidBy is not null) { <p class="invoice__method">@Model.PaidBy</p> }
-    <p class="invoice__foot">From the whole world to Jordan.</p>
+            <section><h2>Date</h2><strong dir="ltr">@date.ToString("yyyy-MM-dd")</strong><span dir="ltr">@date.ToString("HH:mm")</span></section>
+        </div>
+        <h2 class="invoice-pass__label">For</h2>
+        <p class="invoice-pass__subject">@if (row.Type == "subscription") { <strong>@row.Title</strong> } else { <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong> }</p>
+        <dl class="invoice-pass__facts">
+            @foreach (var line in Model.Lines) { <div><dt>@line.Label</dt><dd>@if (line.Written) { <bdi data-user-content>@line.Value</bdi> } else { <span>@line.Value</span> }</dd></div> }
+            @if (row.BookingId is Guid booking) { <div><dt>Booking number</dt><dd><bdi dir="ltr" data-user-content>@booking.ToString("N")[..8].ToUpperInvariant()</bdi></dd></div> }
+        </dl>
+        <table class="invoice-pass__lines">
+            <tbody>@foreach (var line in Model.Breakdown) { <tr><th scope="row">@line.Label</th><td><bdi>@line.Value</bdi></td></tr> }</tbody>
+            <tfoot><tr><th scope="row">@total</th><td><bdi data-money-exact>@amount</bdi></td></tr></tfoot>
+        </table>
+    </div>
+    <footer class="invoice-pass__stub">
+        <dl>
+            @if (Model.PaidBy is not null) { <div><dt>Payment method</dt><dd data-user-content dir="ltr">@Model.PaidBy</dd></div> }
+            <div><dt>@total</dt><dd><bdi data-money-exact>@amount</bdi></dd></div>
+        </dl>
+        <p>@(row.Type == "payment" ? "Thank you for travelling with Roamly." : "Thank you for being part of Roamly.")</p>
+        <div class="invoice-pass__code" aria-hidden="true"><span>@foreach (var width in stripes) { <i style="flex-grow:@width"></i> }</span><small dir="ltr" data-user-content>@number</small></div>
+    </footer>
 </article>

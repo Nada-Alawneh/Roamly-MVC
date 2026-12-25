@@ -50,7 +50,7 @@ public sealed class TravelerAiPlanner(RoamlyDbContext db, SupplierCatalogService
         var packages = await AgencyPackageAvailability.Published(db, now)
             .Where(row => placeIds.Contains(row.PlaceId) && (row.Audience == origin || row.Audience == "Both") &&
                 row.Capacity >= travelers && row.StartDate >= start && row.EndDate <= end)
-            .Where(row => !row.CoordinationRequests.Any(activity => activity.Status == "Confirmed" && activity.GroupSize != travelers))
+            .Where(row => !row.CoordinationRequests.Any(activity => activity.Status == "Confirmed" && !activity.PerPerson && activity.GroupSize != travelers))
             .Where(row => selected.Length == 0 || row.Categories.Any(category => selected.Contains(category.CategoryId)) ||
                 row.CoordinationRequests.Any(activity => activity.Status == "Confirmed" &&
                     db.SupplierServices.Any(service => service.ServiceId == activity.ServiceId &&

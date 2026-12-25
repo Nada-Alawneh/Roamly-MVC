@@ -1,0 +1,17 @@
+@* Guests: language and currency behind one button in the bar. *@
+@inject Roamly.Web.Services.Display.ExchangeRates Rates
+<details class="locale-menu" data-locale-menu data-currency-holder>
+    <summary aria-label="Language and currency">
+        <i class="fa-solid fa-globe" aria-hidden="true"></i>
+        <span data-language-short data-user-content>EN</span>
+        <span class="locale-menu__code" dir="ltr" data-user-content>@((await Rates.ForAsync(Context)).Code)</span>
+    </summary>
+    <div class="locale-menu__panel">
+        <p id="locale-language">Language</p>
+        <div class="locale-menu__languages" role="group" aria-labelledby="locale-language">
+            <button type="button" data-language="ar" lang="ar">العربية</button>
+            <button type="button" data-language="en" lang="en">English</button>
+        </div>
+        @await Html.PartialAsync("_CurrencyMenu")
+    </div>
+</details>

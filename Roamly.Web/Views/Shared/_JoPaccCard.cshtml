@@ -1,0 +1,22 @@
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@inject Roamly.Web.Data.RoamlyDbContext Db
+@* The card shown while paying. Its values are fixed and none of the fields has a name, so nothing typed or shown here is ever sent. *@
+@{
+    var holder = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var user)
+        ? await Db.Users.AsNoTracking().Where(row => row.Id == user).Join(Db.Accounts, row => row.AccountId, row => row.AccountId, (_, account) => account.DisplayName).FirstOrDefaultAsync(Context.RequestAborted) : null;
+}
+<div class="pay-card">
+    <div class="pay-card__face" aria-hidden="true" dir="ltr">
+        <div><span class="pay-card__chip"></span><strong data-user-content>JoPACC</strong></div>
+        <p data-user-content>4242 4242 4242 4242</p>
+        <div><span data-user-content>@holder</span><span data-user-content>12 / 30</span></div>
+        @Icons.Svg("plane")
+    </div>
+    <div class="pay-card__fields">
+        <label class="is-wide">Name on card <input class="input" value="@holder" readonly tabindex="-1" autocomplete="off" dir="auto"></label>
+        <label class="is-wide">Card number <input class="input" value="4242 4242 4242 4242" readonly tabindex="-1" autocomplete="off" dir="ltr"></label>
+        <label>Expiry date <input class="input" value="12 / 30" readonly tabindex="-1" autocomplete="off" dir="ltr"></label>
+        <label>Security code <input class="input" value="•••" readonly tabindex="-1" autocomplete="off" dir="ltr"></label>
+    </div>
+</div>

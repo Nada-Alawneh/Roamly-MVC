@@ -1,4 +1,4 @@
-@import url("brand.css");
+@import url("brand.css?v=3");
 @import url("keyboard-focus.css");
 @import url("typography.css");
 
@@ -271,7 +271,7 @@ table { border-collapse: collapse; }
   font-weight: 700;
 }
 
-.text-link:hover { text-decoration: underline; }
+.text-link:hover { text-decoration: none; }
 
 /* ---------- Form fields ---------- */
 .field {

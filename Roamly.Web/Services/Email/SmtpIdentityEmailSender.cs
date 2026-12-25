@@ -33,7 +33,7 @@ public sealed class SmtpIdentityEmailSender(IOptions<SmtpOptions> options)
         {
             From = new MailAddress(smtp.FromAddress, smtp.FromName),
             Subject = subject,
-            Body = string.Join("\n\n", new[] { subject, name is null ? null : $"{(language == "ar" ? "أهلًا" : "Hi")} {name},", body, actionUrl }
+            Body = string.Join("\n\n", new[] { subject, name is null ? null : $"{(language == "ar" ? "أهلًا" : "Hi")} {name}{(language == "ar" ? "،" : ",")}", body, actionUrl }
                 .Where(part => !string.IsNullOrWhiteSpace(part))),
             BodyEncoding = Encoding.UTF8
         };

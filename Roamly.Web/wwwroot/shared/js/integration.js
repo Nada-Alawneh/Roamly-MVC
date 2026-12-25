@@ -279,11 +279,11 @@
     const vendorMeta = [
       rating === null ? text("No reviews yet", "لسه ما في تقييمات") : "★ " + rating.toFixed(1) + " / 5",
       s.duration,
-      s.isDemo ? text("Test offer", "عرض تجريبي") : "",
+      "",
     ].filter(Boolean).join(" · ");
     const photo = String(s.coverImage || "").trim();
     const hasPhoto = /^(?:https?:\/\/|data:image\/(?:jpeg|png|webp|gif);base64,|(?:\.\.\/|\/)?shared\/assets\/img\/)/i.test(photo);
-    const src = hasPhoto ? photo : (window.RoamlySupplierServices.categoryPhotos[s.category] || "../shared/assets/img/hero-featured.png");
+    const src = hasPhoto ? photo : (window.RoamlySupplierServices.categoryPhotos[s.category] || "/shared/assets/img/hero-featured.png");
     const thumbnail = '<img loading="lazy" decoding="async" alt="" src="' + esc(src) + '">' +
       '<span class="planner-photo-caption"' + (hasPhoto ? ' hidden' : '') + '>' +
       text("Illustrative photo", "صورة توضيحية") + '</span>';
@@ -379,7 +379,7 @@
     for (const img of summary.querySelectorAll(".planner-provider-photo img")) {
       img.addEventListener("error", () => {
         img.nextElementSibling.hidden = false;
-        img.src = "../shared/assets/img/hero-featured.png";
+        img.src = "/shared/assets/img/hero-featured.png";
       }, { once: true });
     }
     const sort = summary.querySelector("[data-offer-order]");
@@ -406,14 +406,14 @@
       }
       const track = document.createElement("a");
       track.className = "rx-link";
-      track.href = "adventure-marketplace.html?view=chats";
+      track.href = "/inbox";
       track.textContent = text("Track requests", "تابع طلباتك");
       updates.append(track);
       for (const group of new Set(bookings.filter((booking) => booking.payment && !booking.tripContext?.itinerary?.offerBooking)
         .map((booking) => booking.bookingGroupId).filter(Boolean))) {
         const link = document.createElement("a");
         link.className = "rx-link";
-        link.href = "payment.html?group=" + encodeURIComponent(group);
+        link.href = "/pricing?group=" + encodeURIComponent(group);
         link.textContent = text("View receipt", "عرض الإيصال");
         updates.append(link);
       }
@@ -529,7 +529,7 @@
       if (!traveler || traveler.role !== "traveler") {
         const link = document.createElement("a");
         link.className = "btn btn--soft";
-        link.href = "sign-in.html?next=ai-planner.html";
+        link.href = "/sign-in?next=trip-plan";
         link.textContent = text("Sign in to contact the supplier", "سجّل دخولك لتتواصل مع المزوّد");
         link.addEventListener("click", () => {
           sessionStorage.setItem("roamlyPendingPlanner", JSON.stringify(lastValues));
@@ -593,7 +593,7 @@
         thread.replaceChildren();
         const matching = P.read("roamly-market-requests", []).filter(owns);
         const latest = matching.at(-1);
-        openChats.href = "adventure-marketplace.html?view=chats" + (latest ? "&booking=" + encodeURIComponent(latest.id) : "");
+        openChats.href = "/inbox";
         for (const request of matching) {
           for (const entry of request.messages || []) {
             const row = document.createElement("p");
@@ -831,7 +831,7 @@
         "roamlyAdventurePlannerContext",
         JSON.stringify({ ...restored, travelDate: restored.date, duration: restored.days + " days" }),
       );
-      location.replace("ai-planner.html?resumePlan=1");
+      location.replace("/jordan/plan?resumePlan=1");
     }
   }
   const audienceNav = document.querySelector("[data-pricing-audiences]");
@@ -858,15 +858,17 @@
       if (location.hash !== link.hash) history.pushState(null, "", link.hash);
       showAudience();
     });
-    window.addEventListener("hashchange", showAudience);
+    const showTabs = () => { if (links.some((link) => link.hash === location.hash)) audienceNav.scrollIntoView({ behavior: "instant" }); };
+    window.addEventListener("hashchange", () => { showAudience(); showTabs(); });
     showAudience();
+    window.addEventListener("load", () => requestAnimationFrame(showTabs));
   }
   document.querySelectorAll(".plan-card__cta[data-plan]").forEach((button) => {
     const key = button.dataset.plan;
     button.addEventListener("click", (e) => {
       e.preventDefault();
       sessionStorage.setItem("roamlySelectedSubscription", key);
-      location.href = "payment.html?plan=" + encodeURIComponent(key);
+      location.href = "/pricing?plan=" + encodeURIComponent(key);
     });
   });
   document.addEventListener("roamly:languagechange", () => {

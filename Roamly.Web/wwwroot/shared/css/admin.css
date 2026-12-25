@@ -1,7 +1,9 @@
-.admin-table { padding: 0; overflow: hidden; }
+.admin-table { padding: 0; overflow: hidden; overflow-wrap: break-word; }
 .admin-table table { width: 100%; border-collapse: collapse; }
 .admin-table th { background: #101b30; color: #fffdf8; text-align: start; padding: .85rem 1rem; font-size: .85rem; font-weight: 600; }
 .admin-table td { padding: .75rem 1rem; border-bottom: 1px solid #efe4cf; vertical-align: middle; }
+.admin-table td .btn, .admin-table td bdi { white-space: nowrap; }
+.admin-table td[data-label="Details"] { min-width: 9rem; overflow-wrap: anywhere; }
 .admin-table tbody tr:hover { background: #fbf6ea; }
 .admin-table tbody tr:last-child td { border-bottom: 0; }
 .admin-table__who { display: flex; align-items: center; gap: .7rem; min-width: 0; }

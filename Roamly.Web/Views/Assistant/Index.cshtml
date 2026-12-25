@@ -58,7 +58,7 @@
         </header>
         <div class="chat__scroll" data-chat-scroll>
             <div class="chat__welcome" data-chat-welcome hidden="@(Model.Messages.Count > 0)">
-                <img src="/shared/assets/img/logo.png" alt="" width="130" height="52">
+                <img src="~/shared/assets/img/logo-motion.svg" asp-append-version="true" alt="" width="139" height="45">
                 <h2><span>@(Model.Role == "Host" ? "Welcome" : "How can I help you today?")</span> <span data-user-content>@Model.Name</span></h2>
                 <div class="chat__suggestions">
                     @foreach (var (icon, english, arabic, needsRecord) in suggestions)

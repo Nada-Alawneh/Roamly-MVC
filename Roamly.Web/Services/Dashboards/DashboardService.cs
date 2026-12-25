@@ -24,9 +24,9 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
         var tasks = await UnsignedAsync(id, now, ct);
         var prices = await db.CoordinationRequests.CountAsync(row => row.SupplierId == id && row.AgencyPackage.Status == "Draft" &&
             (row.Status == "Pending" || row.Status == "NeedsDetails"), ct);
-        if (prices > 0) tasks.Add(new("Travel agencies waiting for your price", null, null, prices, "/agencyDashboard/package-studio/supplier", "Send your price"));
-        return await PartnerAsync(account, period, now, tasks, "Supplier dashboard", "/supplierDashboard/catalog/overview",
-            "/supplierDashboard/catalog/bookings", "Best services by earnings", [], ct);
+        if (prices > 0) tasks.Add(new("Travel agencies waiting for your price", null, null, prices, "/agency/supplier", "Send your price"));
+        return await PartnerAsync(account, period, now, tasks, "Supplier dashboard", "/supplier/overview",
+            "/supplier/bookings", "Best services by earnings", [], ct);
     }
 
     public async Task<DashboardBoard> AgencyAsync(Account account, string? range, CancellationToken ct)
@@ -48,20 +48,49 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
             .Where(row => row.AgencyId == id && row.AgencyPackage.Status == "Draft" && row.Status == "Quoted" && row.QuoteExpiresUtc > now)
             .OrderBy(row => row.QuoteExpiresUtc).ThenBy(row => row.RequestId).Take(TaskLimit)
             .Select(row => new Waiting("New price from", new Name2(row.Activity, row.ActivityArabic), row.Supplier.BusinessName, null,
-                "/agencyDashboard/package-studio/" + row.PackageId + "#activity-" + row.RequestId, "Review supplier quote")).ToListAsync(ct));
+                "/agency/activity/" + row.RequestId, "Review supplier quote")).ToListAsync(ct));
         var seats = await db.AgencyPackages.AsNoTracking()
             .Where(row => row.AgencyId == id && row.Status == "Published" && row.StartDate >= today && row.Capacity > 0)
             .OrderBy(row => row.StartDate).ThenBy(row => row.PackageId).Take(RowLimit)
             .Select(row => new { row.Title, row.TitleArabic, row.Capacity,
                 Booked = db.Bookings.Where(booking => booking.PackageId == row.PackageId && booking.Status == "Confirmed").Sum(booking => (int?)booking.PartySize) ?? 0 })
             .ToListAsync(ct);
-        return await PartnerAsync(account, period, now, tasks, "Travel agency dashboard", "/agencyDashboard/package-studio",
-            "/agencyDashboard/package-studio/bookings", "Best packages by earnings",
+        return await PartnerAsync(account, period, now, tasks, "Travel agency dashboard", "/agency",
+            "/agency/bookings", "Best packages by earnings",
             [new("Seats booked in upcoming packages", "Published packages with a coming date appear here.", null,
                 seats.Select(row => new Row(new(row.Title, row.TitleArabic), row.Booked, row.Capacity)).ToList())], ct);
     }
 
-    private Task<List<Waiting>> UnsignedAsync(Guid partner, DateTime now, CancellationToken ct) =>
+    // Every agreement this partner still has to sign: bookings first, because they expire, then package activities and hosting.
+    private async Task<List<Waiting>> UnsignedAsync(Guid partner, DateTime now, CancellationToken ct)
+    {
+        var jordanNow = TimeZoneInfo.ConvertTimeFromUtc(now, Roamly.Web.Services.Hosting.HostingService.JordanTime);
+        var tasks = await UnsignedBookingsAsync(partner, now, ct);
+        tasks.AddRange(await db.CoordinationRequests.AsNoTracking()
+            .Where(row => (row.SupplierId == partner || row.AgencyId == partner) && row.Status == "Confirmed" && row.ActivityLocalTime > jordanNow &&
+                !db.AgreementSignatures.Any(signature => signature.AgreementKind == "activity" && signature.AgreementId == row.RequestId && signature.SignerId == partner))
+            .OrderBy(row => row.ActivityLocalTime).ThenBy(row => row.RequestId).Take(TaskLimit)
+            .Select(row => new Waiting("Sign the agreement with", new Name2(row.Activity, row.ActivityArabic),
+                row.SupplierId == partner ? row.Agency.BusinessName : row.Supplier.BusinessName, null, "/agency/activity/" + row.RequestId, "Review and sign agreement")).ToListAsync(ct));
+        tasks.AddRange(await UnsignedHostingAsync(partner, now, ct));
+        // Many agreements are signed together on one page.
+        var many = await db.CoordinationRequests.CountAsync(row => (row.SupplierId == partner || row.AgencyId == partner) && row.Status == "Confirmed" && row.ActivityLocalTime > jordanNow &&
+            !db.AgreementSignatures.Any(signature => signature.AgreementKind == "activity" && signature.AgreementId == row.RequestId && signature.SignerId == partner), ct);
+        if (many > 1) tasks.Insert(0, new Waiting("Agreements to sign", null, null, many, "/agreements/waiting", "Sign them together"));
+        return tasks;
+    }
+
+    private async Task<List<Waiting>> UnsignedHostingAsync(Guid account, DateTime now, CancellationToken ct) =>
+        await (from request in db.HostingRequests.AsNoTracking()
+            join supplier in db.Accounts on request.SupplierId equals supplier.AccountId
+            join host in db.Accounts on request.HostId equals host.AccountId
+            where (request.SupplierId == account || request.HostId == account) && request.Status == "Accepted" && request.StartsUtc > now &&
+                !db.AgreementSignatures.Any(signature => signature.AgreementKind == "hosting" && signature.AgreementId == request.Id && signature.SignerId == account)
+            orderby request.StartsUtc, request.Id
+            select new Waiting("Sign the agreement with", DishName(request.Dish), request.HostId == account ? supplier.DisplayName : host.DisplayName, null,
+                "/hosting/" + request.Id, "Review and sign agreement")).Take(TaskLimit).ToListAsync(ct);
+
+    private Task<List<Waiting>> UnsignedBookingsAsync(Guid partner, DateTime now, CancellationToken ct) =>
         db.Bookings.AsNoTracking().Where(row => row.PartnerId == partner &&
                 row.Status == "PendingPayment" && row.PaymentMode != "None" && row.PaymentExpiresUtc > now &&
                 !db.AgreementSignatures.Any(signature => signature.AgreementKind == "booking" &&
@@ -127,6 +156,7 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
             orderby request.StartsUtc, request.Id
             select new Waiting("New request from", DishName(request.Dish), supplier.DisplayName, null, "/hosting/" + request.Id, "Review request"))
             .Take(TaskLimit).ToListAsync(ct);
+        tasks.AddRange(await UnsignedHostingAsync(account.AccountId, now, ct));
         var decided = await requests.Where(row => row.DecisionUtc >= period.PreviousStartUtc && (row.Status == "Accepted" || row.Status == "Rejected"))
             .Select(row => new { Utc = row.DecisionUtc!.Value, Accepted = row.Status == "Accepted", row.PartySize, row.Dish, Fee = row.CurrencyCode == Jod ? row.FeeMinor / 1000m : 0 })
             .ToListAsync(ct);
@@ -170,7 +200,7 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
             db.AccountReviews.Where(review => review.AccountId == row.AccountId).OrderByDescending(review => review.CreatedUtc)
                 .ThenByDescending(review => review.Id).Select(review => review.Status).FirstOrDefault() == "Pending", ct);
         var refunds = await db.BookingRefunds.CountAsync(row => row.Status == "Requested", ct);
-        if (applications > 0) tasks.Add(new("Applications awaiting review", null, null, applications, "/adminDashboard/account-reviews?status=Pending", "Review"));
+        if (applications > 0) tasks.Add(new("Applications awaiting review", null, null, applications, "/admin/account-reviews?status=Pending", "Review"));
         if (refunds > 0) tasks.Add(new("Refund requests awaiting a decision", null, null, refunds, "/refunds", "Review"));
 
         var confirmed = await db.Bookings.AsNoTracking().Where(row => row.Status == "Confirmed" && row.ConfirmedUtc >= period.PreviousStartUtc && row.CurrencyCode == Jod)
@@ -194,13 +224,13 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
         var roles = await db.Accounts.AsNoTracking().GroupBy(row => row.RoleCode).Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(row => row.Key, row => row.Count, ct);
         List<DashboardBoard.Summary> glance =
         [
-            new("People", "/adminDashboard/account-reviews",
+            new("People", "/admin/account-reviews",
             [
                 ("Travelers", roles.GetValueOrDefault("Traveler")), ("Suppliers", roles.GetValueOrDefault("Supplier")),
                 ("Travel agencies", roles.GetValueOrDefault("Agency")), ("Local hosts", roles.GetValueOrDefault("Host")),
                 ("Waiting for approval", applications), ("Suspended", await db.Accounts.CountAsync(row => row.IsSuspended, ct))
             ]),
-            new("Catalog", "/adminDashboard/cases?kind=Services",
+            new("Catalog", "/admin/cases?kind=Services",
             [
                 ("Published services", await db.SupplierServices.CountAsync(row => row.Status == "Published", ct)),
                 ("Draft services", await db.SupplierServices.CountAsync(row => row.Status == "Draft", ct)),
@@ -209,7 +239,7 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
                 ("Places with offers", await db.SupplierServices.Where(row => row.Status == "Published").Select(row => row.PlaceId)
                     .Union(db.AgencyPackages.Where(row => row.Status == "Published").Select(row => row.PlaceId)).CountAsync(ct))
             ]),
-            new("Bookings and money", "/adminDashboard/cases?kind=Bookings",
+            new("Bookings and money", "/admin/cases?kind=Bookings",
             [
                 ("All bookings", await db.Bookings.CountAsync(ct)),
                 ("Confirmed bookings", await db.Bookings.CountAsync(row => row.Status == "Confirmed", ct)),
@@ -218,7 +248,7 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
                 ("Refund requests awaiting a decision", refunds),
                 ("Paid invoices", await db.PaymentShares.CountAsync(row => row.PaidUtc != null, ct) + await db.PlanPurchases.CountAsync(row => row.Status == "Paid", ct))
             ]),
-            new("Activity", "/adminDashboard/cases?kind=Hosting",
+            new("Activity", "/admin/cases?kind=Hosting",
             [
                 ("Hosting requests", await db.HostingRequests.CountAsync(ct)),
                 ("Agency activity requests", await db.CoordinationRequests.CountAsync(ct)),
@@ -228,13 +258,13 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
                 ("Signed agreements", await db.AgreementSignatures.CountAsync(ct))
             ])
         ];
-        return new("Admin dashboard", account.DisplayName, "/adminDashboard/overview", period, tasks,
+        return new("Admin dashboard", account.DisplayName, "/admin/overview", period, tasks,
             [
                 new("Roamly commission", current.Sum(row => row.Commission), Jod, before.Sum(row => row.Commission), "/billing"),
                 new("Partner plans and fees", plans.Count > 0 ? plans[0].Value : 0, plans.Count > 0 ? plans[0].Unit : Jod, null, "/billing", plans.Skip(1).ToList()),
-                new("Confirmed bookings", current.Count, null, before.Count, "/adminDashboard/cases"),
+                new("Confirmed bookings", current.Count, null, before.Count, "/admin/cases"),
                 new("New accounts", joined, null, await db.Accounts.CountAsync(row => row.CreatedUtc >= period.PreviousStartUtc && row.CreatedUtc < period.StartUtc, ct),
-                    "/adminDashboard/account-reviews")
+                    "/admin/account-reviews")
             ],
             [
                 new("Roamly commission", "Commission appears here after a traveler pays.", Jod, false, period.Spread(current.Select(row => (row.Utc, row.Commission)))),

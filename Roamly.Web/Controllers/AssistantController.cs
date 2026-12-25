@@ -137,6 +137,7 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
             .Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
         if (!writing)
         {
+            if (actor.RoleCode == "Traveler" && await context.OffersToBook(text, arabic, ct) is { } open) return (open, null);
             if (RoleActions.Steps(actor.RoleCode, text, arabic) is { } steps) return (steps, null);
             if (actor.RoleCode == "Traveler" && RoleAnswers.Place(text, arabic) is { } place) return (place, null);
             if (await direct.Find(actor.RoleCode, actor.AccountId, text, recordId != null, arabic, ct) is { } exact) return (exact, null);
@@ -189,6 +190,8 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         var actions = RoleActions.Links(actor?.RoleCode ?? "Traveler", text);
         if (ReadyTexts.Find(actor?.RoleCode ?? "Traveler", text, arabic) is { } ready)
             return Json(new { answer = ready, source = "guide", actions });
+        if ((actor is null || actor.RoleCode == "Traveler") && await context.OffersToBook(text, arabic, ct) is { } open)
+            return Json(new { answer = open, source = "records", actions });
         if (RoleActions.Steps(actor?.RoleCode ?? "Traveler", text, arabic) is { } steps)
             return Json(new { answer = steps, source = "guide", actions });
         // Signed-in users get their own records; visitors get the published catalog only.

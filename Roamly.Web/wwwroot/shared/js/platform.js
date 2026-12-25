@@ -186,7 +186,7 @@
       (receipt) =>
         receipt.email === user &&
         receipt.plan === (role === "agency" ? "agency-registration" : "supplier-starter") &&
-        receipt.status === "Paid (demo)",
+        receipt.status === "Paid",
     );
   const onboardingKey = "roamlyPasswordSetupEmail";
   const onboardingAccount = () => {
@@ -332,7 +332,7 @@
       ...(plan.registration && { kind: "registration" }),
       amountCents: plan.amount,
       currency: plan.currency,
-      status: "Paid (demo)",
+      status: "Paid",
       createdAt: new Date().toISOString(),
     });
     write("roamlySubscriptionReceipts", receipts);
@@ -408,7 +408,7 @@
       .map((b) => ({
         ...b,
         financials: finances(b),
-        settled: ["Confirmed", "Completed"].includes(b.status) && b.payment?.status === "Paid (demo)",
+        settled: ["Confirmed", "Completed"].includes(b.status) && b.payment?.status === "Paid",
       }));
   }
   function directSupplierQuote(serviceId, travelers) {
@@ -495,7 +495,7 @@
       messages: [],
       payment: {
         mode: "full",
-        status: "Paid (demo)",
+        status: "Paid",
         estimatedTotal: amount,
         currency: "USD",
         shares: [amount],
@@ -516,13 +516,13 @@
       (r) => r.id === id && r.travelerEmail === owner && r.travelerConfirmedAt && r.status === "Confirmed",
     );
     if (!booking || booking.packagePayment) return false;
-    if (booking.payment?.status === "Paid (demo)") return true;
+    if (booking.payment?.status === "Paid") return true;
     if (booking.payment?.mode === "split") return false;
     const amount = Number(booking.agreedPrice);
     if (!Number.isFinite(amount) || amount <= 0) return false;
     booking.payment = {
       mode: "full",
-      status: "Paid (demo)",
+      status: "Paid",
       estimatedTotal: amount,
       currency: "USD",
       shares: [amount],

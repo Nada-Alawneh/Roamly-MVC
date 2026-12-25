@@ -2,50 +2,82 @@
 @{
     Layout = "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Services";
-}
-@{
-    var drafts = Model.Services.Where(row => row.Status is not ("Published" or "Archived")).ToList();
-    var published = Model.Services.Where(row => row.Status == "Published").ToList();
+    // Services and accepted cooking requests that still miss a signature.
+    var unsigned = ViewData["Unsigned"] as HashSet<Guid> ?? [];
+    var inPackage = ViewData["InPackage"] as HashSet<Guid> ?? [];
 }
 <header class="workspace-page-heading">
     <div><h1 data-text-en="Services" data-text-ar="الخدمات">Services</h1><p>Save the service as a draft, check it, then publish it for travelers.</p></div>
 </header>
 @if (Model.Profile is null)
 {
-    <section class="account-workspace__card"><p>Complete your company profile first.</p><div class="account-workspace__actions"><a class="btn btn--primary" href="/supplierDashboard/catalog/profile">Complete profile</a></div></section>
+    <section class="account-workspace__card"><p>Complete your company profile first.</p><div class="account-workspace__actions"><a class="btn btn--primary" href="/supplier/profile">Complete profile</a></div></section>
     return;
 }
-<nav class="page-tabs" aria-label="Services" data-tabs data-tabs-start="@(Model.Services.Count == 0 ? "new-service" : drafts.Count > 0 ? "drafts" : "services")">
-    <a href="#services"><span>Published services</span> <b dir="ltr">@published.Count</b></a>
-    <a href="#drafts"><span>Not published yet</span> <b dir="ltr">@drafts.Count</b></a>
+<nav class="page-tabs page-tabs--wide" aria-label="Services" data-tabs data-tabs-start="@(Model.Services.Count == 0 ? "new-service" : "services")">
+    <a href="#services"><span>My services</span> <b dir="ltr">@Model.Services.Count</b></a>
     <a href="#new-service"><span aria-hidden="true">+</span> <span>Add service</span></a>
 </nav>
 <section class="page-panel" id="services" aria-labelledby="supplier-services-title">
-    <h2 id="supplier-services-title">Published services</h2>
-    @if (published.Count == 0) { <p class="account-workspace__card">Nothing is published yet.</p> }
-    @if (published.Count > 5) { @await Html.PartialAsync("_WorkspaceSearch", "supplier-service-list") }
-    <div id="supplier-service-list" class="workspace-card-list" data-list-pager="5">
-        @foreach (var service in published) { @await Html.PartialAsync("_ServiceCard", (Model, service)) }
+    <h2 id="supplier-services-title">My services</h2>
+    @if (Model.Services.Count == 0) { <p class="account-workspace__card">Nothing is published yet.</p> }
+    else
+    {
+    <div class="account-workspace__card data-table" data-table id="service-list">
+        <table>
+            <thead><tr><th scope="col" data-sort>Service</th><th scope="col" data-filter>Area</th><th scope="col" data-filter>Branch</th><th scope="col" data-sort="number">Price</th><th scope="col" data-filter="chips" data-groups="Draft|Published">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var service in Model.Services.OrderBy(row => row.Status == "Draft" ? 0 : row.Status == "Published" ? 1 : 2))
+                {
+                    var published = service.Status == "Published";
+                    var waits = unsigned.Contains(service.Id);
+                    <tr id="service-@service.Id">
+                        <td><div class="data-table__name">@if (service.MediaUrl is not null && service.MediaKind == "Image") { <img src="@service.MediaUrl" alt="" loading="lazy"> }<strong offer-title="@service.Title" offer-title-arabic="@service.TitleArabic"></strong></div></td>
+                        <td><span data-text-en="@service.Place" data-text-ar="@service.ArabicPlace">@service.Place</span></td>
+                        <td><span data-text-en="@service.Branch" data-text-ar="@service.ArabicBranch">@service.Branch</span></td>
+                        <td data-value="@service.PriceMinor"><bdi class="data-table__money">@Roamly.Web.Services.Agreements.BookingDesk.Money(service.PriceMinor, service.Digits, service.Currency)</bdi> <small>@service.PricingUnit</small></td>
+                        <td data-group="@service.Status"><span class="@StatusTone.Of(service.Status)">@service.Status</span>@if (waits) { <span class="chip chip--act">Waiting for signatures</span> }@if (inPackage.Contains(service.Id)) { <span class="chip">Inside a package</span> }</td>
+                        <td class="data-table__actions"><div>
+                            @if (published || (!waits && !inPackage.Contains(service.Id)))
+                            {
+                            <form method="post" action="/supplier/publication">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="serviceId" value="@service.Id">
+                                <button type="submit" class="btn @(published ? "btn--soft" : "btn--primary")" name="publish" value="@(published ? "false" : "true")">@(published ? "Unpublish" : "Publish")</button>
+                            </form>
+                            }
+                            @if (service.RequestId is Guid requestId) { <a class="btn @(waits ? "btn--primary" : "btn--soft")" href="/hosting/@requestId">@(waits ? "Open the agreement" : "Hosting request")</a> }
+                            else if (service.Currency == "JOD") { <button type="button" class="btn btn--soft" data-open-dialog="edit-@service.Id">Edit</button> }
+                            @if (Model.Team.Any(member => member.Active && member.Branches.Contains(service.BranchId))) { <button type="button" class="btn btn--soft" data-open-dialog="team-@service.Id">Team</button> }
+                        </div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
-</section>
-<section class="page-panel" id="drafts" aria-labelledby="supplier-drafts-title">
-    <h2 id="supplier-drafts-title">Not published yet</h2>
-    @if (drafts.Count == 0) { <p class="account-workspace__card">No drafts. Every service you saved is published.</p> }
-    <div id="supplier-draft-list" class="workspace-card-list" data-list-pager="5">
-        @foreach (var service in drafts) { @await Html.PartialAsync("_ServiceCard", (Model, service)) }
-    </div>
+    @foreach (var service in Model.Services) { @await Html.PartialAsync("_ServiceDialogs", (Model, service)) }
+    }
 </section>
 <section class="page-panel" id="new-service" aria-labelledby="new-service-title">
 <h2 id="new-service-title">Add service</h2>
 <div class="account-workspace__card">
     @await Html.PartialAsync("_ServiceForm", (Model, (Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem?)null))
 </div>
-<p>Prefer to describe it in your own words? <a href="/supplierDashboard/service-assistant">Draft a service with AI</a></p>
+<p>Prefer to describe it in your own words? <a class="btn btn--soft" href="/supplier/service-assistant">Draft a service with AI</a></p>
 @foreach (var request in Model.AcceptedRequests)
 {
+    if (unsigned.Contains(request.Id))
+    {
+        <section class="account-workspace__card">
+            <h3 data-user-content>@request.Dish</h3>
+            <p>The host accepted. You both sign the agreement, then you can turn it into a service.</p>
+            <div class="account-workspace__actions"><a class="btn btn--primary" href="/hosting/@request.Id">Open the agreement</a></div>
+        </section>
+        continue;
+    }
     <details class="account-workspace__card">
         <summary>Link accepted cooking request <strong data-user-content>@request.Dish</strong></summary>
-        <form method="post" action="/supplierDashboard/catalog/hosting-draft" class="account-workspace__review hosting-form">
+        <form method="post" action="/supplier/hosting-draft" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
             <input type="hidden" name="requestId" value="@request.Id">
             <label>Public area

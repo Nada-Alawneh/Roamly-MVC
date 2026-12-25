@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Auth;
+using Roamly.Web.Services.Catalog;
 
 namespace Roamly.Web.Services.Email;
 
@@ -18,7 +19,17 @@ public static class InvoiceMail
         if (account is null || money is null) return;
         var arabic = account.PreferredLanguage == "ar";
         var amount = (amountMinor / (decimal)Math.Pow(10, money.MinorUnitDigits))
-            .ToString($"F{money.MinorUnitDigits}", CultureInfo.InvariantCulture) + " " + currency;
+            .ToString($"F{money.MinorUnitDigits}", CultureInfo.InvariantCulture) + " " + (!arabic ? currency : currency switch { "JOD" => "د.أ.", "USD" => "دولار أمريكي", _ => currency });
+        if (arabic && booking is not null)
+            title = (await BookingContent.ArabicTitlesAsync(db, [booking.BookingId], ct)).GetValueOrDefault(booking.BookingId, title);
+        else if (type == "subscription")
+            title = title switch
+            {
+                "Registration" => arabic ? "رسوم التسجيل لمرة وحدة" : "One-time registration fee",
+                "Monthly" => arabic ? "الاشتراك الشهري" : "Monthly plan",
+                "Annual" => arabic ? "الاشتراك السنوي" : "Annual plan",
+                _ => title
+            };
         var kind = type switch
         {
             "payment" => arabic ? "فاتورة حجز" : "Booking invoice",
@@ -37,8 +48,8 @@ public static class InvoiceMail
                 : $"\nProvided by: {partner}\nVisit date: {booking.ServiceDate:yyyy-MM-dd}\nGuests: {booking.PartySize}";
         }
         var message = arabic
-            ? $"من: روملي\nإلى: {to}\nمقابل: {title}{details}\nالمبلغ: {amount}\nرقم الفاتورة: {Number(id)}\nالدفع محاكاة، ما تحرّكت مصاري حقيقية.\nافتح «الفواتير والإيصالات» في روملي لعرضها أو طباعتها."
-            : $"From: Roamly\nTo: {to}\nFor: {title}{details}\nAmount: {amount}\nInvoice number: {Number(id)}\nThis is a payment simulation; no real money moved.\nOpen Billing and receipts in Roamly to view or print it.";
+            ? $"من: روملي\nإلى: {to}\nمقابل: {title}{details}\nالمبلغ: {amount}\nرقم الفاتورة: {Number(id)}\nافتح «الفواتير والإيصالات» في روملي لعرضها أو طباعتها."
+            : $"From: Roamly\nTo: {to}\nFor: {title}{details}\nAmount: {amount}\nInvoice number: {Number(id)}\nOpen Billing and receipts in Roamly to view or print it.";
         db.Notifications.Add(new Notification
         {
             AccountId = accountId, EventKey = $"invoice:{type}:{id:N}", Channel = "Email", Status = "Pending",

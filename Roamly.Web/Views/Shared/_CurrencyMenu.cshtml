@@ -1,0 +1,12 @@
+@* The currency prices are shown in: type to find it, or scroll. The list and the names are filled by i18n.js in the page's language. *@
+@inject Roamly.Web.Services.Display.ExchangeRates Rates
+@{ var choice = await Rates.ForAsync(Context); }
+<div class="currency-picker" data-currency data-code="@choice.Code" data-rate="@choice.Rate?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+     data-dollar="@choice.DollarRate?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+    <label for="currency-search">Currency</label>
+    <input type="search" id="currency-search" placeholder="Type a name or code" autocomplete="off" spellcheck="false"
+           role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="currency-list">
+    <ul id="currency-list" role="listbox" aria-label="Currency"></ul>
+    <p data-currency-none role="status" hidden>No currency matches. Try another word.</p>
+    @if (choice.Rate is null) { <small>Exchange rates are not available right now, so prices are in Jordanian dinars.</small> }
+</div>

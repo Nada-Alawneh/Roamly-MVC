@@ -10,21 +10,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign In | Roamly</title>
   <meta name="description" content="Sign in to access your saved itineraries and calendar sync settings.">
-  <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
+  <link rel="icon" type="image/png" href="~/shared/assets/img/logo.png" asp-append-version="true">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
   <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/layout.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true">
-  <link rel="stylesheet" href="@AssetVersions.AddFileVersionToPath(Context.Request.PathBase, "/travelerDashboard/css/sign-in.css")">
+  <link rel="stylesheet" href="@AssetVersions.AddFileVersionToPath(Context.Request.PathBase, "/traveler/css/sign-in.css")">
   <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
   <link rel="stylesheet" href="@AssetVersions.AddFileVersionToPath(Context.Request.PathBase, "/shared/css/people.css")">
 <script src="/shared/js/platform.js" asp-append-version="true" defer></script></head>
 <body class="auth-page auth-sign-in" data-auth-mode="login">
+    @await Html.PartialAsync("_Splash", false)
   <a class="skip-link" href="#main">Skip to sign in</a>
   <main id="main" class="auth-stage">
     <section class="auth-panel" aria-labelledby="auth-title">
       <div class="auth-panel__inner">
-        <a class="auth-brand" href="index.html" aria-label="Roamly home"><img src="/shared/assets/img/logo.png" alt="Roamly" width="180" height="70"></a>
+        <a class="auth-brand" href="/" aria-label="Roamly home"><img src="~/shared/assets/img/logo-motion.svg" asp-append-version="true" alt="Roamly" width="190" height="62"></a>
         <div class="auth-heading">
           <p class="auth-kicker"><span></span> YOUR JOURNEY, YOUR WAY</p>
           <h1 id="auth-title">Welcome <span>back.</span></h1>
@@ -85,7 +86,7 @@
           <div class="auth-next" data-role-next hidden><strong data-next-title>What happens next</strong><ol class="auth-steps" data-role-steps aria-label="Your steps"></ol></div>
           <label class="auth-field" data-code-field hidden><span>6-digit code</span><input class="input auth-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr"></label>
           <div class="auth-options" data-login-only><label class="auth-remember"><input type="checkbox" name="remember" checked><span>Keep me signed in</span></label><a href="/account/password/forgot">Forgot password?</a></div>
-          <label class="auth-terms" data-terms-field hidden><input type="checkbox" name="terms"><span>I agree to Roamly's <a href="terms.html">terms</a> and <a href="privacy-policy.html">privacy policy</a>.</span></label>
+          <label class="auth-terms" data-terms-field hidden><input type="checkbox" name="terms"><span>I agree to Roamly's <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</span></label>
           <p id="application-inbox-link" hidden><a href="/inbox">Message Roamly about your application</a></p>
           <p class="auth-message" data-auth-message role="status" aria-live="polite" hidden></p>
           <button class="auth-submit" type="submit"><span data-submit-label>Sign In</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
@@ -98,7 +99,7 @@
         {
           var roles = new[] { ("Admin", "Admin"), ("Traveler", "Traveler"), ("Supplier", "Supplier"), ("Agency", "Travel agency"), ("Host", "Local host") };
           <section class="auth-quick" data-login-only aria-labelledby="quick-sign-in-title">
-            <h2 id="quick-sign-in-title">Quick sign-in · local development</h2>
+            <h2 id="quick-sign-in-title">Quick sign-in</h2>
             <div class="auth-quick__grid">
               @foreach (var (role, label) in roles)
               {
@@ -121,7 +122,7 @@
       </div>
     </section>
     <section class="auth-film" aria-label="Roamly travel film">
-      <video class="auth-film__video" data-decorative-video muted loop playsinline preload="metadata" aria-hidden="true"><source src="../shared/assets/img/signInVedio.mp4" type="video/mp4"></video>
+      <video class="auth-film__video" data-decorative-video muted loop playsinline preload="metadata" aria-hidden="true"><source src="/shared/assets/img/signInVedio.mp4" type="video/mp4"></video>
     </section>
   </main>
   <svg class="auth-takeoff__route-layer" id="authTakeoffLayer" aria-hidden="true"><defs><linearGradient id="takeoffTrail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#182d4c" stop-opacity=".48"/><stop offset=".55" stop-color="#b9934e"/><stop offset="1" stop-color="#edcf89"/></linearGradient><clipPath id="takeoffRevealClip" clipPathUnits="userSpaceOnUse"><path id="authTakeoffReveal" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"/></clipPath></defs><path class="auth-takeoff__route" id="authTakeoffRoute" clip-path="url(#takeoffRevealClip)"/><circle class="auth-takeoff__departure" id="authTakeoffDeparture" r="6"/></svg>

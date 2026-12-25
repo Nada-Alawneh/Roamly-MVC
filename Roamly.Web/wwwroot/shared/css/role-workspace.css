@@ -11,9 +11,11 @@
     max-block-size: 100dvh;
     min-block-size: 100dvh;
     overflow-y: auto;
-    background: #101b30;
-    color: #fff6e4;
-    border-inline-end: 1px solid #c49a49;
+    background: #fffdf8;
+    color: #24324a;
+    border-inline-end: 1px solid #e6dcc8;
+    scrollbar-color: #c49a49 #f5ecda;
+    scrollbar-width: thin;
 }
 
 .role-workspace__brand {
@@ -21,13 +23,13 @@
     justify-items: start;
     gap: .65rem;
     padding: 1.1rem 1.25rem;
-    color: #efc36e;
+    color: #8a6424;
 }
 
 .role-workspace__brand img {
     display: block;
     object-fit: contain;
-    width: 140px;
+    width: 168px;
     height: auto;
 }
 
@@ -46,7 +48,8 @@
 .role-workspace__links :is(a, button) {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    gap: .7rem;
+    min-height: 46px;
     padding: .55rem .75rem;
     border-radius: .65rem;
     color: inherit;
@@ -55,13 +58,15 @@
 }
 
 .role-workspace__links :is(a, button):hover {
-    background: #25334a;
+    background: #f7ecd3;
 }
 
+.role-workspace__links .ico { inline-size: 1.2rem; block-size: 1.2rem; color: #8a6424; }
 .role-workspace__links a[aria-current="page"] {
-    background: #ecc676;
-    color: #101b30;
+    background: #101b30;
+    color: #ffe2a2;
 }
+.role-workspace__links a[aria-current="page"] .ico { color: inherit; }
 
 .role-workspace__links :is(a, button):focus-visible {
     outline: 2px solid #efc36e;
@@ -109,5 +114,27 @@
     .role-workspace__group { flex-basis: 100%; margin-block-start: .4rem; }
     .form-part { grid-template-columns: minmax(0, 1fr); padding: .85rem; }
 }
-.missing-list a { color: #6b4d17; text-decoration: underline; }
+.missing-list a { color: #6b4d17; text-decoration: none; }
 @media (min-width: 48.01rem) { .role-workspace__links { padding-block-end: 6rem; } }
+
+/* Menu groups: press the name to see its pages. */
+.role-workspace__menu { border-block-start: 1px solid #ece3cd; }
+.role-workspace__menu > summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-block-size: 48px; padding: .55rem .75rem; border-radius: .65rem; color: #101b30; font-weight: 750; list-style: none; cursor: pointer; }
+.role-workspace__menu > summary::-webkit-details-marker { display: none; }
+.role-workspace__menu > summary::after { content: ""; flex: none; inline-size: .5rem; block-size: .5rem; margin-block-end: .2rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+.role-workspace__menu[open] > summary::after { margin-block: .2rem 0; transform: rotate(225deg); }
+.role-workspace__menu > summary:hover { background: #f7ecd3; }
+.role-workspace__menu > summary:focus-visible { outline: 2px solid #efc36e; outline-offset: -2px; }
+.role-workspace__menu > div { display: grid; gap: .2rem; margin-inline-start: .75rem; padding: 0 0 .6rem; padding-inline-start: .5rem; border-inline-start: 2px solid #c49a49; }
+
+/* Every workspace page has the same width, and the bar keeps one order: language, bell, account. */
+.role-workspace .account-workspace__content { inline-size: min(100% - clamp(24px, 4vw, 56px), 1320px); }
+.workspace-topbar > .rx-languages { order: -1; }
+.workspace-topbar > .workspace-nav-toggle { order: -3; }
+.workspace-topbar > .workspace-topbar__brand { order: -2; }
+.workspace-topbar > .rx-languages [aria-pressed="true"] { display: none; }
+@supports not (scrollbar-color: auto) {
+    .role-workspace__rail::-webkit-scrollbar { inline-size: 8px; }
+    .role-workspace__rail::-webkit-scrollbar-track { background: #f5ecda; }
+    .role-workspace__rail::-webkit-scrollbar-thumb { border-radius: 8px; background: #c49a49; }
+}

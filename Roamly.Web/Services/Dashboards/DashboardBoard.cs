@@ -24,6 +24,24 @@ public sealed record DashboardBoard(string Title, string? Name, string Path, Das
     public sealed record Visit(Name2 Subject, string Party, DateOnly Date, int People, string Link);
     public sealed record Agenda(string Title, string Empty, string AllLink, IReadOnlyList<Visit> Visits);
 
+    /// <summary>The same board with its dinar amounts read in the currency the visitor chose.</summary>
+    public DashboardBoard In(Display.ExchangeRates.Choice choice)
+    {
+        if (choice.Rate is not decimal rate || choice.Code == Display.ExchangeRates.Home) return this;
+        bool Dinars(string? unit) => unit == Display.ExchangeRates.Home;
+        decimal Money(decimal value) => Math.Round(value * rate, rate >= 50 ? 0 : 2);
+        return this with
+        {
+            Figures = Figures.Select(row => !Dinars(row.Unit) ? row
+                : row with { Value = Money(row.Value), Previous = row.Previous is decimal previous ? Money(previous) : null, Unit = choice.Code }).ToList(),
+            Timelines = Timelines.Select(row => !Dinars(row.Unit) ? row : row with { Values = row.Values.Select(Money).ToList(), Unit = choice.Code }).ToList(),
+            Rankings = Rankings.Select(row => !Dinars(row.Unit) ? row : row with
+            {
+                Rows = row.Rows.Select(part => part with { Value = Money(part.Value), Of = part.Of is decimal whole ? Money(whole) : null }).ToList(), Unit = choice.Code
+            }).ToList()
+        };
+    }
+
     public static string Number(decimal value) => value.ToString("#,##0.###", CultureInfo.InvariantCulture);
 
     /// <summary>Round axis values from zero to just above the largest one.</summary>

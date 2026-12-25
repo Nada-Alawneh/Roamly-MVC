@@ -5,7 +5,6 @@
     ViewData["Title"] = "Local host";
     var days = HostDetails.Week.Where(day => Model.Details.Days.Contains(day.Code)).ToList();
 }
-<p class="workspace-back"><a href="/hosting/hosts">Back to local hosts</a></p>
 <section class="account-workspace__card host-profile">
     <header>
         @await Html.PartialAsync("_Avatar", (Model.Name, Model.Avatar, "large"))

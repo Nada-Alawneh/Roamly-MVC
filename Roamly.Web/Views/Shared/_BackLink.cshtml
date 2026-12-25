@@ -1,0 +1,5 @@
+@{ var back = Roamly.Web.Services.Navigation.BackLinks.For(ViewData, Context.Request.Path.Value ?? "", User); }
+@if (back is { } link)
+{
+    <nav class="back-line" aria-label="Back"><a class="back-link" href="@link.Href"><span class="back-link__arrow" aria-hidden="true"></span><span>@link.Label</span></a></nav>
+}

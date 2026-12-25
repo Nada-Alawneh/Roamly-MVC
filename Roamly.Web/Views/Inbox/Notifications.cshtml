@@ -1,19 +1,25 @@
-@model IReadOnlyList<Roamly.Web.Controllers.InboxController.NoticeItem>
+@model IReadOnlyList<Roamly.Web.Services.Notifications.NoticeFeed.Item>
 @using Roamly.Web.Services.Hosting
 @{ Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Notifications"; }
-@if (User.IsInRole("Traveler")) { @await Html.PartialAsync("_TravelerAccountNav", "notifications") }
-<header class="workspace-page-heading"><div><h1>Notifications</h1><p>Open a notification to go straight to what it is about.</p></div></header>
-@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No notifications yet. News about your bookings and messages appears here.", (string?)null, (string?)null)) }
-<div class="inbox-list" id="notice-list" data-list-pager="8">
-@foreach (var notice in Model)
-{
-    <form method="post" action="/inbox/notifications/@notice.Id" class="workspace-notification">
-        @Html.AntiForgeryToken()
-        <button class="inbox-row @(notice.Read ? null : "is-unread")" type="submit">
-            <span class="inbox-row__text"><strong>@notice.Title</strong></span>
-            <span class="inbox-row__side"><time dir="ltr">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(notice.CreatedUtc, DateTimeKind.Utc), HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</time>
-                @if (!notice.Read) { <b>New</b> }</span>
-        </button>
-    </form>
-}
+@section Styles { <link rel="stylesheet" href="/shared/css/notices.css" asp-append-version="true"> }
+<header class="workspace-page-heading"><div><h1>Notifications</h1><p>Open a notification to go straight to what it is about.</p></div>
+    @if (Model.Any(notice => !notice.Read)) { <form method="post" action="/inbox/notifications/read-all">@Html.AntiForgeryToken()<button class="btn btn--soft" type="submit">Mark all as read</button></form> }</header>
+@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No notifications yet. News about your bookings and messages appears here.", (string?)null, (string?)null)); return; }
+<div class="account-workspace__card data-table data-table--notices" data-table id="notice-list">
+    <table>
+        <thead><tr><th scope="col">Notification</th><th scope="col" data-filter="chips" data-groups="Bookings|Messages|Hosting|Money|Account">Type</th><th scope="col" data-filter>State</th><th scope="col" data-sort data-filter="month">Date</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        @foreach (var notice in Model)
+        {
+            var at = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(notice.CreatedUtc, DateTimeKind.Utc), HostingService.JordanTime);
+            <tr class="@(notice.Read ? null : "is-unread")">
+                <td><div class="data-table__name"><span class="notice-icon notice-icon--@notice.Topic.ToLowerInvariant()">@Icons.Svg(notice.Icon)</span><div><strong>@notice.Title</strong>@if (notice.About is not null) { <small offer-title="@notice.About" offer-title-arabic="@notice.AboutArabic"></small> }</div></div></td>
+                <td>@notice.Topic</td>
+                <td><span class="chip chip--@(notice.Read ? "off" : "act")">@(notice.Read ? "Read" : "New")</span></td>
+                <td data-value="@at.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@at.ToString("yyyy-MM-dd HH:mm")</time></td>
+                <td class="data-table__actions"><div><form method="post" action="/inbox/notifications/@notice.Id">@Html.AntiForgeryToken()<button class="btn @(notice.Read ? "btn--soft" : "btn--primary")" type="submit">Open</button></form></div></td>
+            </tr>
+        }
+        </tbody>
+    </table>
 </div>

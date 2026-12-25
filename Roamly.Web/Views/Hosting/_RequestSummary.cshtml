@@ -21,7 +21,7 @@
     <dl class="hosting-facts">
         <div><dt>When</dt><dd><span data-text-en="@date.ToString("dddd, d MMMM", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(date.ToString("dddd d MMMM", arabic))">@date.ToString("dddd, d MMMM", english)</span> <bdi>@date.ToString("HH:mm")</bdi></dd></div>
         <div><dt>Guests</dt><dd><bdi>@request.PartySize</bdi></dd></div>
-        <div><dt>@(Model.IsSupplier ? "Host fee" : "You receive")</dt><dd><bdi>@fee</bdi> <span>@request.Currency</span></dd></div>
+        <div><dt>@(Model.IsSupplier ? "Host fee" : "You receive")</dt><dd><bdi>@($"{fee} {request.Currency}")</bdi></dd></div>
     </dl>
 </div>
 @if (!string.IsNullOrWhiteSpace(request.Notes)) { <p class="hosting-note"><strong>Food notes</strong> <span dir="auto" data-user-content>@request.Notes</span></p> }

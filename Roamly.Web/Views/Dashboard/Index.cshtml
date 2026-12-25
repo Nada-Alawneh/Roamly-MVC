@@ -63,7 +63,7 @@
         <a class="board-figure" href="@figure.Link">
             <span>@figure.Label</span>
             <strong><bdi>@DashboardBoard.Number(figure.Value)</bdi>@if (figure.Unit is not null) { <small> @figure.Unit</small> }</strong>
-            @foreach (var (value, unit) in figure.More ?? []) { <b><bdi>+ @DashboardBoard.Number(value)</bdi> <small>@unit</small></b> }
+            @foreach (var (value, unit) in figure.More ?? []) { <b><bdi>@($"+ {DashboardBoard.Number(value)} {unit}")</bdi></b> }
             @if (figure.Previous is decimal previous)
             {
                 var change = figure.Value - previous;
@@ -191,7 +191,7 @@
     @if (Model.Upcoming is { } agenda)
     {
         <section class="account-workspace__card board-chart">
-            <h2><span>@agenda.Title</span>@if (agenda.Visits.Count > 0) { <a href="@agenda.AllLink">See all</a> }</h2>
+            <h2><span>@agenda.Title</span>@if (agenda.Visits.Count > 0) { <a class="btn btn--soft" href="@agenda.AllLink">See all</a> }</h2>
             @if (agenda.Visits.Count == 0) { <p class="board-empty">@agenda.Empty</p> }
             else
             {

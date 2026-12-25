@@ -1,59 +1,33 @@
 @model List<Roamly.Web.Data.Entities.CoordinationRequest>
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Agency activity requests";
-    var hosted = ViewData["HostedServices"] as List<Roamly.Web.Data.Entities.HostingRequest> ?? [];
+    var signedByBoth = ViewData["SignedByBoth"] as HashSet<Guid> ?? [];
+    const string groups = "Needs you|Waiting|Confirmed|Ended";
+    (string Status, string Group) State(Roamly.Web.Data.Entities.CoordinationRequest row) => row.Status switch
+    {
+        "Pending" or "NeedsDetails" => ("Your price is needed", "Needs you"), "Quoted" => ("Waiting for the agency", "Waiting"),
+        "Confirmed" => signedByBoth.Contains(row.RequestId) ? ("Signed", "Confirmed") : ("Sign the agreement", "Needs you"), _ => (row.Status, "Ended")
+    };
 }
-@section Styles { <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true"> }
-<header class="workspace-page-heading"><div><h1>Agency activity requests</h1><p>A travel agency wants your activity in its package. Send your price for the group.</p></div></header>
-@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No agency activity requests yet. When a travel agency adds your activity to a package, it appears here.", (string?)null, (string?)null)) }
-<div class="workspace-card-list" data-list-pager="4">
-@foreach (var request in Model.OrderBy(row => row.Status is "Pending" or "NeedsDetails" ? 0 : row.Status == "Quoted" ? 1 : row.Status == "Confirmed" ? 2 : 3).ThenBy(row => row.ActivityLocalTime))
-{
-    <article class="account-workspace__card record">
-        <div class="record__head"><h2 data-text-en="@request.Activity" data-text-ar="@(request.ActivityArabic ?? request.Activity)">@request.Activity</h2><span class="account-workspace__status">@request.Status</span></div>
-        <dl class="account-workspace__request-details">
-            <div><dt>Agency</dt><dd data-user-content>@request.Agency.BusinessName</dd></div>
-            <div><dt>Area</dt><dd data-text-en="@request.Place.EnglishName" data-text-ar="@request.Place.ArabicName">@request.Place.EnglishName</dd></div>
-            <div><dt>Date and time in Jordan</dt><dd dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</dd></div>
-            <div><dt>Guests</dt><dd>@request.GroupSize</dd></div>
-            @if (request.QuotedMinor is long minor) { <div><dt>Group quote</dt><dd><bdi>@((minor / 1000m).ToString("F3")) JOD</bdi></dd></div> }
-        </dl>
-        <div class="record__actions">
-            @if (request.Status == "Confirmed") { <a class="btn btn--primary" href="/agreements/activity/@request.RequestId">Open the agreement</a> }
-            <a class="btn btn--soft" href="/agencyDashboard/package-studio/activity/@request.RequestId">Ask the agency</a>
-        </div>
-        <p data-user-content>@request.RequestDetails</p>
-        @if (request.Reason is not null) { <p data-user-content>@request.Reason</p> }
-        @if (request.Status is not ("Declined" or "Cancelled"))
-        {
-            @await Html.PartialAsync("_CheckoutSteps", (new[] { "Request received", "Your price", "Agency agrees", "Sign agreement" }, request.Status == "Confirmed" ? 3 : request.Status == "Quoted" ? 2 : 1))
-        }
-        @if (request.Status is "Pending" or "NeedsDetails" or "Quoted")
-        {
-            <form method="post" action="/agencyDashboard/package-studio/supplier/@request.RequestId" class="account-workspace__review filter-row filter-row--plain">
-                @Html.AntiForgeryToken()
-                <label>Price for the whole group (JOD) <input class="input" name="price" type="number" min=".001" max="100000" step=".001" required></label>
-                @if (hosted.Count > 0)
-                {
-                    <label>Accepted hosting agreement (optional)
-                        <select class="input" name="hostedServiceId">
-                            <option value="">No hosting agreement</option>
-                            @foreach (var item in hosted.Where(row => row.PartySize == request.GroupSize &&
-                                TimeZoneInfo.ConvertTimeFromUtc(row.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime) == request.ActivityLocalTime))
-                            { <option value="@item.ServiceId" selected="@(request.ServiceId == item.ServiceId)" data-user-content>@item.Dish</option> }
-                        </select>
-                    </label>
-                }
-                <div class="hosting-form__wide"><button class="btn btn--primary" type="submit" name="decision" value="Quoted">@(request.Status == "Quoted" ? "Send a new price" : "Send your price")</button></div>
-            </form>
-            <details>
-                <summary>Decline this request</summary>
-                <form method="post" action="/agencyDashboard/package-studio/supplier/@request.RequestId" class="account-workspace__review">
-                    @Html.AntiForgeryToken()
-                    <label>Reason for declining <input class="input" name="reason" maxlength="500" required></label>
-                    <div><button class="btn btn--soft" type="submit" name="decision" value="Declined">Decline request</button></div>
-                </form>
-            </details>
-        }
-    </article>
-}
+<header class="workspace-page-heading"><div><h1>Agency activity requests</h1><p>A travel agency wants your activity in its package. Send your price.</p></div>@if (Model.Count(row => State(row).Status == "Sign the agreement") > 1) { <a class="btn btn--primary" href="/agreements/waiting">Sign them together</a> }</header>
+@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No agency activity requests yet. When a travel agency adds your activity to a package, it appears here.", (string?)null, (string?)null)); return; }
+<div class="account-workspace__card data-table" data-table id="activity-requests">
+    <table>
+        <thead><tr><th scope="col" data-sort>Activity</th><th scope="col" data-sort>Package</th><th scope="col" data-sort data-filter="month">Date and time</th><th scope="col" data-sort="number">Guests</th><th scope="col" data-sort="number">Your price</th>
+            <th scope="col" data-filter="chips" data-groups="@groups">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+            @foreach (var request in Model.OrderBy(row => Array.IndexOf(groups.Split('|'), State(row).Group)).ThenBy(row => row.ActivityLocalTime))
+            {
+                var (status, group) = State(request);
+                <tr id="request-@request.RequestId">
+                    <td><div class="data-table__name"><div><strong offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></strong><small data-text-en="@request.Place.EnglishName" data-text-ar="@request.Place.ArabicName">@request.Place.EnglishName</small></div></div></td>
+                    <td><div class="data-table__name"><div><strong offer-title="@request.AgencyPackage.Title" offer-title-arabic="@request.AgencyPackage.TitleArabic"></strong><small data-user-content>@request.Agency.BusinessName</small></div></div></td>
+                    <td data-value="@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</time></td>
+                    <td data-value="@request.GroupSize"><bdi>@request.GroupSize</bdi></td>
+                    <td data-value="@(request.QuotedMinor ?? 0)"><bdi class="data-table__money">@(request.QuotedMinor is long minor ? $"{minor / 1000m:F3} JOD" : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
+                    <td data-group="@group"><span class="@(group == "Needs you" ? "chip chip--act" : StatusTone.Of(status))">@status</span></td>
+                    <td class="data-table__actions"><div><a class="btn @(group == "Needs you" ? "btn--primary" : "btn--soft")" href="/agency/activity/@request.RequestId">@(status == "Your price is needed" ? "Open and send a price" : "Open request")</a></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>

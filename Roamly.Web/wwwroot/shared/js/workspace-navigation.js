@@ -34,9 +34,9 @@
     window.matchMedia("(max-width: 820px)").addEventListener("change", () => setRail(false));
     // Older notifications point at sections that now have their own page.
     const moved = {
-        "#supplier-profile": "/supplierDashboard/catalog/profile", "#supplier-bookings-title": "/supplierDashboard/catalog/bookings",
-        "#supplier-team-title": "/supplierDashboard/catalog/team", "#agency-profile": "/agencyDashboard/package-studio/profile",
-        "#agency-bookings-title": "/agencyDashboard/package-studio/bookings"
+        "#supplier-profile": "/supplier/profile", "#supplier-bookings-title": "/supplier/bookings",
+        "#supplier-team-title": "/supplier/team", "#agency-profile": "/agency/profile",
+        "#agency-bookings-title": "/agency/bookings"
     };
     const reveal = () => {
         const id = location.hash.slice(1);

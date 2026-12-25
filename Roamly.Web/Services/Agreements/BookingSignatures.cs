@@ -13,7 +13,7 @@ public static class BookingSignatures
     public static bool Required(Booking booking) => booking.PaymentMode != "None";
 
     public static string PartnerPage(Booking booking) =>
-        booking.ServiceId != null ? "/supplierDashboard/catalog/bookings" : "/agencyDashboard/package-studio/bookings";
+        booking.ServiceId != null ? "/supplier/bookings" : "/agency/bookings";
 
     public static bool IsOpen(Booking booking, DateTime now) =>
         Required(booking) && booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now;
@@ -30,5 +30,12 @@ public static class BookingSignatures
             Channel = "InApp", Status = "Pending", CreatedUtc = DateTime.UtcNow,
             PayloadJson = JsonSerializer.Serialize(new { title, link })
         });
+        // The traveler has a limited time to pay, so this step also goes out by email (see WorkflowEmail).
+        if (stage == "ready")
+            db.Notifications.Add(new Notification
+            {
+                Id = Guid.NewGuid(), AccountId = recipient, EventKey = $"service-agreement:{booking:N}:{stage}",
+                Channel = "Email", Status = "Pending", CreatedUtc = DateTime.UtcNow, NextAttemptUtc = DateTime.UtcNow, PayloadJson = "{}"
+            });
     }
 }

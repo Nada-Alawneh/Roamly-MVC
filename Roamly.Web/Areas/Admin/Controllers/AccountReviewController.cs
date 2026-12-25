@@ -10,7 +10,7 @@ namespace Roamly.Web.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = "Admin")]
-[Route("adminDashboard/account-reviews")]
+[Route("admin/account-reviews")]
 public sealed class AccountReviewController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users, AccountMailService mail,
     AccountMailSignal outbox) : Controller
 {
@@ -22,20 +22,13 @@ public sealed class AccountReviewController(RoamlyDbContext db, UserManager<Roam
     [HttpGet]
     public async Task<IActionResult> Index(string? role, string? status, string? query, CancellationToken cancellationToken)
     {
-        query = query?.Trim();
-        if (query?.Length > 120) query = query[..120];
+        // The table filters on the page; the address only picks the filters it opens with.
         var everyone = await Load(db.Accounts.AsNoTracking(), cancellationToken);
-        var rows = everyone.Where(row => (string.IsNullOrEmpty(role) || row.Role == role) &&
-            (string.IsNullOrEmpty(status) || row.Status == status) &&
-            (string.IsNullOrEmpty(query) || Has(row.Name) || Has(row.Email) || Has(row.Business)));
         ViewData["ReviewRole"] = role;
         ViewData["ReviewStatus"] = status;
-        ViewData["ReviewQuery"] = query;
-        return View(new AccountList(rows.OrderByDescending(row => row.Status == "Pending").ThenBy(row => row.Role).ThenBy(row => row.Name).ToList(),
+        return View(new AccountList(everyone.OrderByDescending(row => row.Status == "Pending").ThenBy(row => row.Role).ThenBy(row => row.Name).ToList(),
             everyone.Count, everyone.GroupBy(row => row.Role).ToDictionary(group => group.Key, group => group.Count()),
             everyone.GroupBy(row => row.Status).ToDictionary(group => group.Key, group => group.Count())));
-
-        bool Has(string? text) => text?.Contains(query!, StringComparison.OrdinalIgnoreCase) == true;
     }
 
     [HttpGet("{accountId:guid}")]

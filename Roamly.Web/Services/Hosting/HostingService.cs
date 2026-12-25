@@ -133,7 +133,7 @@ public sealed class HostingService(RoamlyDbContext db, PhotoStore photos)
     {
         var id = await ChatIdAsync(actorId, role, requestId, ct);
         if (id is null) return false;
-        db.Messages.Add(new Message { ConversationId = id.Value, SenderId = actorId, Body = body });
+        await ConversationAccess.SendAsync(db, id.Value, actorId, body, ct);
         await db.SaveChangesAsync(ct);
         return true;
     }

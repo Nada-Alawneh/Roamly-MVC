@@ -17,7 +17,7 @@
 .chat__toggle { display: none; background: transparent; border: 1px solid #c49a49; color: #fff0d1; }
 .chat__recent { overflow-y: auto; min-block-size: 0; }
 .chat__recent h2 { margin: .8rem .3rem .3rem; font-size: .75rem; color: #c49a49; text-transform: uppercase; letter-spacing: .05em; }
-.chat__recent ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
+.chat__recent ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; }
 .chat__recent li { display: flex; align-items: center; gap: .1rem; border-radius: .6rem; padding-inline-end: .2rem; }
 .chat__recent li:hover, .chat__recent li.is-current { background: #24365a; }
 .chat__recent a { flex: 1; min-inline-size: 0; padding: .55rem .6rem; color: #fffdf8; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9rem; }

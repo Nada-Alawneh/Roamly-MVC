@@ -30,28 +30,7 @@
             <span class="workspace-account__caret" aria-hidden="true"></span>
         </summary>
         <div class="workspace-account__panel">
-            <strong data-user-content="@(!applicant ? "" : null)">@name</strong>
-            @if (supplier) {
-                <a href="/supplierDashboard/catalog/profile">My Profile</a>
-            }
-            @if (agency) { <a href="/agencyDashboard/package-studio/profile">Office profile</a> }
-            @if (host) { <a href="/hosting/profile">My Profile</a> }
-            @if (admin) { <a href="/account/preferences">My Profile</a> }
-            @if (traveler) { <a href="/travelerDashboard/settings.html">Account Settings</a> }
-            <a href="/inbox/notifications">Notifications</a>
-            @if (!applicant) { <a href="/flow-chart">Flow chart</a> }
-            <a href="/">Main site</a>
-            @if (applicant)
-            {
-                <form method="post" action="/inbox/applicant-sign-out">
-                    @Html.AntiForgeryToken()
-                    <button type="submit">Sign out</button>
-                </form>
-            }
-            else
-            {
-                <button type="button" data-logout>Sign out</button>
-            }
+            @await Html.PartialAsync("_AccountMenu", (name, photo, true))
         </div>
     </details>
 }

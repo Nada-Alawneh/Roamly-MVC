@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
+using Roamly.Web.Services.Agreements;
 using Roamly.Web.Services.Hosting;
 
 namespace Roamly.Web.Services.Catalog;
@@ -15,11 +16,13 @@ public static class SeatAvailability
     /// <param name="Group">The only group size it can be booked for, when it was arranged for one group.</param>
     /// <param name="Closed">No seats are held, but it was sold once and refunded, so its host or supplier arrangement is used.</param>
     /// <param name="Mine">This traveler already holds a booking on it.</param>
-    public sealed record Seats(int Capacity, int Left, bool Daily, short? Group, bool Closed, bool Mine)
+    /// <param name="Unsigned">The partners behind it have not both signed yet, so booking opens later.</param>
+    public sealed record Seats(int Capacity, int Left, bool Daily, short? Group, bool Closed, bool Mine, bool Unsigned = false)
     {
-        public bool Full => Closed || (!Daily && Left <= 0);
-        public string English => Closed ? "Booking closed" : Full ? "Sold out" : Daily ? $"{Capacity} each day" : Group is not null ? $"One group of {Group}" : $"{Left} of {Capacity}";
-        public string Arabic => Closed ? "الحجز مسكّر" : Full ? "خلصت المقاعد" : Daily ? $"{Capacity} كل يوم" : Group is not null ? $"مجموعة وحدة من {Group}" : $"{Left} من {Capacity}";
+        public bool Full => Closed || Unsigned || (!Daily && Left <= 0);
+        private bool Soon => Unsigned && !Closed && (Daily || Left > 0);
+        public string English => Closed ? "Booking closed" : Soon ? "Available soon" : Full ? "Sold out" : Daily ? $"{Capacity} each day" : Group is not null ? $"One group of {Group}" : $"{Left} of {Capacity}";
+        public string Arabic => Closed ? "الحجز مسكّر" : Soon ? "قريبًا" : Full ? "خلصت المقاعد" : Daily ? $"{Capacity} كل يوم" : Group is not null ? $"مجموعة وحدة من {Group}" : $"{Left} من {Capacity}";
         /// <summary>Worth a badge on the card: only a few seats are left.</summary>
         public bool Few => !Full && !Daily && Group is null && Left <= 3 && Left < Capacity;
         public string FewEnglish => Left == 1 ? "Only 1 seat left" : $"Only {Left} seats left";
@@ -36,12 +39,13 @@ public static class SeatAvailability
             .Select(row => new { row.PackageId, Capacity = row.Capacity!.Value }).ToListAsync(ct);
         var held = await Held(db, DateTime.UtcNow).Where(row => row.PackageId != null && ids.Contains(row.PackageId.Value))
             .Select(row => new { Id = row.PackageId!.Value, row.PartySize, row.TravelerId }).ToListAsync(ct);
-        var activities = await db.CoordinationRequests.AsNoTracking().Where(row => ids.Contains(row.PackageId) && row.Status == "Confirmed")
+        var activities = await db.CoordinationRequests.AsNoTracking().Where(row => ids.Contains(row.PackageId) && row.Status == "Confirmed" && !row.PerPerson)
             .Select(row => new { row.PackageId, row.RequestId, row.ServiceId, row.GroupSize }).ToListAsync(ct);
         var services = activities.Where(row => row.ServiceId != null).Select(row => row.ServiceId!.Value).Distinct().ToArray();
         var hosts = await db.HostingRequests.AsNoTracking().Where(row => row.ServiceId != null && services.Contains(row.ServiceId.Value) && row.Status == "Accepted")
             .Select(row => new { row.Id, ServiceId = row.ServiceId!.Value }).ToListAsync(ct);
         var used = await Used(db, activities.Select(row => $"activity:{row.RequestId:N}").Concat(hosts.Select(row => $"host:{row.Id:N}")), ct);
+        var unsigned = await PartnerSignatures.UnsignedPackages(db, ids, ct);
         return capacity.ToDictionary(row => row.PackageId, row =>
         {
             var mine = held.Where(item => item.Id == row.PackageId).ToList();
@@ -51,7 +55,7 @@ public static class SeatAvailability
             var left = group is null ? row.Capacity - taken : taken == 0 ? group.Value : 0;
             var closed = taken == 0 && own.Any(item => used.Contains($"activity:{item.RequestId:N}") ||
                 hosts.Any(host => host.ServiceId == item.ServiceId && used.Contains($"host:{host.Id:N}")));
-            return new Seats(row.Capacity, Math.Max(0, left), false, group, closed, traveler != null && mine.Any(item => item.TravelerId == traveler));
+            return new Seats(row.Capacity, Math.Max(0, left), false, group, closed, traveler != null && mine.Any(item => item.TravelerId == traveler), unsigned.Contains(row.PackageId));
         });
     }
 
@@ -66,13 +70,14 @@ public static class SeatAvailability
         var held = await Held(db, DateTime.UtcNow).Where(row => row.ServiceId != null && hostedIds.Contains(row.ServiceId.Value))
             .Select(row => new { Id = row.ServiceId!.Value, row.TravelerId }).ToListAsync(ct);
         var used = await Used(db, hosted.Select(row => $"host:{row.Id:N}"), ct);
+        var unsigned = await PartnerSignatures.UnsignedServices(db, ids, ct);
         return capacity.ToDictionary(row => row.ServiceId, row =>
         {
             if (hosted.FirstOrDefault(item => item.ServiceId == row.ServiceId) is not { } host)
                 return new Seats(row.Capacity, row.Capacity, true, null, false, false);
             var bookings = held.Where(item => item.Id == row.ServiceId).ToList();
             return new Seats(row.Capacity, bookings.Count == 0 ? host.PartySize : 0, false, host.PartySize,
-                bookings.Count == 0 && used.Contains($"host:{host.Id:N}"), traveler != null && bookings.Any(item => item.TravelerId == traveler));
+                bookings.Count == 0 && used.Contains($"host:{host.Id:N}"), traveler != null && bookings.Any(item => item.TravelerId == traveler), unsigned.Contains(row.ServiceId));
         });
     }
 

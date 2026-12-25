@@ -1,15 +1,22 @@
 @model IReadOnlyList<Roamly.Web.Controllers.RefundsController.Entry>
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Refund requests"; }
-<h1>Refund requests</h1>
-<p><a href="/adminDashboard/cases">Case overview</a> · <a href="/billing?type=refund">Refund receipts</a></p>
-@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No refund requests yet. They appear here when someone asks for a booking refund.", (string?)null, (string?)null)) }
-<div class="workspace-card-list" data-list-pager="8">
-@foreach (var entry in Model)
-{
-    <article class="account-workspace__card record">
-        <div class="record__head"><h2 offer-title="@entry.Title" offer-booking="entry.BookingId"></h2><span class="account-workspace__status">@entry.Status</span></div>
-        <dl class="account-workspace__request-details"><div><dt>Date and time in Jordan</dt><dd dir="ltr">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(entry.RequestedUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</dd></div></dl>
-        <div class="record__actions"><a class="btn @(entry.Status == "Requested" ? "btn--primary" : "btn--soft")" href="/refunds/@entry.BookingId">Review refund</a></div>
-    </article>
-}
+<header class="workspace-page-heading"><div><h1>Refund requests</h1><p>Read the reason, then approve or decline. An approved refund cancels the booking.</p></div></header>
+@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No refund requests yet. They appear here when someone asks for a booking refund.", (string?)null, (string?)null)); return; }
+<div class="account-workspace__card data-table" data-table id="refunds">
+    <table>
+        <thead><tr><th scope="col" data-sort>Booking</th><th scope="col" data-sort data-filter="month">Date</th><th scope="col" data-filter="chips" data-groups="Waiting for your decision|Refunded|Declined">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+            @foreach (var entry in Model)
+            {
+                var asked = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(entry.RequestedUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
+                var open = entry.Status == "Requested";
+                <tr id="refund-@entry.BookingId">
+                    <td><strong offer-title="@entry.Title" offer-booking="entry.BookingId"></strong></td>
+                    <td data-value="@asked.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@asked.ToString("yyyy-MM-dd HH:mm")</time></td>
+                    <td><span class="@(open ? "chip chip--act" : StatusTone.Of(entry.Status))">@(open ? "Waiting for your decision" : entry.Status)</span></td>
+                    <td class="data-table__actions"><div><a class="btn @(open ? "btn--primary" : "btn--soft")" href="/refunds/@entry.BookingId">@(open ? "Review refund" : "Open")</a></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>

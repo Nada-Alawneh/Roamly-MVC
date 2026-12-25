@@ -1,21 +1,30 @@
 @model IReadOnlyList<Roamly.Web.Controllers.EarningsController.Transfer>
+@using Roamly.Web.Services.Agreements
 @{
     Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = User.IsInRole("Host") ? "My earnings" : "My transfers";
     string Sum(bool settled) => (Model.Where(row => row.Currency == "JOD" && (row.Status == "Settled") == settled && row.Status is not ("Reversed" or "Cancelled" or "Failed"))
         .Sum(row => row.Amount) / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 }
 <header class="workspace-page-heading"><div><h1>@ViewData["Title"]</h1><p>Your share of each paid booking, and whether it reached you.</p></div></header>
-@if (Model.Count == 0) { <p class="account-workspace__card">Nothing yet. Your share appears here after a traveler pays.</p> return; }
-<dl class="hosting-facts money-facts">
-    <div><dt>Received</dt><dd><bdi>@Sum(true)</bdi> <span>JOD</span></dd></div>
-    <div><dt>On the way to you</dt><dd><bdi>@Sum(false)</bdi> <span>JOD</span></dd></div>
+@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("Nothing yet. Your share appears here after a traveler pays.", (string?)null, (string?)null)); return; }
+<dl class="money-tiles">
+    <div class="is-main"><dt>Received</dt><dd><bdi>@Sum(true) JOD</bdi></dd></div>
+    <div><dt>On the way to you</dt><dd><bdi>@Sum(false) JOD</bdi></dd></div>
 </dl>
-<div class="workspace-card-list" data-list-pager="8">
-@foreach (var transfer in Model)
-{
-    <article class="account-workspace__card record">
-        <div class="record__head"><h2 offer-title="@transfer.Title" offer-booking="transfer.BookingId"></h2><span class="account-workspace__status">@transfer.Status</span></div>
-        <strong class="record__actions"><bdi>@((transfer.Amount / (decimal)Math.Pow(10, transfer.Digits)).ToString($"F{transfer.Digits}")) @transfer.Currency</bdi></strong>
-    </article>
-}
+<div class="account-workspace__card data-table" data-table id="earnings">
+    <table>
+        <thead><tr><th scope="col" data-sort>Booking</th><th scope="col" data-sort data-filter="month">Date</th><th scope="col" data-sort="number">Your share</th><th scope="col" data-filter="chips">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+            @foreach (var transfer in Model)
+            {
+                <tr id="transfer-@transfer.Id">
+                    <td><strong offer-title="@transfer.Title" offer-booking="transfer.BookingId"></strong></td>
+                    <td data-value="@transfer.CreatedUtc.ToString("yyyy-MM-dd")"><time dir="ltr">@transfer.CreatedUtc.ToString("yyyy-MM-dd")</time></td>
+                    <td data-value="@transfer.Amount"><bdi class="data-table__money">@BookingDesk.Money(transfer.Amount, transfer.Digits, transfer.Currency)</bdi></td>
+                    <td><span class="@StatusTone.Of(transfer.Status)">@transfer.Status</span></td>
+                    <td class="data-table__actions"><div><a class="btn btn--soft" href="/billing/transfer/@transfer.Id">View invoice</a></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>

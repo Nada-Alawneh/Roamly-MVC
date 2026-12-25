@@ -150,6 +150,8 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         var request = await hosting.FindAsync(actor.AccountId, id, ct);
         if (request is null) return NotFound();
         var thread = new Thread(actor.RoleCode == "Supplier", request, await hosting.ReadChatAsync(actor.AccountId, actor.RoleCode, id, ct));
+        ViewData["Signers"] = await db.AgreementSignatures.Where(row => row.AgreementKind == "hosting" && row.AgreementId == id).Select(row => row.SignerId).ToListAsync(ct);
+        ViewData["Me"] = actor.AccountId;
         return partial ? PartialView("_ThreadUpdates", thread) : View("Details", thread);
     }
 

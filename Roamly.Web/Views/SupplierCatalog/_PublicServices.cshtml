@@ -52,7 +52,7 @@
                 <a class="btn btn--primary" href="@(selection?.BookingPath ?? Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString($"/jordan/reserve/service/{item.Id}", "returnTo", Context.Request.Path + Context.Request.QueryString))">Book experience</a>
             }
             @if (User.IsInRole("Traveler")) { <a class="btn btn--soft" href="/inbox/service/@item.Id">Contact supplier</a> }
-            else if (User.Identity?.IsAuthenticated != true) { <a class="btn btn--soft" href="/travelerDashboard/sign-in.html?next=service-chat-@item.Id">Sign in to contact supplier</a> }
+            else if (User.Identity?.IsAuthenticated != true) { <a class="btn btn--soft" href="/sign-in?next=service-chat-@item.Id">Sign in to contact supplier</a> }
             </div>
         </div>
     </article>

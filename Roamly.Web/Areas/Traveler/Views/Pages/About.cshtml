@@ -1,5 +1,5 @@
 @{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "About Roamly"; }
-@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/about.css?v=story-2"> }
+@section Styles { <link rel="stylesheet" href="/traveler/css/about.css" asp-append-version="true"> }
 
 <article class="about-story-page">
     <header class="about-opening">
@@ -76,8 +76,8 @@
 
     <section class="about-ending" aria-labelledby="about-ending-title">
         <h2 id="about-ending-title">Start with the place you want to see.</h2>
-        <a class="btn btn--primary" href="/travelerDashboard/jordan-narrative.html">Explore the Jordanian Narrative</a>
+        <a class="btn btn--primary" href="/jordan/narrative">Explore the Jordanian Narrative</a>
     </section>
 </article>
 
-@section Scripts { <script src="/travelerDashboard/js/about-film.js" defer></script> }
+@section Scripts { <script src="/traveler/js/about-film.js" defer></script> }

@@ -10,9 +10,9 @@
         _ => ("Something went wrong", "Nothing was changed. Try again in a moment.")
     };
     ViewData["Title"] = title;
-    var workspace = User.IsInRole("Admin") ? "/adminDashboard/overview"
-        : User.IsInRole("Agency") ? "/agencyDashboard/package-studio"
-        : User.IsInRole("Supplier") ? "/supplierDashboard/catalog/overview"
+    var workspace = User.IsInRole("Admin") ? "/admin/overview"
+        : User.IsInRole("Agency") ? "/agency"
+        : User.IsInRole("Supplier") ? "/supplier/overview"
         : User.IsInRole("Host") ? "/hosting/overview"
         : User.IsInRole("Traveler") ? "/jordan/my-trips" : null;
 }
@@ -21,7 +21,7 @@
     <p>@message</p>
     <div class="account-workspace__actions">
         @if (workspace is not null) { <a class="btn btn--primary" href="@workspace">Go to my workspace</a> }
-        else { <a class="btn btn--primary" href="/travelerDashboard/sign-in.html">Sign in</a> }
+        else { <a class="btn btn--primary" href="/sign-in">Sign in</a> }
         @if (Model == 403 && (User.IsInRole("Agency") || User.IsInRole("Supplier"))) { <a class="btn btn--soft" href="/subscriptions">Manage subscription</a> }
         <a class="btn btn--soft" href="/">Home</a>
     </div>

@@ -53,6 +53,8 @@ html:has(.site-header) { scrollbar-gutter: stable; }
 }
 
 .nav-pill__link:hover { color: #14173f; background: rgba(255, 255, 255, .86); transform: translateY(-1px); }
+.nav-pill__link[aria-current],
+.nav-pill__link[aria-current]:hover { background: #101b30; color: #ffe2a2; transform: none; }
 
 .nav-pill__icon { color: var(--phone-yellow); font-size: 14px; }
 
@@ -562,9 +564,16 @@ html:has(.site-header) { scrollbar-gutter: stable; }
 /* The logo keeps its size beside the navigation, and the language switch has its own place in the bar. */
 .site-header .brand { flex: none; }
 .site-header .user-name { max-inline-size: 7.5rem; }
-@media (min-width: 1201px) and (max-width: 1500px) {
+@media (min-width: 1201px) and (max-width: 1640px) {
   .site-header__inner { gap: 10px; }
-  .site-header .nav-pill__link { padding-inline: 8px; font-size: 13px; }
+  .site-header .nav-pill__link { padding-inline: 7px; font-size: 12.5px; white-space: nowrap; }
+  .site-header .brand__mark img { width: 145px; }
+  .site-header .user-menu-trigger .user-name { display: none; }
+}
+@media (min-width: 1201px) and (max-width: 1340px) {
+  .site-header .nav-pill__link { padding-inline: 5px; font-size: 12px; }
+  .site-header .brand__mark img { width: 120px; }
+  .site-header .site-header__inner { gap: 6px; }
 }
 @media (max-width: 1200px) {
   .site-header .site-header__inner > .rx-languages {

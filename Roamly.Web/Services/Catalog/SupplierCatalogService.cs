@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
+using Roamly.Web.Services.Agreements;
 using Roamly.Web.Data.Entities;
 
 namespace Roamly.Web.Services.Catalog;
@@ -61,6 +62,8 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
             query = query.Where(service => EligibleForPublic(now).Any(row => row.ServiceId == service.ServiceId) &&
                 !db.HostingRequests.Any(row => row.ServiceId == service.ServiceId &&
                     (row.Status != "Accepted" || row.StartsUtc <= now)));
+            // The host's fee is protected first: her cooking is sold only after she and the supplier sign.
+            if (await PartnerSignatures.Missing(db, "service", serviceId, ct) || await PartnerSignatures.InsidePackage(db, serviceId, null, ct)) return false;
         }
         return await query.ExecuteUpdateAsync(set => set.SetProperty(service => service.Status, publish ? "Published" : "Unpublished")
             .SetProperty(service => service.UpdatedUtc, DateTime.UtcNow), ct) == 1;
@@ -73,7 +76,7 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var request = await db.HostingRequests.AsNoTracking().SingleOrDefaultAsync(row => row.Id == requestId &&
             row.SupplierId == supplierId && row.Status == "Accepted" && row.ServiceId == null && row.StartsUtc > DateTime.UtcNow, ct);
-        if (request is null || !await Profiles(supplierId).AnyAsync(ct) ||
+        if (request is null || !await PartnerSignatures.HostingSigned(db, requestId, ct) || !await Profiles(supplierId).AnyAsync(ct) ||
             !await db.Places.AnyAsync(row => row.PlaceId == placeId && row.IsActive, ct)) return null;
 
         var cookingBranch = await db.ServiceBranches.Where(branch => branch.Code == "cooking")

@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewData["Title"] · Roamly</title>
-    <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
+    <link rel="icon" type="image/png" href="~/shared/assets/img/logo.png" asp-append-version="true">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
     <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/layout.css" asp-append-version="true">
@@ -14,11 +14,14 @@
     <link rel="stylesheet" href="/shared/css/account-workspace.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/hosting.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/page-flow.css" asp-append-version="true">
+    <link rel="stylesheet" href="/shared/css/data-table.css" asp-append-version="true">
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="account-workspace @(User.Identity?.IsAuthenticated == true ? "account-workspace--signed-in" : null)">
+    @await Html.PartialAsync("_Splash", false)
     @await Html.PartialAsync("_TravelerHeader")
     <main id="main" tabindex="-1" class="account-workspace__content">
+        @await Html.PartialAsync("_BackLink")
         @if (TempData["HostingError"] is string error)
         {
             <p class="account-workspace__card" role="alert">@error</p>
@@ -37,6 +40,7 @@
     }
     <script src="/shared/js/main.js" asp-append-version="true" defer></script>
     <script src="/shared/js/page-flow.js" asp-append-version="true" defer></script>
+    <script src="/shared/js/data-table.js" asp-append-version="true" defer></script>
     <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script>
     <script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
     <script src="/shared/js/workspace-search.js" asp-append-version="true" defer></script>

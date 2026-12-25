@@ -16,19 +16,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@title | Roamly</title>
-  <link rel="icon" href="/shared/assets/img/logo.png">
+  <link rel="icon" href="~/shared/assets/img/logo.png" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true">
-  <link rel="stylesheet" href="/travelerDashboard/css/sign-in.css" asp-append-version="true">
+  <link rel="stylesheet" href="/traveler/css/sign-in.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
   <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script>
   <script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
 </head>
 <body class="auth-page">
+    @await Html.PartialAsync("_Splash", false)
   <main class="auth-recovery">
     <section class="auth-recovery__card" aria-labelledby="auth-title">
-      <a class="auth-brand" href="/travelerDashboard/index.html" aria-label="Roamly home">
-        <img src="/shared/assets/img/logo.png" alt="Roamly" width="180" height="70">
+      <a class="auth-brand" href="/" aria-label="Roamly home">
+        <img src="~/shared/assets/img/logo-motion.svg" asp-append-version="true" alt="Roamly" width="190" height="62">
       </a>
       <div class="auth-heading">
         <h1 id="auth-title">@title</h1>
@@ -68,9 +69,9 @@
       else
       {
           <p class="auth-intro">This link is invalid, expired, or has already been used.</p>
-          <p><a href="/account/password/forgot">Request another reset link</a></p>
+          <p><a class="btn btn--soft" href="/account/password/forgot">Request another reset link</a></p>
       }
-      <p class="auth-recovery__back"><a href="/travelerDashboard/sign-in.html">Back to sign in</a></p>
+      <p class="auth-recovery__back"><a href="/sign-in">Back to sign in</a></p>
     </section>
   </main>
 </body>

@@ -28,6 +28,16 @@ The twelve photographs are sourced from Wikimedia Commons and cropped by the pag
 - [wadi-rum](<https://commons.wikimedia.org/wiki/File:The_Red_Dunes_-_panoramio.jpg>) by Raki_Man. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0).
 - [aqaba](<https://commons.wikimedia.org/wiki/File:Aqaba_(71).jpg>) by Khaled. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 
+## Editorial chapter photographs
+
+- [amman-editorial](<https://commons.wikimedia.org/wiki/File:Amman_citadel.jpg>) by Rehaga123. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [jerash-editorial](<https://commons.wikimedia.org/wiki/File:The_oval_Forum%2C_Ancient_Jerash_-_panoramio.jpg>) by Alexey Komarov. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- [irbid](<https://commons.wikimedia.org/wiki/File:Dar_As-Saraya_Museum_(36369195750).jpg>) by David Stanley. [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
+- [petra-editorial](<https://commons.wikimedia.org/wiki/File:A_different_angle_into_the_treasury_in_Petra.JPG>) by Mzgoul. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- [wadi-rum-editorial](<https://commons.wikimedia.org/wiki/File:Wadi_rum_Jordan.jpg>) by Ahmad.alnatour. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [pella-editorial](<https://commons.wikimedia.org/wiki/File:Pella_Jordan_004.jpg>) by Freedom’s Falcon. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [azraq-editorial](<https://commons.wikimedia.org/wiki/File:Azraq_Wetland_Reserve%2C_May_2017.jpg>) by Joe Roe. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Earlier images and hero poster
 
 Images are Wikimedia Commons thumbnails. The page crops photos to fit the layout. Amman, As-Salt and Aqaba thumbnails were converted to JPEG.

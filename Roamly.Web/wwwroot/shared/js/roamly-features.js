@@ -237,13 +237,13 @@
       '<button class="rx-close" type="button" aria-label="' +
       t("close") +
       '">×</button><h2>' +
-      (packageBooking ? tr("Trip invoice preview", "معاينة فاتورة الرحلة") : labels.title) +
+      (packageBooking ? tr("Trip invoice", "فاتورة الرحلة") : labels.title) +
       '</h2><p class="rx-notice">' +
       (packageBooking
-        ? tr("Payment preview. Card payments are not connected yet. No charge will be made.", "معاينة الدفع. الدفع بالبطاقة لسه مش مربوط، وما رح ينخصم أي مبلغ.")
+        ? tr("Check the trip cost before you pay.", "راجع تكلفة الرحلة قبل الدفع.")
         : offerBooking
         ? tr("Send a request for each selected experience. Your supplier confirms the date and final price before checkout.", "أرسل طلب لكل تجربة اخترتها. المزوّد بيأكد الموعد والسعر النهائي قبل الدفع.")
-        : tr("No card will be charged.", "لن يُخصم أي مبلغ من البطاقة.")) +
+        : "") +
       "</p><form>" +
       (packageBooking ? packageSummary : snapshot
         .map(
@@ -309,7 +309,7 @@
       head.append(intro);
       d.setAttribute("aria-labelledby", heading.id);
       const note = d.querySelector(".rx-notice");
-      note.className = "checkout__demo-note";
+      note.className = "checkout__note";
       const invoice = d.querySelector(".rx-package-summary");
       invoice.after(note);
       if (!recorded) {
@@ -359,10 +359,10 @@
     }
     d.querySelector(".rx-close").onclick = () => d.close();
     if (recorded) {
-      const complete = bookings.every((row) => row.payment?.status === "Paid (demo)");
+      const complete = bookings.every((row) => row.payment?.status === "Paid");
       const section = document.createElement("section");
       section.className = "rx-recorded-payment";
-      section.append(d.querySelector(".rx-package-summary"), d.querySelector(".checkout__demo-note"));
+      section.append(d.querySelector(".rx-package-summary"), d.querySelector(".checkout__note"));
       const badge = document.createElement("p");
       badge.className = "payment-due";
       const paidCents = (bookings[0].payment?.paidShares || []).reduce(
@@ -373,7 +373,7 @@
       const group = encodeURIComponent(bookings[0].bookingGroupId);
       const action = document.createElement("a");
       action.className = "rx-button";
-      action.href = complete ? "../travelerDashboard/trip.html?group=" + group + "&boarding=1" : "../travelerDashboard/payment.html?group=" + group;
+      action.href = complete ? "/jordan/my-trips?group=" + group + "&boarding=1" : "/pricing?group=" + group;
       action.textContent = complete
         ? tr("View boarding pass", "اعرض بطاقة الصعود")
         : tr("Manage split payment", "تابع الدفع المقسّم");
@@ -494,7 +494,7 @@
             if (friends.length < context.travelers - 1) {
               const manage = document.createElement("a");
               manage.className = "btn btn--soft";
-              manage.href = "profile.html?view=friends";
+              manage.href = "/account/preferences?view=friends";
               manage.target = "_blank";
               manage.rel = "noopener noreferrer";
               manage.textContent = tr("Add friends in My Friends", "أضيفي أصدقاء من قائمة أصدقائي");
@@ -520,8 +520,8 @@
             "each. Record the first share now. The other travelers can record their shares using the links on the receipt.",
             "لكل شخص. سجّل الحصة الأولى الآن. يمكن لبقية المسافرين تسجيل حصصهم باستخدام روابط الإيصال.",
           ) + (packageBooking ? " " + tr(
-            "The group has 48 hours to complete payment. If it expires, the demo policy is a 10% fee on the amount paid.",
-            "مع المجموعة ٤٨ ساعة لإكمال الدفع. إذا انتهت المهلة، السياسة التجريبية بتخصم ١٠٪ من المبلغ المدفوع.",
+            "The group has 48 hours to complete payment. If it expires, the policy is a 10% fee on the amount paid.",
+            "مع المجموعة ٤٨ ساعة لإكمال الدفع. إذا انتهت المهلة، السياسة بتخصم ١٠٪ من المبلغ المدفوع.",
           ) : "")
         : packageBooking ? "" : tr(
             "The supplier still needs to confirm availability.",
@@ -649,7 +649,7 @@
           },
           ...(packageBooking && { packagePayment: {
             paidTo: "Roamly",
-            ...(!tripOnly && { supplierApproval: "Pre-approved (demo)", supplierApprovedAt: now }),
+            ...(!tripOnly && { supplierApproval: "Pre-approved", supplierApprovedAt: now }),
             receiptId: "demo-" + groupId,
             ...(recipients && { recipientEmails: recipients }),
             passengers: Array.from({ length: context.travelers }, (_, index) =>
@@ -665,7 +665,7 @@
           } }),
           ...((!offerBooking || packageBooking) && { payment: {
             mode: split ? "split" : "full",
-            status: split && context.travelers > 1 ? "Awaiting group payment (demo)" : "Paid (demo)",
+            status: split && context.travelers > 1 ? "Awaiting group payment" : "Paid",
             paidShares: [0],
             receiptId: "demo-" + groupId,
             estimatedTotal: cost(s, context.travelers),
@@ -717,15 +717,15 @@
         );
         const receipt = document.createElement("a");
         receipt.href = offerBooking && !packageBooking
-          ? "../travelerDashboard/adventure-marketplace.html?view=chats"
-          : "../travelerDashboard/payment.html?group=" + encodeURIComponent(groupId);
+          ? "/inbox"
+          : "/pricing?group=" + encodeURIComponent(groupId);
         receipt.className = "rx-link";
         receipt.textContent = offerBooking && !packageBooking ? tr("Track requests", "تابع طلباتك") : tr("View receipt", "عرض الإيصال");
         d.querySelector("#checkout-status").append(document.createElement("br"), receipt);
         if (split && !packageBooking && context.travelers > 1) {
           for (let i = 1; i < context.travelers; i++) {
             const shareLink = document.createElement("a");
-            shareLink.href = "../travelerDashboard/payment.html?group=" + encodeURIComponent(groupId) + "&share=" + i;
+            shareLink.href = "/pricing?group=" + encodeURIComponent(groupId) + "&share=" + i;
             shareLink.className = "rx-link";
             shareLink.textContent = tr(
               "Traveler " + (i + 1) + " · pay share",
@@ -737,10 +737,10 @@
         window.dispatchEvent(new Event("roamly:bookingschange"));
         if (packageBooking) {
           location.href = split
-            ? "../travelerDashboard/payment.html?group=" + encodeURIComponent(groupId)
-            : "../travelerDashboard/trip.html?group=" + encodeURIComponent(groupId) + "&boarding=1";
+            ? "/pricing?group=" + encodeURIComponent(groupId)
+            : "/jordan/my-trips?group=" + encodeURIComponent(groupId) + "&boarding=1";
         } else if (!split && plannerCheckout && !offerBooking) {
-          location.href = "../travelerDashboard/trip.html?group=" + encodeURIComponent(groupId);
+          location.href = "/jordan/my-trips?group=" + encodeURIComponent(groupId);
         }
       } catch {
         d.querySelector("#checkout-status").textContent = tr(
@@ -786,7 +786,7 @@
       <p>${esc(I.language === "ar" && s.descriptionAr ? s.descriptionAr : s.description)}</p>
       <dl>${details.filter(([, value]) => value).map(([label, value]) =>
         `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
-      ${s.isDemo ? `<p class="rx-notice">${tr("Sample experience", "تجربة تجريبية")}</p>` : ""}
+      
       <button type="button" class="rx-button" data-experience="${esc(s.id)}">
         ${tr("Continue to booking", "تابع للحجز")}
       </button>
@@ -811,7 +811,7 @@
         ${available.length ? available.map(placeBookingOption).join("") : `
           <p>${tr("There are no published experiences for this destination right now.", "ما في تجارب منشورة لهالوجهة حالياً.")}</p>
           <div class="jordan-actions">
-            <a class="jordan-learn" href="../travelerDashboard/jordan-narrative.html#jordan-chapters-title">
+            <a class="jordan-learn" href="/jordan/narrative#jordan-chapters-title">
               ${tr("Explore other destinations", "تصفّح باقي الوجهات")}
             </a>
           </div>`}
@@ -919,7 +919,7 @@
     return '<div class="community-photos" data-count="' + sources.length + '">' +
       sources.map((src, index) => {
         const alt = esc(label + " " + (index + 1));
-        const image = '<img loading="lazy" src="' + esc(src.startsWith("assets/") ? "../shared/" + src : src) + '" alt="' + alt + '">';
+        const image = '<img loading="lazy" src="' + esc(src.startsWith("assets/") ? "/shared/" + src : src) + '" alt="' + alt + '">';
         return expandable ? '<button type="button" class="community-photo-open" data-media-open aria-label="' +
           tr("Enlarge photo", "كبّر الصورة") + ' · ' + alt + '">' + image + '</button>' : image;
       }).join("") + "</div>";
@@ -966,7 +966,7 @@
             const place = I.language === "ar" ? p.placeAr || p.place : p.place;
             const caption = I.language === "ar" ? p.textAr || p.text : p.text;
             const video = /^assets\/video\/community\/[a-z0-9-]+\.mp4$/i.test(p.video || "")
-              ? '<video controls playsinline preload="metadata" src="../shared/' + esc(p.video) +
+              ? '<video controls playsinline preload="metadata" src="/shared/' + esc(p.video) +
                 '" aria-label="' + esc([p.name, place].filter(Boolean).join(" · ")) + '"></video>'
               : p.localVideo ? '<video controls playsinline preload="metadata" data-local-video="' +
                 esc(p.id) + '" aria-label="' + esc([p.name, place].filter(Boolean).join(" · ")) + '"></video>' : "";
@@ -990,7 +990,7 @@
               tr("Completed booking", "حجز مكتمل") + '</span> <strong>' +
               esc(p.supplierReview.name) + '</strong> · ' + esc(p.supplierReview.experience) + '</p>' : "") +
             (p.supplierMention && p.supplierMention.id !== p.supplierReview?.id ?
-              '<p class="community-supplier-review"><a class="community-supplier-badge" href="' + (p.supplierMention.role === "agency" ? "../agencyDashboard/packages.html?agencyId=" : "adventure-marketplace.html?supplierId=") +
+              '<p class="community-supplier-review"><a class="community-supplier-badge" href="' + (p.supplierMention.role === "agency" ? "/jordan/packages?agencyId=" : "/jordan/offers?supplierId=") +
               encodeURIComponent(p.supplierMention.id) + '">@' + esc(p.supplierMention.name) + '</a></p>' : "") +
             '<div class="community-post-media">' +
             photoMarkup(p.photos, place || tr("Trip photo", "صورة الرحلة"), true) +
@@ -1067,7 +1067,7 @@
         new URLSearchParams(location.search).get("from") === partnerRole + "-mentions") {
       const back = document.createElement("a");
       back.className = "rx-link";
-      back.href = partnerRole === "agency" ? "../agencyDashboard/index.html#community" : "../supplierDashboard/index.html#community";
+      back.href = partnerRole === "agency" ? "/agency#community" : "/supplier/overview#community";
       back.textContent = tr("Back to mentions and reviews", "العودة للإشارات والتقييمات");
       feed.before(back);
     }
@@ -1173,7 +1173,7 @@
           feedback.textContent = t("copied");
           const a = document.createElement("a");
           a.href =
-            "../travelerDashboard/ai-planner.html?" +
+            "/jordan/plan?" +
             new URLSearchParams({
               destination: copied.destination,
               travelers: String(copied.travelers),

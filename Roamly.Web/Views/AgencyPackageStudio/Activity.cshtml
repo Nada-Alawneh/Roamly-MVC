@@ -1,12 +1,87 @@
 @model Roamly.Web.Controllers.AgencyPackageStudioController.ActivityThread
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Activity messages"; var request = Model.Request; }
-<p class="workspace-back"><a href="@(Model.IsAgency ? $"/agencyDashboard/package-studio/{request.PackageId}#activities" : "/agencyDashboard/package-studio/supplier")">@(Model.IsAgency ? "Back to the package" : "Back to activity requests")</a></p>
-<section class="account-workspace__card conversation" aria-labelledby="activity-title">
-    <header class="conversation__head">
-        <div><h1 id="activity-title" data-text-en="@request.Activity" data-text-ar="@(request.ActivityArabic ?? request.Activity)">@request.Activity</h1><p>Activity messages</p></div>
-        <span class="account-workspace__status">@request.Status</span>
-        @if (request.Status == "Confirmed") { <a class="btn btn--primary" href="/agreements/activity/@request.RequestId">Open the agreement</a> }
-    </header>
+@{
+    ViewData.SetBack(Model.IsAgency ? $"/agency/{request.PackageId}#activities" : "/agency/supplier", Model.IsAgency ? "Back to the package" : "Back to activity requests");
+    var hosted = ViewData["HostedServices"] as List<Roamly.Web.Data.Entities.HostingRequest> ?? [];
+    var signers = ViewData["Signers"] as List<Guid> ?? [];
+    var iSigned = signers.Contains(Model.IsAgency ? request.AgencyId : request.SupplierId);
+    var draft = request.AgencyPackage.Status == "Draft";
+    var ended = request.Status is "Declined" or "Cancelled";
+    var step = signers.Count >= 2 ? 4 : request.Status == "Confirmed" ? 3 : request.Status == "Quoted" ? 2 : 1;
+    var canPrice = !Model.IsAgency && draft && request.Status is ("Pending" or "NeedsDetails" or "Quoted");
+    var canAgree = Model.IsAgency && draft && request.Status == "Quoted";
+}
+@* One page for one activity request: what is asked, the price, the agreement, then the messages. *@
+<link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+<header class="booking-head">
+    <div>
+        <span class="@(canPrice && step == 1 || canAgree ? "chip chip--act" : StatusTone.Of(request.Status))">@(request.Status switch { "Quoted" => Model.IsAgency ? "Price waiting for you" : "Waiting for the agency", "Pending" or "NeedsDetails" => Model.IsAgency ? "Waiting for supplier price" : "Your price is needed", _ => request.Status })</span>
+        <h1 id="activity-title" offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></h1>
+        <dl>
+            <div><dt>@(Model.IsAgency ? "Supplier" : "Agency")</dt><dd data-user-content>@(Model.IsAgency ? request.Supplier.BusinessName : request.Agency.BusinessName)</dd></div>
+            <div><dt>Package</dt><dd offer-title="@request.AgencyPackage.Title" offer-title-arabic="@request.AgencyPackage.TitleArabic"></dd></div>
+            <div><dt>Area</dt><dd data-text-en="@request.Place.EnglishName" data-text-ar="@request.Place.ArabicName">@request.Place.EnglishName</dd></div>
+            <div><dt>Date and time</dt><dd dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</dd></div>
+            <div><dt>@(request.PerPerson ? "Guests, up to" : "Guests")</dt><dd><bdi>@request.GroupSize</bdi></dd></div>
+            @if (request.PerPerson && request.Status == "Confirmed") { <div><dt>Seats booked</dt><dd><bdi>@ViewData["Booked"]</bdi></dd></div> }
+            @if (request.QuotedMinor is long quoted) { <div><dt>@(request.PerPerson ? "Price for each traveler" : "Price for the group")</dt><dd><bdi>@((quoted / 1000m).ToString("F3")) JOD</bdi></dd></div> }
+        </dl>
+    </div>
+</header>
+@if (!ended) { @await Html.PartialAsync("_CheckoutSteps", (new[] { "Request received", "Supplier price", "Agency agrees", "Sign agreement" }, step)) }
+<section class="account-workspace__card todo" aria-labelledby="next-title">
+    <span class="notice-icon">@Icons.Svg(step == 4 ? "check" : canAgree || canPrice ? "money" : "ticket")</span>
+    <div>
+        <h2 id="next-title">@(ended ? "This request has ended" : step == 4 ? "All done" : canAgree || (canPrice && step == 1) || (step == 3 && !iSigned) ? "Your next step" : "Nothing to do now")</h2>
+        <p>@(ended ? "Nothing more is needed here." : step == 4 ? "Both sides signed the activity agreement." : step == 3 ? iSigned ? "You signed. The other side signs next." : "The price is agreed. Read the agreement and sign it. Travelers can book the package only after both sides sign."
+            : step == 2 ? Model.IsAgency ? request.PerPerson ? "The supplier sent a price for each traveler. Agree to add the activity to your package." : "The supplier sent a price for the whole group. Agree to add the activity to your package." : "Your price is with the agency. You can still change it."
+            : Model.IsAgency ? "The supplier prepares a price. We notify you when it arrives." : request.PerPerson ? "Send your price for each traveler, or decline." : "Send your price for the whole group, or decline.")</p>
+        @if (!string.IsNullOrWhiteSpace(request.RequestDetails)) { <p data-user-content dir="auto">@request.RequestDetails</p> }
+        @if (request.Reason is not null) { <p data-user-content dir="auto">@request.Reason</p> }
+    </div>
+    <div class="account-workspace__actions">
+        @if (request.Status == "Confirmed") { <a class="btn @(iSigned ? "btn--soft" : "btn--primary")" href="/agreements/activity/@request.RequestId">@(iSigned ? "Open the agreement" : "Review and sign")</a> }
+        @if (canAgree)
+        {
+            <form method="post" action="/agency/@request.PackageId/agreement">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="requestId" value="@request.RequestId"><input type="hidden" name="quotedMinor" value="@request.QuotedMinor">
+                <button class="btn btn--primary" type="submit">Agree price and add activity</button>
+            </form>
+        }
+    </div>
+    @if (canPrice)
+    {
+        <form method="post" action="/agency/supplier/@request.RequestId" class="account-workspace__review filter-row filter-row--plain todo__form">
+            @Html.AntiForgeryToken()
+            <label>@(request.PerPerson ? "Price for each traveler (JOD)" : "Price for the whole group (JOD)") <input class="input" name="price" type="number" min=".001" max="100000" step=".001" value="@(request.QuotedMinor is long now ? (now / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : null)" required></label>
+            @if (hosted.Count > 0)
+            {
+                <label>Accepted hosting agreement (optional)
+                    <select class="input" name="hostedServiceId">
+                        <option value="">No hosting agreement</option>
+                        @foreach (var item in hosted) { <option value="@item.ServiceId" selected="@(request.ServiceId == item.ServiceId)" data-user-content>@item.Dish</option> }
+                    </select>
+                </label>
+            }
+            <button class="btn btn--primary" type="submit" name="decision" value="Quoted">@(request.Status == "Quoted" ? "Send a new price" : "Send your price")</button>
+            <button class="btn btn--soft" type="button" data-open-dialog="decline-request">Decline request</button>
+        </form>
+    }
+</section>
+@if (canPrice)
+{
+    <dialog class="record-dialog" id="decline-request" aria-labelledby="decline-title">
+        <header><h2 id="decline-title">Decline this request</h2><button type="button" data-close-dialog aria-label="Close">×</button></header>
+        <div><form method="post" action="/agency/supplier/@request.RequestId" class="account-workspace__review">
+            @Html.AntiForgeryToken()
+            <label>Reason for declining <input class="input" name="reason" maxlength="500" required></label>
+            <div><button class="btn btn--primary" type="submit" name="decision" value="Declined">Decline request</button></div>
+        </form></div>
+    </dialog>
+}
+<section class="account-workspace__card conversation" aria-labelledby="messages-title">
+    <h2 id="messages-title">Activity messages</h2>
     @if (Model.Messages.Count == 0) { <p>Ask about the activity, timing or group arrangements here.</p> }
     <ol class="hosting-messages">
         @foreach (var message in Model.Messages)
@@ -16,7 +91,7 @@
             </li>
         }
     </ol>
-    <form method="post" action="/agencyDashboard/package-studio/activity/@request.RequestId/messages" class="hosting-compose">
+    <form method="post" action="/agency/activity/@request.RequestId/messages" class="hosting-compose">
         @Html.AntiForgeryToken()
         <label for="activity-compose">Your message</label>
         <textarea class="input" id="activity-compose" name="body" maxlength="2000" rows="2" dir="auto" required></textarea>

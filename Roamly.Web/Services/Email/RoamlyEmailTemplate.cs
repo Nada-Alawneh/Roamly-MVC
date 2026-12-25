@@ -13,7 +13,7 @@ internal static class RoamlyEmailTemplate
         var hello = arabic ? "أهلًا" : "Hi";
         var footer = arabic ? "روملي · رحلة من كل العالم إلى الأردن" : "Roamly · From the whole world to Jordan";
         var greeting = string.IsNullOrWhiteSpace(name) ? "" :
-            $"""<p style="margin:0 0 12px">{hello} {encode.Encode(name)},</p>""";
+            $"""<p style="margin:0 0 12px">{hello} {encode.Encode(name)}{(arabic ? "،" : ",")}</p>""";
         var button = string.IsNullOrWhiteSpace(actionLabel) || !Uri.TryCreate(actionUrl, UriKind.Absolute, out var destination) ||
             destination.Scheme is not ("http" or "https")
             ? "" :

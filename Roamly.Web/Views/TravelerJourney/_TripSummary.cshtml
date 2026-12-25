@@ -31,7 +31,7 @@
             }
             @if (Model.Budget is not null)
             {
-                <div><dt>Budget for each booking</dt><dd data-text-en="@Model.Budget JOD" data-text-ar="@ItineraryDay.ArabicDigits(Model.Budget) دينار">@Model.Budget JOD</dd></div>
+                <div><dt>Highest price for one booking</dt><dd>@Model.Budget JOD</dd></div>
             }
             @if (wishes.EasyWalking || wishes.AvoidWater)
             {

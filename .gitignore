@@ -12,3 +12,4 @@ appsettings.*.Local.json
 .env.*
 Roamly.Web/App_Data/community/
 Roamly.Web/App_Data/photos/
+Roamly.Web/App_Data/exchange-rates.json

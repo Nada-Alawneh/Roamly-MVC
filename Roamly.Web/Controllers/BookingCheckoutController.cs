@@ -48,7 +48,7 @@ public sealed class BookingCheckoutController(RoamlyDbContext db, UserManager<Ro
     [HttpPost("{id:guid}/status")]
     public async Task<IActionResult> Status(Guid id, CancellationToken ct) => await Gateway(id, true, ct);
 
-    [HttpPost("{id:guid}/simulation")]
+    [HttpPost("{id:guid}/pay")]
     public async Task<IActionResult> Simulate(Guid id, string scenario, CancellationToken ct)
     {
         if (!Simulation) return NotFound();
@@ -78,15 +78,15 @@ public sealed class BookingCheckoutController(RoamlyDbContext db, UserManager<Ro
             return LocalRedirect($"/agreements/booking/{id}");
         }
         // A confirmed payment has its own message on the page.
-        if (code == "Submitted") TempData["HostingNotice"] = "JoPACC sandbox request recorded. Settlement is unverified.";
+        if (code == "Submitted") TempData["HostingNotice"] = "Your JoPACC payment request was sent.";
         else if (code != "Confirmed") TempData["HostingError"] = code switch
         {
             "Declined" => "The payment was declined. The reservation is still pending.",
             "Abandoned" => "The checkout was abandoned. The reservation remains available until its hold ends.",
             "Mismatch" => "Payment details did not match. The reservation was not confirmed.",
             "AllocationUnavailable" => "The agreed dates, group size or amounts need review before payment.",
-            "GatewayPending" => "This reservation already has a JoPACC sandbox request.",
-            "GatewayUnavailable" => "The JoPACC sandbox could not verify this request. Try again.",
+            "GatewayPending" => "This reservation already has a JoPACC payment request.",
+            "GatewayUnavailable" => "JoPACC could not verify this request. Try again.",
             _ => "This reservation is closed for payment."
         };
         return RedirectToAction(nameof(Index), new { id });

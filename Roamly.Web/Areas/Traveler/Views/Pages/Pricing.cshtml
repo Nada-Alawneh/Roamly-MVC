@@ -5,55 +5,81 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pricing · Roamly</title>
-  <meta name="description" content="Planning trips is free for travelers. See the plans for suppliers and travel agencies.">
-  <link rel="icon" type="image/png" href="/shared/assets/img/logo.png">
+  <meta name="description" content="Planning trips is free for travelers and hosting is free for local hosts. See the plans for suppliers and travel agencies.">
+  <link rel="icon" type="image/png" href="~/shared/assets/img/logo.png" asp-append-version="true">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
   <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/layout.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true">
-  <link rel="stylesheet" href="/travelerDashboard/css/pricing.css" asp-append-version="true">
+  <link rel="stylesheet" href="/traveler/css/pricing.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/jopacc-checkout.css">
   <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
 <script src="/shared/js/platform.js" asp-append-version="true" defer></script></head>
 <body>
+    @await Html.PartialAsync("_Splash", false)
   @await Html.PartialAsync("_TravelerHeader")
 
   <main id="main" tabindex="-1">
     <section class="page-hero page-hero--center">
       <div class="container page-hero__inner">
         <p class="eyebrow">Pricing</p>
-        <h1 class="page-hero__title">Free for travelers, clear for partners</h1>
-        <p class="page-hero__lead">Travelers pay only for what they book. Suppliers and agencies choose a plan to publish and receive bookings.</p>
-        <nav class="pricing-audiences" aria-label="Plan types" data-pricing-audiences><a class="btn btn--soft" href="#traveler-plans" aria-current="true">Traveler pricing</a><a class="btn btn--soft" href="#supplier-plans">Supplier pricing</a><a class="btn btn--soft" href="#agency-plans">Agency pricing</a></nav>
+        <h1 class="page-hero__title">Free for travelers and hosts, clear for partners</h1>
+        <p class="page-hero__lead">Travelers pay only for what they book. Local hosts pay nothing. Suppliers and agencies choose a plan.</p>
+        <nav class="pricing-audiences" aria-label="Plan types" data-pricing-audiences><a class="btn btn--soft" href="#traveler-plans" aria-current="true">Traveler pricing</a><a class="btn btn--soft" href="#supplier-plans">Supplier pricing</a><a class="btn btn--soft" href="#agency-plans">Agency pricing</a><a class="btn btn--soft" href="#host-plans">Local host pricing</a></nav>
       </div>
     </section>
 
     <div class="container container--narrow page-main pricing-main">
       <section id="traveler-plans" aria-labelledby="traveler-plans-title">
       <h2 id="traveler-plans-title">Traveler pricing</h2>
-      <p>There is no traveler subscription. You pay only when you book a service or package.</p>
-      <div class="plans plans--single">
-        <article class="card plan-card">
-          <div class="plan-card__body">
-            <h3 class="plan-card__name">Trip planning</h3>
-            <p class="plan-card__price"><span class="plan-card__amount">Free</span></p>
-            <ul class="plan-card__features">
-              <li>Create, save and edit as many itineraries as you like</li>
-              <li>See offers that match your trip</li>
-              <li>When you book, you pay the price shown on the offer</li>
-            </ul>
-          </div>
-          @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Traveler"))
-          {
+        <ol class="plan-facts">
+          <li><strong>1. Open your account</strong><span>Free, with no subscription</span></li>
+          <li><strong>2. Plan your trip</strong><span>Free, as many times as you like</span></li>
+          <li><strong>3. Book what you like</strong><span>Pay only the price shown on the offer</span></li>
+        </ol>
+        <div class="plans">
+          <article class="card plan-card">
+            <div class="plan-card__body">
+              <span class="pill pill--slate">Your account</span>
+              <h3 class="plan-card__name">Traveler Account</h3>
+              <p class="plan-card__price"><span class="plan-card__amount">Free</span></p>
+              <ul class="plan-card__features"><li>Message suppliers and travel agencies</li><li>Share your moments with the community</li></ul>
+            </div>
+            @if (User.Identity?.IsAuthenticated != true) {
+              <a class="btn btn--soft btn--block plan-card__cta" href="/sign-in?register=traveler">Create a traveler account</a>
+            } else if (User.IsInRole("Traveler")) {
+              <a class="btn btn--soft btn--block plan-card__cta" href="/jordan/my-trips">Open My Trips</a>
+            } else { <p class="plan-card__note">For traveler accounts</p> }
+          </article>
+          <article class="card plan-card plan-card--featured">
+            <div class="plan-card__body">
+              <span class="pill pill--amber-outline">Trip planning</span>
+              <h3 class="plan-card__name">Trip Itinerary</h3>
+              <p class="plan-card__price"><span class="plan-card__amount">Free</span></p>
+              <ul class="plan-card__features"><li>Create, save and edit as many itineraries as you like</li><li>See offers that match your trip</li></ul>
+            </div>
+            @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Traveler")) {
               <a class="btn btn--primary btn--block plan-card__cta" href="/jordan/plan">Plan my trip</a>
-          }
-          else { <p class="plan-card__note">For traveler accounts</p> }
-        </article>
-      </div>
+            } else { <p class="plan-card__note">For traveler accounts</p> }
+          </article>
+          <article class="card plan-card">
+            <div class="plan-card__body">
+              <span class="pill pill--sky">Pay per booking</span>
+              <h3 class="plan-card__name">Services and packages</h3>
+              <p class="plan-card__price"><span class="plan-card__amount plan-card__amount--words">Offer price</span></p>
+              <ul class="plan-card__features"><li>You pay after both sides sign the agreement</li><li>If your refund request is approved, you get the full amount back</li></ul>
+            </div>
+            <a class="btn btn--soft btn--block plan-card__cta" href="/jordan/offers">Browse offers</a>
+          </article>
+        </div>
       </section>
       <section id="supplier-plans" aria-labelledby="supplier-plans-title" hidden>
         <h2 id="supplier-plans-title">Supplier plans</h2>
-        <p>Pay $33 once to open your supplier account. Choose a monthly or annual subscription when you’re ready to accept bookings. Roamly takes 20% of each completed booking.</p>
+        <ol class="plan-facts">
+          <li><strong>1. Open your account</strong><span>$33, paid once</span></li>
+          <li><strong>2. Choose a subscription</strong><span>Monthly or annual, when you are ready for bookings</span></li>
+          <li><strong>3. Receive bookings</strong><span>Roamly takes 20% of each completed booking</span></li>
+        </ol>
         <div class="plans">
           <article class="card plan-card">
             <div class="plan-card__body">
@@ -63,7 +89,7 @@
               <ul class="plan-card__features"><li>Register your supplier account</li><li>Publishing requires an active subscription</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
-              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Register as a supplier</a>
+              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/sign-in?register=supplier")">Register as a supplier</a>
             } else {
               <p class="plan-card__note">For supplier accounts</p>
             }
@@ -76,7 +102,7 @@
               <ul class="plan-card__features"><li>Publish experiences and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
-              <a class="btn btn--primary btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Choose monthly plan</a>
+              <a class="btn btn--primary btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/sign-in?register=supplier")">Choose monthly plan</a>
             } else {
               <p class="plan-card__note">For supplier accounts</p>
             }
@@ -89,7 +115,7 @@
               <ul class="plan-card__features"><li>Publish experiences and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
-              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=supplier")">Choose annual plan</a>
+              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Supplier") ? "/subscriptions" : "/sign-in?register=supplier")">Choose annual plan</a>
             } else {
               <p class="plan-card__note">For supplier accounts</p>
             }
@@ -98,7 +124,11 @@
       </section>
       <section id="agency-plans" aria-labelledby="agency-plans-title" hidden>
         <h2 id="agency-plans-title">Agency plans</h2>
-        <p>Pay $33 once to open your travel agency account. Choose a monthly or annual subscription when you’re ready to accept bookings. Roamly takes 20% of each completed booking.</p>
+        <ol class="plan-facts">
+          <li><strong>1. Open your account</strong><span>$33, paid once</span></li>
+          <li><strong>2. Choose a subscription</strong><span>Monthly or annual, when you are ready for bookings</span></li>
+          <li><strong>3. Receive bookings</strong><span>Roamly takes 20% of each completed booking</span></li>
+        </ol>
         <div class="plans">
           <article class="card plan-card">
             <div class="plan-card__body">
@@ -108,7 +138,7 @@
               <ul class="plan-card__features"><li>Register your travel agency account</li><li>Publishing requires an active subscription</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
-              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Pay agency registration</a>
+              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/sign-in?register=agency")">Pay agency registration</a>
             } else {
               <p class="plan-card__note">For agency accounts</p>
             }
@@ -121,7 +151,7 @@
               <ul class="plan-card__features"><li>Publish packages and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
-              <a class="btn btn--primary btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Choose monthly plan</a>
+              <a class="btn btn--primary btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/sign-in?register=agency")">Choose monthly plan</a>
             } else {
               <p class="plan-card__note">For agency accounts</p>
             }
@@ -134,11 +164,48 @@
               <ul class="plan-card__features"><li>Publish packages and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
-              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/travelerDashboard/sign-in.html?register=agency")">Choose annual plan</a>
+              <a class="btn btn--soft btn--block plan-card__cta" href="@(User.IsInRole("Agency") ? "/subscriptions" : "/sign-in?register=agency")">Choose annual plan</a>
             } else {
               <p class="plan-card__note">For agency accounts</p>
             }
           </article>
+        </div>
+      </section>
+      <section id="host-plans" aria-labelledby="host-plans-title" hidden>
+        <h2 id="host-plans-title">Local host pricing</h2>
+        <p>Opening your home costs you nothing. You receive the full fee you agree on with the supplier.</p>
+        <div class="plans">
+          <article class="card plan-card">
+            <div class="plan-card__body">
+              <span class="pill pill--slate">Registration</span>
+              <h3 class="plan-card__name">Host Registration</h3>
+              <p class="plan-card__price"><span class="plan-card__amount">Free</span></p>
+              <ul class="plan-card__features"><li>Tell us about your home and your dishes</li><li>We review your request and reply by email</li></ul>
+            </div>
+          </article>
+          <article class="card plan-card plan-card--featured">
+            <div class="plan-card__body">
+              <span class="pill pill--amber-outline">Subscription</span>
+              <h3 class="plan-card__name">Host Account</h3>
+              <p class="plan-card__price"><span class="plan-card__amount">Free</span></p>
+              <ul class="plan-card__features"><li>Receive requests from suppliers</li><li>You decide which requests to accept</li></ul>
+            </div>
+          </article>
+          <article class="card plan-card">
+            <div class="plan-card__body">
+              <span class="pill pill--sky">Your fee</span>
+              <h3 class="plan-card__name">Hosting Fee</h3>
+              <p class="plan-card__price"><span class="plan-card__amount">100%</span><span class="plan-card__unit">yours</span></p>
+              <ul class="plan-card__features"><li>Both sides sign the agreement first</li><li>Roamly takes no commission from your fee</li></ul>
+            </div>
+          </article>
+        </div>
+        <div class="pricing-host-cta">
+          @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Host")) {
+            <a class="btn btn--primary" href="@(User.IsInRole("Host") ? "/hosting/overview" : "/sign-in?register=host")">@(User.IsInRole("Host") ? "Open my dashboard" : "Register as a host")</a>
+          } else {
+            <p class="plan-card__note">For local host accounts</p>
+          }
         </div>
       </section>
     </div>

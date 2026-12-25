@@ -41,11 +41,14 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
     private string? SiteUrl()
     {
         var configured = configuration["Site:SignInUrl"];
-        if (!Uri.TryCreate(configured, UriKind.Absolute, out var site) || !site.IsLoopback) return configured;
+        if (!Uri.TryCreate(configured, UriKind.Absolute, out var site)) return configured;
+        // Older settings may still name the page used before the move to MVC. Emails always open the page of today.
+        site = new UriBuilder(site) { Path = "/sign-in", Query = "" }.Uri;
+        if (!site.IsLoopback) return site.AbsoluteUri;
         var local = (server.Features.Get<IServerAddressesFeature>()?.Addresses ?? [])
             .Select(address => Uri.TryCreate(address, UriKind.Absolute, out var parsed) ? parsed : null)
             .Where(address => address is { IsLoopback: true }).Select(address => address!).ToList();
-        if (local.Count == 0 || local.Any(address => address.Port == site.Port)) return configured;
+        if (local.Count == 0 || local.Any(address => address.Port == site.Port)) return site.AbsoluteUri;
         var actual = local.OrderBy(address => address.Scheme == Uri.UriSchemeHttp ? 0 : 1).First();
         return new UriBuilder(site) { Scheme = actual.Scheme, Port = actual.Port }.Uri.AbsoluteUri;
     }
@@ -132,7 +135,7 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
                         {
                             var otp = await scope.ServiceProvider.GetRequiredService<EmailCodeService>().IssueAsync(user);
                             var minutes = (int)EmailCodeService.Lifetime.TotalMinutes;
-                            var codePage = QueryHelpers.AddQueryString(new Uri(site, "/travelerDashboard/sign-in.html").AbsoluteUri, "step", "code");
+                            var codePage = QueryHelpers.AddQueryString(new Uri(site, "/sign-in").AbsoluteUri, "step", "code");
                             await sender.SendAsync(item.Email, arabic ? "رمز روملي" : "Your Roamly code",
                                 arabic ? $"الرمز: {otp}\nصالح لمدة {minutes} دقائق ولمرة وحدة. ما تشاركه مع حدا.\nإذا ما طلبته، تجاهل الرسالة."
                                     : $"Code: {otp}\nIt works once, for {minutes} minutes. Never share it with anyone.\nIf you didn’t request it, ignore this email.",

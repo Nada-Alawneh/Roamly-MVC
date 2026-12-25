@@ -1,6 +1,6 @@
 @model IReadOnlyList<Roamly.Web.Controllers.JordanFoodController.Dish>
 @{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Our Food"; }
-@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/jordan-food.css" asp-append-version="true"> }
+@section Styles { <link rel="stylesheet" href="/traveler/css/jordan-food.css" asp-append-version="true"> }
 <div class="food-page" lang="ar" dir="rtl" data-localized-content data-page-title="Our Food · Roamly" data-page-title-ar="أكلاتنا · روملي">
     <section class="food-hero" aria-labelledby="food-title" data-food-carousel tabindex="0">
         <div class="food-hero__copy">
@@ -43,11 +43,13 @@
                 <p class="food-story__subtitle">@dish.Subtitle</p>
                 <p>@dish.Story</p>
                 <p class="food-story__ingredients">@dish.Ingredients</p>
-                @if(dish.Source is string source)
-                {
-                    <p><a href="@source" target="_blank" rel="noopener noreferrer">@(dish.Id == "galayet" ? "اقرأ مقابلة جلالة الملك" : "اقرأ حكاية المنسف لدى اليونسكو")</a></p>
-                }
-                <button class="btn btn--soft food-pick" type="button" data-food-pick="@dish.Id" aria-pressed="false">أضف للسفرة</button>
+                <div class="food-story__actions">
+                    @if(dish.Video is string video)
+                    {
+                        <button class="btn btn--primary" type="button" data-film-open="food-film-@dish.Id" data-food-video><i class="fa-solid fa-play" aria-hidden="true"></i> <span>اسمعها من الملك عبدالله الثاني</span></button>
+                    }
+                    <button class="btn btn--soft food-pick" type="button" data-food-pick="@dish.Id" aria-pressed="false">أضف للسفرة</button>
+                </div>
             </div>
         </article>
     }
@@ -69,4 +71,8 @@
         <ul class="food-tray" aria-label="الأكلات المختارة" data-food-tray></ul>
     </section>
 </div>
-@section Scripts { <script src="/travelerDashboard/js/jordan-food.js" asp-append-version="true" defer></script> }
+@foreach (var dish in Model.Where(row => row.Video is not null))
+{
+    @await Html.PartialAsync("_TravelFilm", ("food-film-" + dish.Id, dish.Video!.Split('/')[^1], "King Abdullah II and galayet bandora", true))
+}
+@section Scripts { <script src="/shared/js/travel-film.js" asp-append-version="true" defer></script> <script src="/traveler/js/jordan-food.js" asp-append-version="true" defer></script> }

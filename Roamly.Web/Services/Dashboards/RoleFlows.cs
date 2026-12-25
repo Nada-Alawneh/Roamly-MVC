@@ -47,14 +47,14 @@ public static class RoleFlows
         ];
         if (partner)
         {
-            steps.Add(new(role, T("Pay the registration fee", "دفع رسوم التسجيل"), T("Paid once. The payment is a simulation.", "بتندفع مرة وحدة. الدفع محاكاة."),
+            steps.Add(new(role, T("Pay the registration fee", "دفع رسوم التسجيل"), T("Paid once.", "بتندفع مرة وحدة."),
                 T("Manage subscription", "إدارة الاشتراك"), "/subscriptions", T("Paid", "مدفوع")));
             steps.Add(new(role, T("Choose the monthly or annual plan", "اختيار الاشتراك الشهري أو السنوي"), T("Nothing can be published without an active plan.", "بدون اشتراك فعّال ما بتقدر تنشر."),
                 T("Manage subscription", "إدارة الاشتراك"), "/subscriptions", T("Active", "نشط"), T("The plan ends: renew it to keep publishing.", "إذا خلص الاشتراك: جدّده عشان تضل تنشر.")));
         }
         if (role == "Supplier")
             steps.Add(new("Supplier", T("Add a service and publish it", "إضافة خدمة ونشرها"), T("Save it, check it, then publish it for travelers.", "احفظها وراجعها، وبعدين انشرها للمسافرين."),
-                T("Services", "الخدمات"), "/supplierDashboard/catalog", T("Published", "منشورة")));
+                T("Services", "الخدمات"), "/supplier", T("Published", "منشورة")));
         if (role == "Host")
             steps.Add(new("Host", T("Keep your profile ready", "تجهيز ملفك"), T("Your dishes, photos and days appear to suppliers.", "أطباقك وصورك وأيامك بتظهر للمزوّدين."),
                 T("My Profile", "ملفي الشخصي"), "/hosting/profile", T("Ready for requests", "جاهزة للطلبات")));
@@ -79,8 +79,8 @@ public static class RoleFlows
             : role == "Agency" ? T("The agency signs", "توقيع المكتب") : T("The supplier signs", "توقيع المزوّد");
         var page = role switch
         {
-            "Supplier" => (T("Service bookings", "حجوزات الخدمات"), "/supplierDashboard/catalog/bookings"),
-            "Agency" => (T("Package reservations", "حجوزات الباقات"), "/agencyDashboard/package-studio/bookings"),
+            "Supplier" => (T("Service bookings", "حجوزات الخدمات"), "/supplier/bookings"),
+            "Agency" => (T("Package reservations", "حجوزات الباقات"), "/agency/bookings"),
             _ => (T("My Trips", "رحلاتي"), "/jordan/my-trips")
         };
         return new("booking", T("A booking", "الحجز"), T("Signing and payment must finish within 24 hours.", "التوقيع والدفع لازم يخلصوا خلال 24 ساعة."),
@@ -90,7 +90,7 @@ public static class RoleFlows
             new("Traveler", T("The traveler signs the agreement", "توقيع المسافر على الاتفاقية"), T("Read the terms and sign on screen.", "قراءة الشروط والتوقيع على الشاشة.")),
             new(seller, sellerName, T("The same agreement, signed by the other side.", "نفس الاتفاقية، بيوقعها الطرف التاني."), role == "Traveler" ? null : page.Item1, role == "Traveler" ? null : page.Item2,
                 Otherwise: T("Not finished in 24 hours: the reservation expires. The traveler can also cancel before paying.", "إذا ما خلصت خلال 24 ساعة: بينتهي الحجز. والمسافر بيقدر يلغي قبل الدفع.")),
-            new("Traveler", T("Pay the total", "دفع المبلغ"), T("One payment, simulated. No real money moves.", "دفعة وحدة، محاكاة. ما بتتحرك مصاري حقيقية."), Status: T("Confirmed", "مؤكّد")),
+            new("Traveler", T("Pay the total", "دفع المبلغ"), T("One payment for the whole booking.", "دفعة وحدة لكل الحجز."), Status: T("Confirmed", "مؤكّد")),
             new("Roamly", T("Invoices and transfer", "الفواتير والتحويل"), T("The traveler gets an invoice. 80% is recorded for the provider and 20% is Roamly's commission.", "المسافر بتوصله فاتورة. 80% بتتسجل لمقدّم الخدمة و20% عمولة روملي."),
                 T("Billing and receipts", "الفواتير والإيصالات"), "/billing", T("Transferred", "تم التحويل"))
         ]);
@@ -99,10 +99,10 @@ public static class RoleFlows
     private static Flow AgencyActivity(string role) => new("activity", T("A request from a travel agency", "طلب من مكتب سياحة وسفر"), T("The agency adds your activity to its package.", "المكتب بيضيف نشاطك على باقته."),
     [
         new("Agency", T("Send the request", "إرسال الطلب"), T("Day, time, place and number of guests.", "اليوم والساعة والمكان وعدد الأشخاص."), Status: T("Waiting for your price", "بانتظار سعرك")),
-        new("Supplier", T("Send the price", "إرسال السعر"), T("One price for the whole group.", "سعر واحد للمجموعة كلها."), T("Agency activity requests", "طلبات الأنشطة من المكاتب"), "/agencyDashboard/package-studio/supplier",
+        new("Supplier", T("Send the price", "إرسال السعر"), T("For each traveler or for the whole group, as the request says.", "لكل مسافر أو للمجموعة كلها، حسب الطلب."), T("Agency activity requests", "طلبات الأنشطة من المكاتب"), "/agency/supplier",
             T("Price sent", "وصل عرض سعر"), T("You cannot do it: decline with a reason.", "إذا ما بتقدر: ارفض مع السبب.")),
         new("Agency", T("Agree to the price", "الموافقة على السعر"), T("The activity is added to that day.", "النشاط بينضاف على اليوم المطلوب."), Status: T("Confirmed", "مؤكّد")),
-        new("Supplier", T("Both sign the agreement", "توقيع الطرفين على الاتفاقية"), T("You and the agency sign the same page.", "إنت والمكتب بتوقعوا نفس الاتفاقية."), T("Agency activity requests", "طلبات الأنشطة من المكاتب"), "/agencyDashboard/package-studio/supplier")
+        new("Supplier", T("Both sign the agreement", "توقيع الطرفين على الاتفاقية"), T("You and the agency sign the same page. Travelers can book only after that.", "إنت والمكتب بتوقعوا نفس الاتفاقية، والمسافر ما بيقدر يحجز إلا بعدها."), T("Agency activity requests", "طلبات الأنشطة من المكاتب"), "/agency/supplier")
     ]);
 
     private static Flow Hosting(string role) => new("hosting", T("A hosting request", "طلب استضافة"), T("A supplier asks a local host to cook for guests.", "المزوّد بيطلب من مضيفة محلية تطبخ للضيوف."),
@@ -112,19 +112,19 @@ public static class RoleFlows
         new("Host", T("Ask and answer in the chat, then accept", "الاستفسار بالمحادثة، وبعدين القبول"), T("Both sides can write and attach photos.", "الطرفين بيقدروا يكتبوا ويرفقوا صور."),
             role == "Host" ? T("My requests", "طلباتي") : T("Hosting requests", "طلبات الاستضافة"), "/hosting", T("Accepted", "مقبول"),
             T("Rejected: the host writes the reason.", "إذا انرفض: المضيفة بتكتب السبب.")),
-        new(role, T("Both sign the agreement", "توقيع الطرفين على الاتفاقية"), T("The supplier and the host each sign.", "المزوّد والمضيفة كل واحد بيوقّع."),
+        new(role, T("Both sign the agreement", "توقيع الطرفين على الاتفاقية"), T("The supplier and the host each sign. The dish is sold only after that.", "المزوّد والمضيفة كل واحد بيوقّع، والأكلة ما بتنباع إلا بعدها."),
             role == "Host" ? T("My requests", "طلباتي") : T("Hosting requests", "طلبات الاستضافة"), "/hosting"),
-        new("Supplier", T("Publish the cooking experience", "نشر تجربة الطبخ"), T("The supplier turns the request into a service travelers can book. The host pays nothing and receives the full fee.", "المزوّد بيحوّل الطلب لخدمة بيحجزها المسافر. المضيفة ما بتدفع إشي وأجرها كامل."),
-            role == "Supplier" ? T("Services", "الخدمات") : null, role == "Supplier" ? "/supplierDashboard/catalog" : null, T("Published", "منشورة"))
+        new("Supplier", T("Publish the cooking experience", "نشر تجربة الطبخ"), T("The supplier sells it as a service, or gives it to a travel agency inside a package. The host pays nothing and receives the full fee.", "المزوّد بيعرضها كخدمة لحالها، أو بيعطيها لمكتب ضمن باقة. المضيفة ما بتدفع إشي وأجرها كامل."),
+            role == "Supplier" ? T("Services", "الخدمات") : null, role == "Supplier" ? "/supplier" : null, T("Published", "منشورة"))
     ]);
 
     private static Flow Package() => new("package", T("Building a package", "تجهيز باقة"), T("From a draft until travelers can book it.", "من المسودة لحد ما يحجزها المسافر."),
     [
-        new("Agency", T("Create the package", "إنشاء الباقة"), T("Name, dates, price and number of seats.", "الاسم والتواريخ والسعر وعدد المقاعد."), T("Packages", "الباقات"), "/agencyDashboard/package-studio/packages", T("Draft", "مسودة")),
-        new("Agency", T("Fill in every day", "تعبئة كل يوم"), T("Place, transport, and the hotel for each night.", "المكان والنقل والفندق لكل ليلة."), T("Packages", "الباقات"), "/agencyDashboard/package-studio/packages"),
+        new("Agency", T("Create the package", "إنشاء الباقة"), T("Name, dates, price and number of seats.", "الاسم والتواريخ والسعر وعدد المقاعد."), T("Packages", "الباقات"), "/agency/packages", T("Draft", "مسودة")),
+        new("Agency", T("Fill in every day", "تعبئة كل يوم"), T("Place, transport, and the hotel for each night.", "المكان والنقل والفندق لكل ليلة."), T("Packages", "الباقات"), "/agency/packages"),
         new("Agency", T("Ask suppliers for activities (optional)", "طلب أنشطة من المزوّدين (اختياري)"), T("The supplier sends a price and you agree to it, then both sign.", "المزوّد بيبعت سعر وإنت بتوافق، وبعدين الطرفين بيوقعوا."),
-            Status: T("Confirmed", "مؤكّد"), Otherwise: T("Every request must be confirmed or removed before publishing.", "كل طلب لازم يتأكد أو ينشال قبل النشر.")),
-        new("Agency", T("Publish the package", "نشر الباقة"), T("Needs an active plan.", "بدها اشتراك فعّال."), T("Packages", "الباقات"), "/agencyDashboard/package-studio/packages", T("Published", "منشورة"))
+            Status: T("Confirmed", "مؤكّد"), Otherwise: T("Publishing opens after both sign every activity. Not signed? Remove the activity.", "النشر بيفتح بعد ما الطرفين يوقّعوا كل نشاط. ما توقّع؟ شيل النشاط.")),
+        new("Agency", T("Publish the package", "نشر الباقة"), T("Needs an active plan.", "بدها اشتراك فعّال."), T("Packages", "الباقات"), "/agency/packages", T("Published", "منشورة"))
     ]);
 
     private static Flow PackageChange(string role) => new("change", T("Changing a package", "تعديل باقة"), T("Before booking, when the traveler wants something different.", "قبل الحجز، لما المسافر بده إشي مختلف."),
@@ -146,14 +146,14 @@ public static class RoleFlows
     private static Flow Review() => new("review", T("A new application", "طلب تسجيل جديد"), T("For suppliers, travel agencies and local hosts.", "للمزوّدين ومكاتب السياحة والمضيفات."),
     [
         new("Roamly", T("The application arrives", "وصول الطلب"), T("After the applicant confirms the email.", "بعد ما صاحب الطلب يأكّد بريده."), Status: T("Waiting for approval", "بانتظار الموافقة")),
-        new("Admin", T("Open the account", "فتح الحساب"), T("Read the details and the application messages.", "قراءة التفاصيل ورسائل الطلب."), T("Accounts and approvals", "الحسابات والموافقات"), "/adminDashboard/account-reviews"),
+        new("Admin", T("Open the account", "فتح الحساب"), T("Read the details and the application messages.", "قراءة التفاصيل ورسائل الطلب."), T("Accounts and approvals", "الحسابات والموافقات"), "/admin/account-reviews"),
         new("Admin", T("Approve, ask, or reject", "موافقة أو توضيح أو رفض"), T("Asking and rejecting need a reason. The applicant gets it by email.", "التوضيح والرفض لازم إلهم سبب، وبيوصل لصاحب الطلب على البريد."),
             Status: T("Approved", "تمت الموافقة"), Otherwise: T("Rejected: the decision is final.", "إذا مرفوض: القرار نهائي."))
     ]);
 
     private static Flow Suspension() => new("suspend", T("Suspending an account", "تعليق حساب"), T("For an account that breaks the rules. Admin accounts cannot be suspended.", "لحساب مخالف. حساب الأدمن ما بينعلّق."),
     [
-        new("Admin", T("Suspend with a reason", "التعليق مع السبب"), T("Sign-in stops and the offers are hidden.", "بيوقف تسجيل الدخول وبتختفي العروض."), T("Accounts and approvals", "الحسابات والموافقات"), "/adminDashboard/account-reviews", T("Suspended", "موقوف")),
-        new("Admin", T("Reactivate", "إعادة التفعيل"), T("The account works again.", "الحساب بيرجع يشتغل."), T("Accounts and approvals", "الحسابات والموافقات"), "/adminDashboard/account-reviews", T("Active", "نشط"))
+        new("Admin", T("Suspend with a reason", "التعليق مع السبب"), T("Sign-in stops and the offers are hidden.", "بيوقف تسجيل الدخول وبتختفي العروض."), T("Accounts and approvals", "الحسابات والموافقات"), "/admin/account-reviews", T("Suspended", "موقوف")),
+        new("Admin", T("Reactivate", "إعادة التفعيل"), T("The account works again.", "الحساب بيرجع يشتغل."), T("Accounts and approvals", "الحسابات والموافقات"), "/admin/account-reviews", T("Active", "نشط"))
     ]);
 }

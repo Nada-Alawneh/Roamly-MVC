@@ -1,30 +1,34 @@
-// Payment forms marked data-checkout are reviewed in a confirmation window before they are sent.
+// Paying looks the same everywhere: the card, one button, a short wait, then the result page.
 (function () {
+  const waiting = document.querySelector("[data-pay-wait]");
+  if (!waiting || !waiting.showModal) return;
   const dialog = document.querySelector("[data-pay-dialog]");
-  if (!dialog || !dialog.showModal) return;
-  const confirm = dialog.querySelector("[data-pay-confirm]");
-  const cancel = dialog.querySelector("[data-pay-cancel]");
-  const wait = dialog.querySelector("[data-pay-wait]");
-  let pending = null;
-  const reset = () => { confirm.disabled = cancel.disabled = false; wait.hidden = true; };
-  document.querySelectorAll("form[data-checkout]").forEach(form => form.addEventListener("submit", event => {
+  let pending = null, sending = false;
+  function send(form) {
+    if (sending) return;
+    sending = true;
+    if (dialog?.open) dialog.close();
+    waiting.showModal();
+    setTimeout(() => form.submit(), 1500);
+  }
+  waiting.addEventListener("cancel", event => event.preventDefault());
+  document.querySelectorAll("form[data-pay-now]").forEach(form => form.addEventListener("submit", event => {
     event.preventDefault();
-    pending = form;
-    const item = form.dataset.itemFrom ? document.querySelector(form.dataset.itemFrom) : null;
-    const name = dialog.querySelector("[data-pay-item]");
-    // An offer title is already in the right language; a plan name still needs translating.
-    name.toggleAttribute("data-user-content", Boolean(item));
-    name.textContent = item ? item.textContent.trim() : form.dataset.item || "";
-    dialog.querySelector("[data-pay-amount]").textContent = form.dataset.amount || "";
-    reset();
-    dialog.showModal();
+    send(form);
   }));
-  cancel.addEventListener("click", () => dialog.close());
-  confirm.addEventListener("click", () => {
-    if (!pending) return;
-    confirm.disabled = cancel.disabled = true;
-    wait.hidden = false;
-    pending.submit();
-  });
-  window.addEventListener("pageshow", () => { reset(); if (dialog.open) dialog.close(); });
+  // Plans: the card opens over the page for the plan that was chosen.
+  if (dialog) {
+    document.querySelectorAll("form[data-checkout]").forEach(form => form.addEventListener("submit", event => {
+      event.preventDefault();
+      pending = form;
+      const name = dialog.querySelector("[data-pay-item]");
+      name.removeAttribute("data-user-content");
+      name.textContent = form.dataset.item || "";
+      dialog.querySelector("[data-pay-amount]").textContent = form.dataset.amount || "";
+      dialog.showModal();
+    }));
+    dialog.querySelector("[data-pay-cancel]").addEventListener("click", () => dialog.close());
+    dialog.querySelector("[data-pay-confirm]").addEventListener("click", () => { if (pending) send(pending); });
+  }
+  window.addEventListener("pageshow", () => { sending = false; if (waiting.open) waiting.close(); if (dialog?.open) dialog.close(); });
 }());

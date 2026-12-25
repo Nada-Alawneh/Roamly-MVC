@@ -1,0 +1,70 @@
+/* Messages: the people on one side, the open chat beside them. On a phone, one of the two fills the page. */
+.messenger { display: grid; grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); block-size: calc(100dvh - 11.5rem); min-block-size: 30rem;
+  overflow: hidden; border: 1px solid #ded5c5; border-radius: 1.2rem; background: #fffdf8; }
+.messenger > * { min-inline-size: 0; min-block-size: 0; display: flex; flex-direction: column; }
+.messenger__people { border-inline-end: 1px solid #ecdfc4; }
+.messenger__tools { display: grid; gap: .6rem; padding: .9rem; border-block-end: 1px solid #ecdfc4; }
+.messenger__title { margin: 0; color: #101b30; font-size: 1.25rem; font-weight: 800; }
+.messenger__tools form { margin: 0; }
+.messenger__filters { display: flex; flex-wrap: wrap; gap: .35rem; }
+.messenger__filters a { padding: .3rem .75rem; border: 1px solid #e2d6bd; border-radius: 2rem; color: #344258; font-size: .85rem; font-weight: 600; }
+.messenger__filters a[aria-current] { border-color: #101b30; background: #101b30; color: #f5ce76; }
+.messenger__list { flex: 1; overflow-y: auto; margin: 0; padding: .4rem; list-style: none; }
+.messenger__list a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .65rem .6rem; border-radius: .9rem; color: #101b30; }
+.messenger__list a:hover { background: #f7efdf; }
+.messenger__list a[aria-current] { background: #f5dfb4; }
+.messenger__who, .messenger__side { display: grid; gap: .15rem; min-inline-size: 0; }
+.messenger__who strong { font-weight: 700; justify-self: start; max-inline-size: 100%; }
+.messenger__preview { overflow: hidden; color: #5a6272; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.is-unread .messenger__preview { color: #101b30; font-weight: 700; }
+.messenger__side { justify-items: end; color: #5a6272; font-size: .78rem; }
+.messenger__side b, .messenger__topics b { min-inline-size: 1.4rem; padding: .05rem .4rem; border-radius: 1rem; background: #c0392b; color: #fff; font-size: .78rem; text-align: center; }
+.messenger__none { padding: 1.5rem 1rem; color: #5a6272; text-align: center; }
+.messenger__blank { display: grid; place-content: center; justify-items: center; gap: .5rem; block-size: 100%; padding: 1rem; color: #5a6272; text-align: center; }
+.messenger__blank svg { inline-size: 3rem; block-size: 3rem; color: #c49a49; }
+.messenger__blank :is(h2, p) { margin: 0; }
+.messenger__head { display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; border-block-end: 1px solid #ecdfc4; }
+.messenger__head > div { flex: 1; min-inline-size: 0; }
+.messenger__head :is(h2, p) { margin: 0; }
+.messenger__head h2 { overflow: hidden; font-size: 1.1rem; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+.messenger__head p { color: #7a5a14; font-size: .85rem; }
+.messenger__back { display: none; }
+.messenger__delete { display: grid; place-items: center; flex: none; inline-size: 2.6rem; block-size: 2.6rem; border: 1px solid #e7c3bd; border-radius: 50%; background: #fdf3f1; color: #9b2c20; cursor: pointer; }
+.messenger__delete:hover { background: #9b2c20; color: #fff; }
+.messenger__topics { display: flex; flex: none; gap: .4rem; overflow-x: auto; padding: .55rem 1rem; background: #fbf6ea; }
+.messenger__topics:not(:has(a)) { display: none; }
+.messenger__topics a { display: flex; flex: none; align-items: center; gap: .4rem; padding: .3rem .8rem; border: 1px solid #e2d6bd; border-radius: 2rem; background: #fffdf8; color: #344258; font-size: .85rem; }
+.messenger__topics a[aria-current] { border-color: #c49a49; background: #f5dfb4; color: #101b30; }
+.messenger__scroll { flex: 1; min-block-size: 0; overflow-y: auto; padding: 1rem; }
+.messenger__scroll ol { display: flex; flex-direction: column; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.messenger__day { align-self: center; padding: .2rem .8rem; border-radius: 1rem; background: #f2ead9; color: #62573e; font-size: .8rem; }
+.bubble { align-self: flex-start; max-inline-size: min(78%, 34rem); padding: .55rem .9rem .4rem; border-radius: 1.2rem; border-end-start-radius: .3rem; background: #f1e9d8; color: #101b30; overflow-wrap: anywhere; }
+.bubble--mine { align-self: flex-end; border-radius: 1.2rem; border-end-end-radius: .3rem; background: #101b30; color: #fff; }
+.bubble--next { margin-block-start: -.35rem; }
+.bubble p { margin: 0; line-height: 1.6; white-space: pre-wrap; }
+.bubble time { display: block; margin-block-start: .1rem; font-size: .72rem; opacity: .7; text-align: end; }
+.messenger__seen { align-self: flex-end; margin-block-start: -.35rem; color: #7b705a; font-size: .78rem; }
+.messenger__hello { margin: 2rem 0; color: #5a6272; text-align: center; }
+.messenger__asked { margin-block-end: 1rem; padding: .8rem 1rem; border: 1px solid #c49a49; border-radius: .9rem; background: #fff6e2; }
+.messenger__asked p { margin: .2rem 0 0; }
+.messenger__compose { display: flex; align-items: flex-end; gap: .5rem; margin: 0; padding: .7rem .9rem; border-block-start: 1px solid #ecdfc4; }
+.messenger__compose textarea { flex: 1; min-inline-size: 0; max-block-size: 9rem; padding: .65rem 1rem; border: 1.5px solid #d9c08c; border-radius: 1.4rem; background: #fff; color: #101b30; font: inherit; resize: none; }
+.messenger__compose textarea:focus { border-color: #101b30; outline: 0; }
+.messenger__compose button { display: grid; place-items: center; padding: 0; flex: none; inline-size: 2.9rem; block-size: 2.9rem; border: 0; border-radius: 50%; background: #c49a49; color: #101b30; cursor: pointer; }
+.messenger__compose button:disabled { opacity: .5; }
+[dir="rtl"] .messenger__compose svg { transform: scaleX(-1); }
+.messenger__confirm { margin: auto; max-inline-size: 24rem; padding: 1.4rem; border: 1px solid #c49a49; border-radius: 1.1rem; background: #fffdf8; color: #101b30; text-align: start; }
+.messenger__confirm::backdrop { background: rgb(16 27 48 / .55); }
+.messenger__confirm :is(h2, p) { margin: 0 0 .7rem; }
+.messenger__confirm .btn--danger { background: #9b2c20; color: #fff; }
+.messenger__confirm div { display: flex; flex-wrap: wrap; gap: .6rem; }
+body:has(.messenger) :is(.workspace-footer, .site-footer, .roamly-ai-widget) { display: none !important; }
+@media (max-width: 52rem) {
+  .messenger { grid-template-columns: minmax(0, 1fr); block-size: calc(100dvh - 10rem); min-block-size: 24rem; }
+  .messenger__people { border: 0; }
+  .messenger--open .messenger__people, .messenger:not(.messenger--open) .messenger__chat { display: none; }
+  .messenger__back { display: grid; place-items: center; flex: none; inline-size: 2.4rem; block-size: 2.4rem; }
+  .messenger__head { gap: .5rem; padding: .6rem; }
+  .messenger__head .btn { min-block-size: 40px; padding: .35rem .8rem; font-size: .85rem; }
+  .bubble { max-inline-size: 86%; }
+}

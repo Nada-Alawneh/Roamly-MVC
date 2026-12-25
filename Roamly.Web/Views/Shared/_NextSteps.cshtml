@@ -21,18 +21,18 @@
         if (!active) steps.Add(("Activate your plan", false, "/subscriptions", "Choose a plan"));
         if (supplier)
         {
-            steps.Add(("Complete your company profile", !string.IsNullOrWhiteSpace(phone), "/supplierDashboard/catalog/profile", "Complete profile"));
+            steps.Add(("Complete your company profile", !string.IsNullOrWhiteSpace(phone), "/supplier/profile", "Complete profile"));
             steps.Add(("Publish your first service", await Db.SupplierServices.AnyAsync(row => row.SupplierId == me && row.Status == "Published", ct),
-                "/supplierDashboard/catalog#new-service", "Add service"));
+                "/supplier#new-service", "Add service"));
         }
         else
         {
-            steps.Add(("Complete your office profile", !string.IsNullOrWhiteSpace(phone), "/agencyDashboard/package-studio/profile", "Complete profile"));
+            steps.Add(("Complete your office profile", !string.IsNullOrWhiteSpace(phone), "/agency/profile", "Complete profile"));
             steps.Add(("Publish your first package", await Db.AgencyPackages.AnyAsync(row => row.AgencyId == me && row.Status == "Published", ct),
-                "/agencyDashboard/package-studio/packages#new-package", "Create package"));
+                "/agency/packages#new-package", "Create package"));
         }
         steps.Add(("Receive your first booking", await Db.Bookings.AnyAsync(row => row.PartnerId == me && row.Status == "Confirmed", ct),
-            supplier ? "/supplierDashboard/catalog/bookings" : "/agencyDashboard/package-studio/bookings", "View bookings"));
+            supplier ? "/supplier/bookings" : "/agency/bookings", "View bookings"));
     }
     else if (me != default && User.IsInRole("Host"))
     {

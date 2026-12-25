@@ -2,14 +2,14 @@
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Service assistant"; }
 <header class="workspace-page-heading">
     <div><h1>Service assistant</h1><p>Describe the experience you want to offer. Review the draft here before saving it to your services.</p></div>
-    <a class="btn btn--soft" href="/supplierDashboard/catalog#new-service">Create manually</a>
+    <a class="btn btn--soft" href="/supplier#new-service">Create manually</a>
 </header>
 <div class="supplier-assistant-grid">
     <section class="account-workspace__card">
         <ol class="inbox-messages supplier-assistant-messages" data-service-messages aria-live="polite">
             <li class="inbox-message"><p>Tell me where the experience takes place, who it is for, and what guests will do.</p></li>
         </ol>
-        <form action="/supplierDashboard/service-assistant" method="post" class="account-workspace__review hosting-form" data-service-chat>
+        <form action="/supplier/service-assistant" method="post" class="account-workspace__review hosting-form" data-service-chat>
             @Html.AntiForgeryToken()
             <label class="hosting-form__wide">Your message <textarea class="input" name="question" required maxlength="1600" rows="3" dir="auto"></textarea></label>
             <p data-service-progress role="status" hidden>Preparing your suggestion…</p>
@@ -18,7 +18,7 @@
     </section>
     <section class="account-workspace__card" data-service-draft-panel hidden>
         <h2>Service draft</h2>
-        <form method="post" action="/supplierDashboard/catalog/service" class="account-workspace__review hosting-form" data-service-draft>
+        <form method="post" action="/supplier/service" class="account-workspace__review hosting-form" data-service-draft>
             @Html.AntiForgeryToken()
             <label class="hosting-form__wide">Service name <input name="title" class="input" required maxlength="160" dir="auto"></label>
             <label class="hosting-form__wide">Public description <textarea name="description" class="input" required rows="4" maxlength="2000" dir="auto"></textarea></label>

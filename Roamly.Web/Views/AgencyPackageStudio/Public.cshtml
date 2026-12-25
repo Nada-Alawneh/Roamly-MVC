@@ -13,6 +13,7 @@
     var area = ViewData["Area"] as Roamly.Web.Services.Itineraries.JordanStops.Area;
     // "All offers" appears only when a destination or a search brought both kinds together.
     var tabs = new List<(string? Value, string Label)> { ("services", "Local experiences"), ("packages", "Complete packages") };
+    if (area is not null) ViewData.SetBack($"/jordan/narrative#{area.Id}", "Back to the Jordanian Narrative");
     if (area is not null || kind is null) tabs.Insert(0, (null, "All offers"));
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true"> }
@@ -21,13 +22,12 @@
         @if (area is null) { <h1>@title</h1> }
         else { <h1 data-text-en="@area.English" data-text-ar="@area.Arabic">@area.English</h1> }
         @if (kind == "services") { <p>One activity with local people. Choose it, sign the agreement with the supplier, then pay.</p> }
-        else if (kind == "packages") { <p>A full trip arranged by a travel agency. Choose it, review the total, then pay.</p> }
+        else if (kind == "packages") { <p>A full trip arranged by a travel agency. Choose it, sign the agreement with the agency, then pay.</p> }
     </div>
-    @if (area is not null || User.IsInRole("Traveler"))
+    @if (kind != "services" && User.IsInRole("Traveler"))
     {
         <div class="account-workspace__actions">
-            @if (area is not null) { <a href="/travelerDashboard/jordan-narrative.html#@area.Id">Back to the Jordanian Narrative</a> }
-            @if (kind != "services" && User.IsInRole("Traveler")) { <a href="/package-changes">Package conversations</a> }
+            <a href="/package-changes">Package conversations</a>
         </div>
     }
 </header>

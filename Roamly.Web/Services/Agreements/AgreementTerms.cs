@@ -38,8 +38,8 @@ public sealed class AgreementTerms(RoamlyDbContext db)
                     row.Status == "Confirmed" && (row.SupplierId == actor || row.AgencyId == actor), ct);
                 if (activity is null) return null;
                 return new Document("Activity agreement", activity.AgencyId, activity.SupplierId,
-                    $"{activity.Activity}\n{activity.ActivityLocalTime:yyyy-MM-dd HH:mm} (Jordan)\nGuests: {activity.GroupSize}\nGroup total: {activity.QuotedMinor / 1000m:F3} {activity.CurrencyCode}\n{activity.RequestDetails}", $"/agencyDashboard/package-studio/activity/{id}",
-                    TermsArabic: $"{activity.Activity}\n{activity.ActivityLocalTime:yyyy-MM-dd HH:mm} (بتوقيت الأردن)\nعدد الضيوف: {activity.GroupSize}\nإجمالي المجموعة: {activity.QuotedMinor / 1000m:F3} {ArabicCurrency(activity.CurrencyCode)}\n{activity.RequestDetails}");
+                    $"{activity.Activity}\n{activity.ActivityLocalTime:yyyy-MM-dd HH:mm} (Jordan)\n{(activity.PerPerson ? "Guests, up to" : "Guests")}: {activity.GroupSize}\n{(activity.PerPerson ? "Price for each traveler" : "Group total")}: {activity.QuotedMinor / 1000m:F3} {activity.CurrencyCode}\n{activity.RequestDetails}", $"/agency/activity/{id}",
+                    TermsArabic: $"{activity.Activity}\n{activity.ActivityLocalTime:yyyy-MM-dd HH:mm} (بتوقيت الأردن)\n{(activity.PerPerson ? "أكبر عدد ضيوف" : "عدد الضيوف")}: {activity.GroupSize}\n{(activity.PerPerson ? "السعر لكل مسافر" : "إجمالي المجموعة")}: {activity.QuotedMinor / 1000m:F3} {ArabicCurrency(activity.CurrencyCode)}\n{activity.RequestDetails}");
             case "booking":
                 var booking = await db.Bookings.AsNoTracking().Include(row => row.CurrencyCodeNavigation)
                     .SingleOrDefaultAsync(row => row.BookingId == id && (row.Status == "Confirmed" || (row.Status == "Cancelled" && row.ConfirmedUtc != null) ||
@@ -55,7 +55,7 @@ public sealed class AgreementTerms(RoamlyDbContext db)
                 var title = (await BookingContent.ArabicTitlesAsync(db, [id], ct)).GetValueOrDefault(id, booking.OfferTitle);
                 return new Document("Booking agreement", booking.TravelerId, booking.PartnerId,
                     $"{booking.OfferTitle}\n{agreedDate:yyyy-MM-dd}\nGuests: {booking.PartySize}\nBooking total: {whole} {booking.CurrencyCode}\n{BookingDetails(booking.TermsSnapshotJson)}",
-                    booking.TravelerId == actor ? $"/jordan/my-trips#booking-{id}" : BookingSignatures.PartnerPage(booking),
+                    booking.TravelerId == actor ? $"/jordan/my-trips#booking-{id}" : BookingSignatures.PartnerPage(booking) + $"#booking-{id}",
                     canSign, beforePayment, !canSign, booking.ServiceId == null,
                     $"{title}\n{agreedDate:yyyy-MM-dd}\nعدد المسافرين: {booking.PartySize}\nإجمالي الحجز: {whole} {ArabicCurrency(booking.CurrencyCode)}\n{snapshot.DetailsArabic ?? BookingDetails(booking.TermsSnapshotJson)}");
             case "offer":

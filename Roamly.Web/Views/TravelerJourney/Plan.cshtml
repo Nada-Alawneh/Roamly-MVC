@@ -16,7 +16,7 @@
     string InterestIcon(int id) => id switch { JordanStops.Nature => "fa-mountain-sun", JordanStops.Food => "fa-utensils", _ => "fa-landmark" };
 }
 @section Styles {
-    <link rel="stylesheet" href="/travelerDashboard/css/traveler-plan.css" asp-append-version="true">
+    <link rel="stylesheet" href="/traveler/css/traveler-plan.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true">
 }
 <div class="traveler-plan">
@@ -91,7 +91,7 @@
                     </select>
                 </label>
                 <label><span>Travelers</span> <input class="input" type="number" name="travelers" value="@(draft?.Travelers ?? 1)" min="1" max="100" required></label>
-                <label><span>Budget for each booking in JOD (optional)</span> <input class="input" type="number" name="budget" value="@draft?.Budget" step="0.001" min="0" max="100000"></label>
+                <label><span>Highest price for one experience or package, in JOD (optional)</span> <input class="input" type="number" name="budget" value="@draft?.Budget" step="0.001" min="0" max="100000" aria-describedby="plan-budget-help"><small class="traveler-plan__help" id="plan-budget-help">For your whole group in one booking, not for the whole trip. We only show you offers up to this price.</small></label>
             </div>
             <p class="traveler-plan__help" data-length-error role="alert" hidden>Choose between 1 and 30 days.</p>
         </fieldset>
@@ -157,5 +157,5 @@
 }
 </div>
 @section Scripts {
-    <script src="/travelerDashboard/js/traveler-plan.js" asp-append-version="true" defer></script>
+    <script src="/traveler/js/traveler-plan.js" asp-append-version="true" defer></script>
 }

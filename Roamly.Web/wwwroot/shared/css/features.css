@@ -62,7 +62,7 @@
 .rx-link {
   color: var(--sky-700, #76571f);
   padding: 8px;
-  text-decoration: underline;
+  text-decoration: none;
 }
 .rx-tag {
   display: inline-block;
@@ -547,12 +547,10 @@
 [dir="rtl"] .supplier-app textarea {
   text-align: start;
 }
-.site-header__inner > .rx-languages {
-  position: absolute;
-  inset-block-start: calc(100% + 8px);
-  inset-inline-end: var(--gutter);
-  z-index: 51;
-}
+/* The traveler bar shows one button: the language you can switch to. It never floats over the page. */
+.site-header__inner > .rx-languages { order: 3; margin-inline-start: auto; }
+.site-header__inner > .rx-languages [aria-pressed="true"] { display: none; }
+.site-header__inner > .header-actions { order: 4; }
 .rx-languages--floating {
   position: fixed;
   inset-block-start: 12px;
@@ -822,7 +820,7 @@
   display: inline-block;
   margin-block-start: .8rem;
   color: #76571f;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: .2em;
 }
 
@@ -849,7 +847,7 @@
 
 .jordan-credits a {
   color: #76571f;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 @media (min-width: 761px) {
@@ -967,7 +965,7 @@
   background: #0b1220;
 }
 
-.community-post-media img[src^="../shared/assets/img/community/"] {
+.community-post-media img[src^="/shared/assets/img/community/"] {
   aspect-ratio: 3 / 4;
   max-height: 460px;
   object-fit: contain;
@@ -1034,8 +1032,9 @@
 .roamly-film-dialog__header h2 { color:inherit; font-size:clamp(1rem,2.4vw,1.35rem); margin:0; }
 .roamly-film-dialog__header .btn { min-block-size:44px; }
 .roamly-film-dialog__screen { aspect-ratio:16/9; max-block-size:calc(100dvh - 140px); background:#080e19; overflow:hidden; border-radius:12px; }
-.roamly-film-dialog--portrait .roamly-film-dialog__screen { aspect-ratio:9/16; inline-size:min(100%,calc((100dvh - 140px) * .5625)); margin-inline:auto; }
+.roamly-film-dialog--portrait .roamly-film-dialog__screen { aspect-ratio:9/16; max-block-size:none; inline-size:min(100%,calc((100dvh - 230px) * .5625)); margin:0 auto 12px; }
 .roamly-film-dialog__screen iframe { display:block; width:100%; height:100%; border:0; }
+.roamly-film-dialog > .roamly-film-dialog__source { margin-block-start:12px; }
 .roamly-film-dialog__source { display:inline-flex; align-items:center; min-block-size:44px; color:#e5ac4e; }
 
 .jordan-film--playing { padding-block:clamp(24px,4vw,50px); background:#101a2d; }

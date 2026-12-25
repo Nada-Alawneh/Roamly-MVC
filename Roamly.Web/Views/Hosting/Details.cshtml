@@ -3,9 +3,11 @@
     Layout = "_Layout";
     ViewData["Title"] = "Hosting request";
     var request = Model.Request;
+    var signers = ViewData["Signers"] as List<Guid> ?? [];
+    var iSigned = signers.Contains((Guid)ViewData["Me"]!);
+    var bothSigned = signers.Count >= 2;
     var open = request.Status == "Pending" && request.StartsUtc > DateTime.UtcNow;
 }
-<p class="workspace-back"><a href="/hosting">@(Model.IsSupplier ? "Back to hosting requests" : "Back to my requests")</a></p>
 <header class="workspace-page-heading"><h1>Hosting request</h1></header>
 @if (!Model.IsSupplier && open)
 {
@@ -38,10 +40,12 @@
 @if (request.Status == "Accepted")
 {
     <section class="account-workspace__card hosting-after">
-        <p>@(Model.IsSupplier ? "The host accepted. Sign the agreement, then publish the cooking experience." : "You accepted this request. Sign the agreement to finish.")</p>
+        <p>@(bothSigned ? Model.IsSupplier ? "Both sides signed. You can publish the cooking experience now." : "Both sides signed. Your fee is written in the agreement."
+            : iSigned ? "You signed. The other side signs next."
+            : Model.IsSupplier ? "The host accepted. Sign the agreement. The cooking experience is sold only after both sides sign." : "You accepted this request. Sign the agreement to protect your fee.")</p>
         <div class="account-workspace__actions">
-            <a class="btn btn--primary" href="/agreements/hosting/@request.Id">Review and sign agreement</a>
-            @if (Model.IsSupplier) { <a class="btn btn--soft" href="/supplierDashboard/catalog#new-service">Prepare the cooking experience</a> }
+            <a class="btn @(iSigned ? "btn--soft" : "btn--primary")" href="/agreements/hosting/@request.Id">@(iSigned ? "Open the agreement" : "Review and sign agreement")</a>
+            @if (Model.IsSupplier && bothSigned && request.ServiceId is null) { <a class="btn btn--primary" href="/supplier#new-service">Prepare the cooking experience</a> }
         </div>
     </section>
 }

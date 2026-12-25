@@ -8,21 +8,20 @@
     var path = $"/jordan/my-trips/{plan.TripPlanId}";
 }
 @section Styles {
-    <link rel="stylesheet" href="/travelerDashboard/css/traveler-plan.css" asp-append-version="true">
+    <link rel="stylesheet" href="/traveler/css/traveler-plan.css" asp-append-version="true">
     <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true">
 }
 <div class="traveler-plan">
-    <a class="trip-back" href="/jordan/my-trips"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Back to My Trips</span></a>
     @await Html.PartialAsync("_TripSummary", Model.Summary)
     @if (Model.ConfirmRemoval)
     {
         <section class="account-workspace__card" aria-labelledby="remove-plan-title">
-            <h2 id="remove-plan-title">Remove this itinerary?</h2>
-            <p>This removes the saved itinerary from My Trips. Any reservations remain in your account.</p>
+            <h2 id="remove-plan-title">Delete this itinerary?</h2>
+            <p>It leaves your saved itineraries for good. Your bookings stay.</p>
             <form method="post" action="@path/remove" class="account-workspace__actions">
                 @Html.AntiForgeryToken()
                 <a class="btn btn--soft" href="@path">Keep itinerary</a>
-                <button class="btn btn--primary" type="submit">Remove itinerary</button>
+                <button class="btn btn--primary" type="submit">Yes, delete</button>
             </form>
         </section>
     }
@@ -47,7 +46,7 @@
                 <a class="btn btn--primary" href="#matching-offers">See matching offers</a>
                 <a class="btn btn--soft" href="@(path + "?edit=true")">Edit days</a>
             }
-            <a class="trip-toolbar__remove" href="@(path + "?remove=true")">Remove itinerary</a>
+            <a class="trip-toolbar__remove" href="@(path + "?remove=true")">Delete itinerary</a>
         </div>
         <section class="trip-form">
             <h2>Your day-by-day itinerary</h2>
@@ -58,5 +57,5 @@
     }
 </div>
 @section Scripts {
-    <script src="/travelerDashboard/js/traveler-plan.js" asp-append-version="true" defer></script>
+    <script src="/traveler/js/traveler-plan.js" asp-append-version="true" defer></script>
 }

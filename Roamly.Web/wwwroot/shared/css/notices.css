@@ -1,0 +1,54 @@
+/* The bell in both headers, its short list, and the same rows on the notifications page. */
+.ico { flex: none; inline-size: 1.35rem; block-size: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ico .ico__solid { fill: currentColor; stroke: none; }
+.notice-bell { position: relative; flex: none; }
+.notice-bell > summary { position: relative; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border: 1px solid #c49a49; border-radius: 50%; background: #101b30; color: #f5ce76; list-style: none; cursor: pointer; }
+.notice-bell > summary::-webkit-details-marker { display: none; }
+.notice-bell > summary:hover, .notice-bell[open] > summary { background: #25334a; }
+.notice-bell > summary:focus-visible { outline: 3px solid #c49a49; outline-offset: 2px; }
+.notice-bell__count { position: absolute; inset-block-start: -.35rem; inset-inline-end: -.35rem; display: grid; place-items: center; min-inline-size: 1.4rem; block-size: 1.4rem; padding-inline: .3rem; border: 2px solid #fffdf8; border-radius: 1rem; background: #b3382a; color: #fff; font-size: .75rem; line-height: 1; }
+.notice-bell__panel { position: absolute; inset-block-start: calc(100% + .6rem); inset-inline-end: 0; z-index: 1001; display: grid; inline-size: min(23rem, calc(100vw - 1.5rem)); max-block-size: min(75dvh, 34rem); overflow-y: auto; border: 1px solid #d9c8ab; border-radius: 1rem; background: #fffdf8; color: #101b30; box-shadow: 0 18px 40px rgb(16 27 48 / .22); font-weight: 400; }
+.notice-bell__panel > header { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; border-block-end: 1px solid #ece3cd; font-size: 1.05rem; }
+.notice-bell__panel > header button { display: inline-flex; align-items: center; gap: .35rem; min-block-size: 40px; padding: .3rem .9rem; border: 1px solid #d9c08c; border-radius: 2rem; background: #fbf3e0; color: #101b30; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.notice-bell__panel > header button:hover { border-color: #c49a49; background: #f5dfb4; }
+.notice-bell__panel > header .ico { inline-size: 1.05rem; block-size: 1.05rem; }
+.notice-bell__panel > .notice-bell__error { padding: .7rem 1rem; color: #9b2c20; }
+.notice-bell__panel [hidden] { display: none; }
+.notice-bell__panel > p { margin: 0; padding: 1.25rem 1rem; color: #4d5565; line-height: 1.7; }
+.notice-bell__panel form { display: grid; margin: 0; }
+.notice-bell__all { position: sticky; inset-block-end: 0; padding: .8rem 1rem; border-block-start: 1px solid #ece3cd; background: #fbf6ea; color: #74490c; font-weight: 700; text-align: center; text-decoration: none; }
+.notice-bell__all:hover { background: #f5dfb4; }
+.notice-row { display: flex; align-items: center; gap: .8rem; inline-size: 100%; padding: .75rem 1rem; border: 0; border-block-end: 1px solid #f2ead8; background: none; color: #101b30; font: inherit; text-align: start; cursor: pointer; }
+.notice-row:is(:hover, :focus-visible) { background: #fff3d9; }
+.notice-row.is-unread { background: #fffaf0; box-shadow: inset 4px 0 #c49a49; }
+[dir="rtl"] .notice-row.is-unread { box-shadow: inset -4px 0 #c49a49; }
+.notice-row__text { display: grid; gap: .15rem; min-inline-size: 0; justify-items: start; }
+.notice-row__text strong { font-size: .95rem; line-height: 1.5; font-weight: 600; }
+.notice-row.is-unread strong { font-weight: 800; }
+.notice-row__text time { color: #5a6272; font-size: .8rem; }
+.notice-icon { display: grid; place-items: center; flex: none; inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%; background: #101b30; color: #f5ce76; }
+.notice-icon--messages { background: #e4eaf5; color: #2c3f66; }
+.notice-icon--money { background: #dcefe4; color: #12633f; }
+.notice-icon--hosting { background: #f7e3cf; color: #8a4b14; }
+.notice-icon--account { background: #f0e3c8; color: #6b4d17; }
+@media (max-width: 34rem) {
+    .notice-bell { position: static; }
+    .notice-bell > summary { position: relative; }
+    .notice-bell__panel { position: fixed; inset-block-start: 4.6rem; inset-inline: .75rem; inline-size: auto; }
+}
+.notice-row__text > span { color: #745420; font-size: .88rem; font-weight: 600; }
+/* The workspace bar holds the menu, logo, bell, account and language side by side on a phone. */
+@media (max-width: 30rem) {
+    .workspace-topbar .workspace-account > summary { min-inline-size: 0; padding: .15rem .45rem .15rem .25rem; gap: .2rem; }
+    .workspace-topbar .notice-bell > summary { inline-size: 40px; block-size: 40px; }
+}
+/* The traveler bar keeps the logo, bell, account, language and menu on one line on a phone. */
+@media (max-width: 30rem) {
+    .site-header[data-session-identity]:not([data-session-identity=""]) .site-header__inner { gap: 6px; }
+    .site-header .header-actions .notice-bell > summary { inline-size: 40px; block-size: 40px; }
+    .site-header .header-actions { gap: 6px; }
+    .site-header:has(.notice-bell) .brand { flex: 0 1 auto; min-inline-size: 0; }
+    .site-header:has(.notice-bell) .brand__mark img { inline-size: 88px; block-size: auto; }
+    .site-header .header-actions .user-menu-trigger { min-inline-size: 0; padding-inline: 6px; gap: 2px; }
+    .site-header:has(.notice-bell) .site-header__inner > .rx-languages button { padding-inline: 8px; }
+}

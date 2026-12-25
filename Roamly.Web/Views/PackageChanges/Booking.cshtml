@@ -7,7 +7,7 @@
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
     var price = booking.GrossMinor / (decimal)Math.Pow(10, digits);
 }
-<p><a href="/package-changes/@booking.CustomPackageOffer?.ConversationId">Back to conversation</a></p>
+@{ ViewData.SetBack($"/package-changes/{booking.CustomPackageOffer?.ConversationId}", "Back to conversation"); }
 <section class="account-workspace__card">
     <h1>Private package reservation</h1>
     @if (booking.PaymentMode == "None") { <p>No payment was collected.</p> }

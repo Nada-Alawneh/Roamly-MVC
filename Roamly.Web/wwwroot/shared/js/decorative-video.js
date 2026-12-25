@@ -5,6 +5,12 @@
   for (const video of document.querySelectorAll("video[data-decorative-video]")) {
     const section = video.closest("section");
     if (!section) continue;
+    // The home film plays quietly on its own; it stays still for people who ask their device for less motion.
+    if (video.dataset.decorativeVideo === "plain") {
+      if (!motion.matches) video.play().catch(() => {});
+      motion.addEventListener("change", () => motion.matches ? video.pause() : video.play().catch(() => {}));
+      continue;
+    }
 
     if (getComputedStyle(section).position === "static") section.classList.add("decorative-video-container");
     const button = document.createElement("button");
