@@ -1,6 +1,6 @@
 @model IReadOnlyList<Roamly.Web.Controllers.JordanFoodController.Dish>
 @{ Layout = "~/Views/Shared/_TravelerLayout.cshtml"; ViewData["Title"] = "Our Food"; }
-@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/jordan-food.css"> }
+@section Styles { <link rel="stylesheet" href="/travelerDashboard/css/jordan-food.css" asp-append-version="true"> }
 <div class="food-page" lang="ar" dir="rtl" data-localized-content data-page-title="Our Food · Roamly" data-page-title-ar="أكلاتنا · روملي">
     <section class="food-hero" aria-labelledby="food-title" data-food-carousel tabindex="0">
         <div class="food-hero__copy">
@@ -27,7 +27,7 @@
 
     <section class="food-intro" aria-labelledby="food-stories">
         <h2 id="food-stories">كل أكلة إلها حكاية.</h2>
-        <nav class="food-index" aria-label="فهرس الأطباق" data-tabs data-tabs-steps>
+        <nav class="food-index" aria-label="فهرس الأطباق">
             @foreach(var dish in Model) { <a href="#@dish.Id">@dish.Name</a> }
         </nav>
     </section>
@@ -69,4 +69,4 @@
         <ul class="food-tray" aria-label="الأكلات المختارة" data-food-tray></ul>
     </section>
 </div>
-@section Scripts { <script src="/travelerDashboard/js/jordan-food.js" defer></script> }
+@section Scripts { <script src="/travelerDashboard/js/jordan-food.js" asp-append-version="true" defer></script> }

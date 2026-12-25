@@ -323,6 +323,5 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
 
     private static bool Has(string text, params string[] words) => words.Any(word => text.Contains(Normalize(word), StringComparison.Ordinal));
 
-    internal static string Normalize(string value) => string.Concat(value.ToLowerInvariant().Where(ch => ch is not (>= '\u064B' and <= '\u0652') and not '\u0640'))
-        .Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا').Replace('ة', 'ه').Replace('ى', 'ي');
+    internal static string Normalize(string value) => Catalog.SearchText.Normalize(value);
 }

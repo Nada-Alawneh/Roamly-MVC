@@ -9,6 +9,7 @@ using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Agreements;
 using Roamly.Web.Services.Catalog;
 using Roamly.Web.Services.Hosting;
+using Roamly.Web.Services.Itineraries;
 
 namespace Roamly.Web.Controllers;
 
@@ -426,16 +427,25 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         if (kind is not ("services" or "packages"))
             kind = kind is null && string.IsNullOrWhiteSpace(chapter + destination + origin) && category is null && package is null ? "services" : null;
         var catalog = AgencyPackageAvailability.Published(db, DateTime.UtcNow).AsNoTracking();
-        var ideas = NarrativeOfferIdeas.Destinations.FirstOrDefault(place => place.Slug == chapter);
-        if (ideas is not null)
-            catalog = catalog.Where(row => ideas.CatalogPlaces.Contains(row.Place.EnglishName));
-        ViewData["NarrativeOfferIdeas"] = ideas;
+        // An offer belongs to an area through its place: the ruins of Jerash count as Jerash, and a longer package counts for every area it visits.
+        var area = JordanStops.FindArea(chapter);
+        ViewData["Area"] = area;
+        var areaPlaces = area is null ? [] : (await db.Places.AsNoTracking().Select(row => new { row.PlaceId, row.EnglishName, row.Governorate }).ToListAsync(ct))
+            .Where(row => JordanStops.AreaOf(row.EnglishName, row.Governorate) == area).Select(row => row.PlaceId).ToArray();
+        if (area is not null)
+            catalog = catalog.Where(row => areaPlaces.Contains(row.PlaceId) ||
+                db.PackageDays.Any(day => day.PackageId == row.PackageId && day.DestinationId != null && areaPlaces.Contains(day.DestinationId.Value)));
         var search = destination?.Trim();
         if (search?.EndsWith(", Jordan", StringComparison.OrdinalIgnoreCase) == true)
             search = search[..^8].TrimEnd();
-        if (search is { Length: > 0 and <= 120 })
-            catalog = catalog.Where(row => row.Title.Contains(search) || (row.TitleArabic != null && row.TitleArabic.Contains(search)) || row.Place.EnglishName.Contains(search) ||
-                row.Place.ArabicName.Contains(search) || row.Agency.BusinessName.Contains(search));
+        search = search is { Length: > 0 and <= 120 } ? SearchText.Normalize(search) : null;
+        if (search is not null)
+        {
+            var texts = await catalog.Select(row => new { row.PackageId, row.Title, row.TitleArabic, Place = row.Place.EnglishName, row.Place.ArabicName, row.Agency.BusinessName }).ToListAsync(ct);
+            var found = texts.Where(row => SearchText.Normalize($"{row.Title} {row.TitleArabic} {row.Place} {row.ArabicName} {row.BusinessName}").Contains(search, StringComparison.Ordinal))
+                .Select(row => row.PackageId).ToArray();
+            catalog = catalog.Where(row => found.Contains(row.PackageId));
+        }
         if (string.Equals(origin, "local", StringComparison.OrdinalIgnoreCase))
             catalog = catalog.Where(row => row.Audience == "Both" || row.Audience == "Local");
         if (string.Equals(origin, "inbound", StringComparison.OrdinalIgnoreCase))
@@ -454,10 +464,10 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
             var branchIds = category is null ? null : await db.ServiceBranches.Where(row => row.CategoryId == category)
                 .Select(row => row.BranchId).ToListAsync(ct);
             var list = (await services.PublicAsync(ct))
-                .Where(item => ideas is null || ideas.CatalogPlaces.Contains(item.Place))
+                .Where(item => area is null || areaPlaces.Contains(item.PlaceId))
                 .Where(item => branchIds == null || branchIds.Contains(item.BranchId))
-                .Where(item => string.IsNullOrWhiteSpace(search) || search.Length > 120 ||
-                    (item.Title + " " + item.TitleArabic + " " + item.Place + " " + item.ArabicPlace + " " + item.Supplier).Contains(search, StringComparison.OrdinalIgnoreCase))
+                .Where(item => search is null ||
+                    SearchText.Normalize($"{item.Title} {item.TitleArabic} {item.Place} {item.ArabicPlace} {item.Supplier}").Contains(search, StringComparison.Ordinal))
                 .ToList();
             foreach (var (id, row) in await SeatAvailability.Services(db, list.Select(item => item.Id).ToArray(), traveler, ct)) seats[id] = row;
             ViewData["Services"] = list.OrderBy(item => seats.GetValueOrDefault(item.Id)?.Full == true).ToList();

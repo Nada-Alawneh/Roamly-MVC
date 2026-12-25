@@ -1,210 +1,148 @@
+// The page of one place, opened from "Learn more" on the Jordanian Narrative: photo, short story, three stops and tips.
 (function () {
   "use strict";
 
+  const BY_SA_4 = ["CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"];
+  const BY_SA_3 = ["CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/"];
+  const CC0 = ["CC0", "https://creativecommons.org/publicdomain/zero/1.0/"];
+  // photo: file, English description, Arabic description, photographer, Wikimedia Commons file, licence. Every text is [English, Arabic].
   const guides = {
-    pella: {
-      story: [["A city hidden in the hills","مدينة بين التلال"],["Pella lies above the Jordan Valley. The remains of theatres, baths and houses offer traces of everyday life across different periods.","طبقة فحل بتطلّ على وادي الأردن. بقايا المسرح والحمّامات والبيوت بتحكي عن تفاصيل الحياة اليومية بعصور مختلفة."]],
-      route: [[["Valley viewpoint","مطلّ الغور"],["Take in the hills before following the paths through the site.","تأمّل التلال قبل ما تتبع الممرات بين الآثار."]],[["The old city","المدينة القديمة"],["Look for the spaces where people would have gathered.","دور عالساحات اللي كان الناس يجتمعوا فيها."]]],
-      tips:[["Leave time to pause and look across the valley.","اترك وقت توقف وتتطلّع عالغور."]],
-    },
-    azraq: {
-      story: [["An oasis on the birds’ route","واحة ع طريق الطيور"],["The wetland’s pools and reeds form a resting place for migrating birds. Give your eyes time to adjust and the landscape begins to move.","برك المحمية والقصب فيها محطة راحة للطيور المهاجرة. أعطِ عينك وقت تتعوّد عالهدوء وبتبلّش تلاحظ الحركة."]],
-      route: [[["The water’s edge","طرف المي"],["Pause by the reeds and listen before moving on.","وقف عند القصب واسمع شوي قبل ما تكمّل."]],[["Birdwatching","مراقبة الطيور"],["Look across the pools from a distance.","تطلّع عالبرك من بعيد."]]],
-      tips:[["Bring binoculars if you have them.","إذا عندك منظار، خذه معك."]],
-    },
-    irbid: {
-      story: [
-        ["The north, one street at a time","الشمال، حارة ورا حارة"],
-        ["Start at Dar Al-Saraya, then let the market set the pace. Look up at the stone arches, listen to the conversations around the shops, and stop for coffee when you find a corner you like.", "ابدأ من دار السرايا، وبعدين خلّي السوق يحدّد خطوتك. ارفع عينك للأقواس الحجرية، اسمع حكي الناس عند الدكاكين، واقعد لقهوة أول ما تعجبك زاوية."],
-      ],
-      route: [
-        [["Dar Al-Saraya","دار السرايا"],["Take a moment to look closely at the stonework.","خذ لحظة وتأمّل تفاصيل الحجر."]],
-        [["Downtown market","سوق وسط البلد"],["Walk through the shopfronts and pause for a coffee.","تمشّى بين الدكاكين ووقف ع كاسة قهوة."]],
-      ],
-      tips: [["Leave time to explore at a walking pace.","اترك وقت للمشي على مهلك."]],
-    },
     amman: {
-      story: [
-        ["A city you read in layers", "مدينة بتنقرا طبقة طبقة"],
-        ["From Jabal al-Qal’a, look from the remains of the Temple of Hercules toward the houses across the valley. The ancient site and the city’s ordinary balconies share the same view. Down in Al-Balad, that relationship feels closer: stairs link hill and market, while the Roman Theatre opens onto a neighbourhood that still buys, sells and meets around it.", "من جبل القلعة، مدّ نظرك من بقايا معبد هرقل للبيوت ع الجبل المقابل. الآثار وشرفات الناس العادية بتجتمع بنفس المشهد. ولما تنزل ع وسط البلد، بتقرب الحكاية أكثر: الأدراج بتربط الجبل بالسوق، والمدرّج الروماني بطلّ على حيّ لسه الناس فيه بتبيع وبتشتري وبتلتقي."],
-      ],
-      route: [
-        [["Jabal al-Qal’a", "جبل القلعة"], ["Take a slow circuit of the hill and look for the same streets from different viewpoints.", "لفّ الجبل على مهلك، وحاول تميّز نفس الشوارع من أكثر من مطلّ."]],
-        [["Roman Theatre", "المدرّج الروماني"], ["Look back from the seating toward the square to see how the theatre sits within downtown.", "لفّ نظرك من الدرجات للساحة، وانتبه كيف المدرّج جزء من قلب البلد."]],
-        [["Al-Balad at table", "قعدة بوسط البلد"], ["Leave time for falafel, coffee or a market walk. Give yourself room to follow a side street that catches your eye.", "اترك وقت للفلافل أو القهوة أو لفّة بالسوق، وخذ راحتك تدخل زقاق شدّ عينك."]],
-      ],
-      tips: [
-        ["Start at the Citadel, then leave enough time for the Roman Theatre and a slow walk through Al-Balad.", "ابدأ من جبل القلعة، واترك وقتاً للمدرج الروماني ومشوار على مهل بوسط البلد."],
-        ["Make a breakfast stop for hummus and falafel. The downtown stairs can be steep, so pick a route that suits your group.", "خلّي فطورك حمص وفلافل من وسط البلد. بعض الأدراج شديدة الانحدار، فاختار مسار يناسب مجموعتك."],
-      ],
+      photo: ["chapters/amman.jpg", "The Temple of Hercules on the Amman Citadel", "معبد هرقل فوق جبل القلعة بعمّان", "Sura ah83", "Citadal_Hill_of_Amman.jpg", CC0],
+      story: [["Every staircase leads to a story", "كل درج بعمّان بيوصّلك لحكاية"],
+        ["Stand beside the columns of the Temple of Hercules and the whole city opens in front of you: old stone, white houses and laundry on the balconies. Then take the stairs down. In a few minutes you are in Al-Balad, where the Roman Theatre still sits in the middle of the shops, the coffee and the noise.", "وقف عند عواميد معبد هرقل، وبتنفتح قدامك المدينة كلها: حجر قديم وبيوت بيضا وشرفات عايشة. بعدها انزل مع الدرج. كم دقيقة وبتصير بوسط البلد، والمدرّج الروماني لسه قاعد بين الدكاكين وريحة القهوة وصوت الناس."]],
+      route: [[["The Citadel", "جبل القلعة"], ["Walk around the hill and see the city from every side.", "لفّ حوالين الجبل وشوف المدينة من كل جهة."]],
+        [["The Roman Theatre", "المدرّج الروماني"], ["Climb a few rows, sit down and watch the square.", "اطلع كم درجة، اقعد، وتفرّج عالساحة."]],
+        [["A table in Al-Balad", "قعدة بوسط البلد"], ["Hummus, falafel and tea, then a walk through the market.", "حمص وفلافل وكاسة شاي، وبعدها لفّة بالسوق."]]],
+      tips: [["Start at the Citadel in the morning, before the sun gets strong.", "ابدأ بالقلعة الصبح قبل ما تقوى الشمس."], ["The downtown stairs are steep. Wear comfortable shoes.", "أدراج البلد طالعة ونازلة، فالبس حذاء مريح."]],
     },
     salt: {
-      story: [
-        ["Hospitality built into the streets", "الضيافة محفورة بشوارعها"],
-        ["As-Salt’s old houses climb the slopes close together. Their yellow limestone gives the town its colour, and the balconies, stairways and doorways show how neighbours moved between the hills, shops and gathering places. Pause at street level as well as at the viewpoints. The details around a single doorway can tell you more than a panoramic photo.", "بيوت السلط القديمة طالعة ع التلال وقريبة من بعض. حجرها الأصفر هو لون المدينة، والشرفات والأدراج والأبواب بتحكي كيف الجيران كانوا يتنقلوا بين البيوت والسوق ومجالسهم. وقف شوي عند مستوى الشارع، زي ما بتوقف على المطلّ. تفصيلة حوالين باب واحد مرات بتحكيلك أكثر من صورة للمدينة كلها."],
-      ],
-      route: [
-        [["Al-Hammam Street", "شارع الحمّام"], ["Begin in the market and look above the shop signs for the old windows and stonework.", "ابدأ من السوق وارفع عينك فوق يافطات المحلات حتى تشوف الشبابيك القديمة ونقش الحجر."]],
-        [["Beit Jaber and its surroundings", "بيت جابر ومحيطه"], ["Take in the façade and notice how the surrounding stairs connect several levels of the town.", "تأمّل واجهة البيت ولاحظ كيف الأدراج اللي حواليه بتربط مستويات مختلفة من المدينة."]],
-        [["A pause in the old town", "وقفة بالبلدة القديمة"], ["Take coffee or a rest before climbing to a viewpoint over the yellow-stone neighbourhoods.", "اقعد لقهوة أو استراحة قبل ما تطلع على مطلّ وتشوف الأحياء الحجرية الصفراء من فوق."]],
-      ],
-      tips: [
-        ["Walk Al-Hammam Street and look up at the yellow-stone façades, balconies and arched windows.", "تمشّى بشارع الحمّام وارفع نظرك للواجهات الحجرية الصفراء والشرفات والشبابيك المقوّسة."],
-        ["Leave time for a conversation in the old market. Wear shoes that feel steady on the town’s steep steps.", "اترك وقت لسوالف السوق القديم، والبس حذاء مريح لأدراج المدينة الطالعة والنازلة."],
-      ],
+      photo: ["chapters/salt.jpg", "The hillside houses of As-Salt", "بيوت السلط على التلال", "Tarawneh", "Bait_Jaber_and_Al-Saha_in_Salt,_Jordan_06.JPG", BY_SA_3],
+      story: [["The town the colour of honey", "مدينة بلون العسل"],
+        ["The houses of As-Salt climb the hills shoulder to shoulder, all built from the same yellow stone. Look up and you find arched windows and carved balconies. Look around and you find neighbours greeting each other across the stairs. Here, hospitality is part of the street.", "بيوت السلط طالعة عالتلال كتف بكتف، وكلها من نفس الحجر الأصفر. ارفع عينك بتلاقي شبابيك مقوّسة وشرفات منقوشة. وتطلّع حواليك بتلاقي الجيران بيسلّموا على بعض من فوق الدرج. الضيافة هون جزء من الشارع."]],
+      route: [[["Al-Hammam Street", "شارع الحمّام"], ["Walk through the old market and look above the shop signs.", "تمشّى بالسوق القديم، وارفع عينك فوق يافطات الدكاكين."]],
+        [["Abu Jaber House", "بيت أبو جابر"], ["Stop at the façade, then follow the stairs beside it.", "وقف عند الواجهة، وبعدها امشِ مع الدرج اللي جنبها."]],
+        [["A view over the town", "مطلّ على المدينة"], ["Climb slowly and see all the yellow roofs together.", "اطلع على مهلك وشوف البيوت الصفرا كلها سوا."]]],
+      tips: [["Leave time to talk. People here love to tell you about the town.", "اترك وقت للسوالف. الناس هون بتحب تحكيلك عن المدينة."], ["There are many steps, so choose steady shoes.", "الأدراج كثيرة، فاختار حذاء ثابت."]],
     },
     jerash: {
-      story: [
-        ["How an ancient city gathered", "كيف كانت المدينة تجتمع"],
-        ["The Oval Plaza, the Cardo and the theatres help you read Jerash as a place where people met, traded and watched performances. Follow the line of the paving and notice how the columns mark a route through the city. In the theatre, take a moment to see what the audience would have seen from the rows of stone seats.", "الساحة البيضاوية وشارع الأعمدة والمسارح بخلّوك تقرأ جرش كمكان كان الناس فيه يلتقوا ويتاجروا ويحضروا العروض. اتبع خط البلاط وشوف كيف الأعمدة بترسم طريق داخل المدينة. وبالمسرح، وقف شوي وتخيّل المشهد من مكان الجمهور على المقاعد الحجرية."],
-      ],
-      route: [
-        [["Oval Plaza", "الساحة البيضاوية"], ["Step out toward the middle to see how the curve of columns frames the open space.", "اطلع باتجاه نصّ الساحة عشان تشوف كيف قوس الأعمدة بحضن المساحة المفتوحة."]],
-        [["The Cardo", "شارع الأعمدة"], ["Follow the long axis and look for the worn surfaces underfoot as well as the stone capitals above.", "امشِ بطول الشارع وانتبه للبلاط المهترئ تحت رجليك زي ما بتنتبه لتيجان الأعمدة فوقك."]],
-        [["South Theatre", "المسرح الجنوبي"], ["Pause long enough to compare the view from the orchestra floor and from higher seating if it is accessible to you.", "إذا الدرج بناسبك، قارن بين المشهد من أرضية المسرح والمشهد من المقاعد الأعلى."]],
-      ],
-      tips: [
-        ["Read the ruins as a city. Follow the route from the Oval Plaza along the colonnaded street and pause at a theatre.", "اقرأ الآثار كأنها مدينة حيّة. امشِ من الساحة البيضاوية على شارع الأعمدة، ووقف عند أحد المسارح."],
-        ["Plan breaks between the open plazas. Bring water and shoes for uneven paving.", "خطّط لاستراحات بين الساحات المكشوفة، وخذ مي وحذاء مناسب للبلاط غير المستوي."],
-      ],
+      photo: ["chapters/jerash-editorial.webp", "The columns of the Oval Plaza in Jerash", "عواميد الساحة البيضاوية بجرش", "Alexey Komarov", "The_oval_Forum,_Ancient_Jerash_-_panoramio.jpg", ["CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/"]],
+      story: [["Walk into a Roman city", "ادخل على مدينة رومانية"],
+        ["Step into the Oval Plaza and the columns gather around you like open arms. Then follow the long paved street. People once traded here, met their friends and hurried to the theatre. The stone under your feet is still worn from their steps.", "ادخل عالساحة البيضاوية، والعواميد بتلتف حواليك كأنها بتستقبلك. بعدها امشِ بالشارع الطويل المبلّط. هون كان الناس يتاجروا ويلتقوا ويستعجلوا عالمسرح، والحجر تحت رجليك لسه عليه أثر خطواتهم."]],
+      route: [[["The Oval Plaza", "الساحة البيضاوية"], ["Stand in the middle and turn around slowly.", "وقف بالنص ولفّ حوالين حالك على مهل."]],
+        [["The Cardo", "شارع الأعمدة"], ["Follow the old street and look at the paving and the capitals.", "امشِ بالشارع القديم، وتأمّل البلاط وتيجان العواميد."]],
+        [["The South Theatre", "المسرح الجنوبي"], ["Sit where the audience used to sit.", "اقعد مكان ما كان الجمهور يقعد."]]],
+      tips: [["Most of the site is in the sun. Bring water and a hat.", "معظم الموقع مكشوف للشمس، فخذ معك مي وطاقية."], ["Give it at least two or three hours.", "اعطيه ساعتين أو ثلاث على الأقل."]],
     },
     ajloun: {
-      story: [
-        ["From castle stone to forest shade", "من حجر القلعة لظلّ الشجر"],
-        ["The castle makes more sense when you look out from it. Its hilltop position opens up views across the ridges and valleys that shape this part of northern Jordan. Later, a walk among the trees gives you a different way to read those hills, from the shade on the path to the small changes in terrain underfoot.", "قلعة عجلون بتفهمها أكثر لما تطلّ من عندها. موقعها ع القمّة بكشف التلال والأودية اللي بتشكّل هالجزء من شمال الأردن. بعدين، مشوار بين الشجر بعرّفك على نفس التلال من قريب، من ظلّ الدرب للتغيّرات الصغيرة بالأرض تحت رجليك."],
-      ],
-      route: [
-        [["Ajloun Castle", "قلعة عجلون"], ["Explore the passageways, then stop where you can see how the castle commands the ridge.", "تمشّى بممرات القلعة، وبعدين وقف بمكان يبيّن كيف موقعها بشرف على التلة."]],
-        [["A wooded walk", "مشي بين الأشجار"], ["Choose a route in the Ajloun hills that suits the group’s pace and the day’s conditions.", "اختار مسار بتلال عجلون يناسب مشي المجموعة ووضع الجو بهاليوم."]],
-        [["A hillside pause", "وقفة ع التلّ"], ["Leave a little time for tea and one last look at the hills on the way out.", "خلّي وقت لشاي وآخر نظرة للتلال قبل الرجعة."]],
-      ],
-      tips: [
-        ["Give the castle its own stop, then spend part of the day on a wooded walk in the Ajloun hills.", "خصّص وقت لقلعة عجلون، وبعدها خذ لك مشوار بين أشجار التلال."],
-        ["A picnic or a stop for tea suits the pace here. Check trail access if your visit follows rain.", "قعدة شاي أو نزهة خفيفة بتناسب هدوء المكان. إذا كانت الزيارة بعد المطر، تأكد من وضع المسارات."],
-      ],
+      photo: ["ajloun.jpg", "Ajloun Castle on its green hill", "قلعة عجلون فوق التلة الخضرا", "Hiking in Jordan", "Ajloun_Castle.jpg", BY_SA_4],
+      story: [["A castle above the trees", "قلعة فوق الشجر"],
+        ["You see the castle long before you reach it, sitting on top of a green hill. From its roof, the valleys of the north run out in every direction. Then go down into the shade of the oak trees. The same hills feel cooler, quieter and much closer.", "القلعة بتبيّن من بعيد قبل ما توصلها، قاعدة فوق تلة خضرا. من سطحها بتمتد أودية الشمال قدامك من كل جهة. بعدها انزل لظلّ شجر البلوط، ونفس التلال بتصير أبرد وأهدى وأقرب."]],
+      route: [[["Ajloun Castle", "قلعة عجلون"], ["Walk through the stone passages up to the roof.", "تمشّى بالممرات الحجرية لحد السطح."]],
+        [["The forest", "الغابة"], ["Choose a path that suits everyone in the group.", "اختار درب بيناسب الكل."]],
+        [["Tea on the hill", "شاي عالتلة"], ["Sit under a tree before the road home.", "اقعد تحت شجرة قبل طريق الرجعة."]]],
+      tips: [["Paths can be slippery after rain. Ask before you walk.", "الدروب بتزحلق بعد المطر، فاسأل قبل ما تمشي."], ["Bring a light jacket. It is cooler here than in Amman.", "خذ جاكيت خفيف، الجو هون أبرد من عمّان."]],
+    },
+    irbid: {
+      photo: ["chapters/irbid.jpg", "The entrance of Dar Al-Saraya Museum in Irbid", "مدخل متحف دار السرايا بإربد", "David Stanley", "Dar_As-Saraya_Museum_(36369195750).jpg", ["CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/"]],
+      story: [["The north, one street at a time", "عروس الشمال، حارة ورا حارة"],
+        ["Begin at Dar Al-Saraya, an old Ottoman building of dark and light stone that is now a museum. Then let the market lead you. Fresh bread, loud greetings, a sweet shop on the corner. Irbid does not show off. It simply invites you in.", "ابدأ من دار السرايا، بناية عثمانية قديمة بحجر أسود وأبيض صارت متحف. بعدها خلّي السوق ياخذك: خبز طازة، سلامات بصوت عالي، ومحل حلو عالزاوية. إربد ما بتتباهى، بس بتقلّك تفضّل."]],
+      route: [[["Dar Al-Saraya", "دار السرايا"], ["See the museum rooms and the stone courtyard.", "شوف غرف المتحف والساحة الحجرية."]],
+        [["The downtown market", "سوق وسط البلد"], ["Walk between the shops with no plan.", "تمشّى بين الدكاكين بدون خطة."]],
+        [["Something sweet", "إشي حلو"], ["End with a plate of knafeh and a coffee.", "اختمها بصحن كنافة وفنجان قهوة."]]],
+      tips: [["Go in the morning, when the market is waking up.", "روح الصبح والسوق عم يصحى."], ["Irbid is a good start for Umm Qais or Pella on the same day.", "إربد بداية حلوة لأم قيس أو طبقة فحل بنفس اليوم."]],
     },
     "umm-qais": {
-      story: [
-        ["The dark stone of Gadara", "حجر جدارا الأسود"],
-        ["The basalt of ancient Gadara gives Umm Qais a different palette from the pale stone of Jerash. Look closely at the dark theatre seats and the light around their edges. At the edge of the ruins, the sense of scale changes as the land opens out beyond the last stone walls.", "حجر جدارا البازلتي بعطي أم قيس لون مختلف عن حجر جرش الفاتح. قرّب من مقاعد المسرح الداكنة ولاحظ كيف الضوء برسم أطرافها. ولما توصل لطرف الآثار، فجأة بتتغيّر المسافة وبتنفتح الأرض من ورا آخر جدار."],
-      ],
-      route: [
-        [["Basalt theatre", "المسرح البازلتي"], ["Start with the steps and seating to get a feel for the stone that gives the site its character.", "ابدأ بالأدراج والمقاعد حتى تتعرّف على الحجر اللي بعطي الموقع روحه."]],
-        [["Ancient lanes", "الممرّات الأثرية"], ["Take a slower walk among the low walls and paved paths instead of going straight to the overlook.", "تمشّى على مهلك بين الجدران الواطية والممرّات المبلّطة قبل المطلّ."]],
-        [["The overlook", "المطلّ"], ["On a clear day, give your eyes a minute to adjust from the detail of the ruins to the far horizon.", "بيوم صافٍ، أعطِ عينك دقيقة تنتقل من تفاصيل الآثار للأفق البعيد."]],
-      ],
-      tips: [
-        ["Give the basalt theatre and stone lanes time of their own before heading for the broad views.", "خذ وقتك بين المسرح البازلتي والممرات الحجرية قبل ما تطلع على الإطلالات الواسعة."],
-        ["Choose a clear day if the view matters to you, and pause for lunch in the village before the drive back.", "اختار يوم صافي إذا الإطلالة بتهمّك، وخلّي للغدا بالبلدة وقت قبل الرجعة."],
-      ],
+      photo: ["chapters/umm-qais.jpg", "Sunset over the ruins of Gadara in Umm Qais", "الغروب فوق آثار جدارا بأم قيس", "Mohammad hajeer", "2026_Gadara_173.jpg", BY_SA_4],
+      story: [["Black stone and a wide horizon", "حجر أسود وأفق مفتوح"],
+        ["Ancient Gadara was built from basalt, so its theatre is dark where Jerash is golden. Walk between the low walls until the ground suddenly ends. On a clear day, Lake Tiberias and the hills around it lie below you. Stay for the sunset if you can.", "جدارا القديمة مبنية من البازلت، فمسرحها أسود مثل ما جرش ذهبية. امشِ بين الجدران الواطية لحد ما تخلص الأرض فجأة. بيوم صافي بتشوف بحيرة طبريا والتلال حواليها تحتك. وإذا بتقدر، ضلّك للغروب."]],
+      route: [[["The basalt theatre", "المسرح الأسود"], ["Touch the stone and look at the old seats.", "المس الحجر وتأمّل المقاعد القديمة."]],
+        [["The old streets", "الشوارع القديمة"], ["Follow the paving between the columns and walls.", "امشِ مع البلاط بين العواميد والجدران."]],
+        [["The view", "المطلّ"], ["Give your eyes a minute to reach the horizon.", "أعطِ عيونك دقيقة لتوصل للأفق."]]],
+      tips: [["Choose a clear day. The view is half of the visit.", "اختار يوم صافي، المنظر نص الزيارة."], ["Eat lunch in the village before the drive back.", "تغدّى بالقرية قبل طريق الرجعة."]],
     },
     madaba: {
-      story: [
-        ["A map you read at your feet", "خريطة بتقراها عند رجليك"],
-        ["The mosaic in St George’s Church rewards a patient look. Its fragments still hold streets, buildings and place names made from small pieces of coloured stone. On Mount Nebo the perspective reverses. The marks on a floor give way to a landscape you can look across for yourself.", "الفسيفساء بكنيسة القديس جورج بدها نظرة على مهل. بالقطع اللي ظلّت منها لسه بتقدر تميّز شوارع ومباني وأسماء أماكن من حجارة صغيرة ملوّنة. وعلى جبل نيبو بتنقلب النظرة: من علامات على أرضية لمشهد مفتوح بتقدر تتأمّله بنفسك."],
-      ],
-      route: [
-        [["St George’s Church", "كنيسة القديس جورج"], ["Pick one detail on the map and follow how the stone pieces form its edges and colours.", "اختار تفصيلة من الخريطة وتتبّع كيف الحجارة الصغيرة بتشكّل حدودها وألوانها."]],
-        [["Mosaic craft in town", "حرفة الفسيفساء بالمدينة"], ["If you visit a workshop, ask how an artisan chooses and fits the pieces before the pattern is fixed.", "إذا زرت ورشة، اسأل الحرفي كيف بختار القطع وبركّبها قبل ما يثبّت الرسمة."]],
-        [["Mount Nebo", "جبل نيبو"], ["Leave time for the valley viewpoint as well as the mosaics at the site.", "اترك وقت لإطلالة الوادي زي ما بتترك وقت للفسيفساء بالموقع."]],
-      ],
-      tips: [
-        ["Pick out details on the mosaic map at St George’s Church, then look for the same craft on a walk through town.", "تأمّل تفاصيل خريطة الفسيفساء بكنيسة القديس جورج، وبعدها دور على أثر هالحرفة وأنت بتتمشّى بالمدينة."],
-        ["Save Mount Nebo for a separate stop. Check visiting hours for both places before your outing.", "خلّي جبل نيبو محطة لحالها، وتأكد من أوقات الزيارة بالموقعين قبل الطلعة."],
-      ],
+      photo: ["chapters/madaba.jpg", "The mosaic map in St George’s Church, Madaba", "خريطة الفسيفساء بكنيسة القديس جورج بمادبا", "Yong Woo Park", "Madaba_Mosaic_Map_depicting_Jerusalem_and_the_Dead_Sea_Church_of_St_George.jpg", CC0],
+      story: [["A map made of tiny stones", "خريطة من حجار صغيرة"],
+        ["On the floor of St George’s Church, someone drew the Holy Land with thousands of coloured stones. You can still read the cities, the river and the sea. Then drive up to Mount Nebo and look out. The land from the map is now in front of you.", "على أرضية كنيسة القديس جورج، في حدا رسم الأرض المقدسة بآلاف الحجار الملوّنة. لسه بتقدر تقرا المدن والنهر والبحر. بعدها اطلع على جبل نيبو وتطلّع: الأرض اللي كانت بالخريطة صارت قدامك."]],
+      route: [[["St George’s Church", "كنيسة القديس جورج"], ["Find Jerusalem and the Dead Sea on the map.", "دوّر على القدس والبحر الميت بالخريطة."]],
+        [["A mosaic workshop", "ورشة فسيفساء"], ["Watch how the small stones become a picture.", "شوف كيف الحجار الصغيرة بتصير لوحة."]],
+        [["Mount Nebo", "جبل نيبو"], ["End the day above the valley.", "اختم يومك فوق الوادي."]]],
+      tips: [["Check the church hours, especially on Fridays and Sundays.", "تأكد من مواعيد الكنيسة، خصوصًا الجمعة والأحد."], ["Wear modest clothes for both places.", "البس لبس محتشم للمكانين."]],
     },
     "dead-sea": {
-      story: [
-        ["What the water leaves behind", "شو بتترك المي وراها"],
-        ["The Dead Sea is a place where the shoreline deserves as much attention as the view. Look for pale salt deposits against the darker water and the changing outlines of the hills as the light shifts. On the northern Jordanian shore, a quiet hour here offers a different rhythm from the city and castle chapters.", "بالبحر الميت، حافة المي بتستاهل نفس الانتباه اللي بتعطيه للإطلالة. دور على ترسّبات الملح الفاتحة جنب المي الغامقة، وشوف كيف ملامح التلال بتتغيّر مع الضوء. ع الشاطئ الأردني الشمالي، ساعة هادية هون إلها إيقاع مختلف عن المدن والقلاع اللي مرقنا فيها."],
-      ],
-      route: [
-        [["Northern shore", "الشاطئ الشمالي"], ["Start with a look across the basin, then turn your attention back to the textures near the water.", "ابدأ بنظرة عبر الحوض كله، وبعدين ارجع قرّب ع التفاصيل اللي عند المي."]],
-        [["A designated beach", "شاطئ مخصّص للسباحة"], ["If floating is part of the day, choose a managed beach and follow the posted guidance.", "إذا الطفو جزء من الطلعة، اختار شاطئ مخدوم والتزم بالتعليمات الموجودة بالمكان."]],
-        [["The last light", "آخر ضوّ النهار"], ["Give yourself an unhurried stop by the shore before heading back up into the hills.", "اعطِ حالك قعدة على مهل عند الشط قبل طلعة الرجعة ع التلال."]],
-      ],
-      tips: [
-        ["Make the shoreline the main stop. Leave time for the changing light across the water and hills.", "خلّي الشط محطتك الرئيسية، واترك وقت تراقب كيف بتتغيّر الإضاءة على المي والتلال."],
-        ["If you plan to float, check beach access and choose a managed spot with showers.", "إذا ناوي تطفو بالمي، تأكد من طريقة الدخول واختار شاطئ مخدوم بدشّات."],
-      ],
+      photo: ["dead-sea.jpg", "Straw umbrellas on the Dead Sea beach", "شماسي القش على شاطئ البحر الميت", "لا روسا", "Dead_Sea_beach_00.JPG", BY_SA_4],
+      story: [["The sea that carries you", "البحر اللي بيشيلك"],
+        ["Lean back and the water does the rest. You float without trying, with the hills on both sides and white salt along the shore. This is the lowest place on earth, and somehow everything feels lighter here.", "ارمي حالك لورا، والمي بتكمّل عنك. بتطفو بدون أي تعب، والتلال من الجهتين والملح الأبيض على طول الشط. إنت بأخفض بقعة بالعالم، ومع هيك كل إشي هون بيصير أخف."]],
+      route: [[["The shore", "الشط"], ["Look for the white salt shapes near the water.", "دوّر على أشكال الملح الأبيض عند المي."]],
+        [["Float", "الطفو"], ["Go in slowly, lean back and relax.", "ادخل شوي شوي، ارمي ظهرك وارتاح."]],
+        [["The sunset", "الغروب"], ["Watch the hills change colour across the water.", "راقب كيف بيتغيّر لون التلال قبالك."]]],
+      tips: [["Keep the water away from your eyes, and do not shave that day.", "ابعد المي عن عيونك، ولا تحلق بنفس اليوم."], ["Choose a beach with showers and stay close to the shore.", "اختار شاطئ فيه دشّات، وضلّك قريب من الشط."]],
     },
     karak: {
-      story: [
-        ["Two ways to know Karak", "طريقتين تتعرّف فيهم ع الكرك"],
-        ["The castle tells the story of a town positioned high above its surroundings. Inside, the heavy stone and long corridors set the pace. Outside, the streets lead back to everyday Karak. There’s a second story at the table, where jameed brings its distinctive tang to mansaf and a shared meal gives you time to listen.", "القلعة بتحكي قصة مدينة واقفة فوق محيطها. جوّاها، الحجر الثقيل والممرّات الطويلة بخلّوك تبطّئ. وبرّا، الشوارع بترجّعك للكرك اليومية. وعلى السفرة حكاية ثانية: الجميد بعطي المنسف طعمه المميّز، والأكل سوا بيعطيك وقت تسمع حكايات الناس."],
-      ],
-      route: [
-        [["Karak Castle", "قلعة الكرك"], ["Walk the corridors and look out from the accessible viewpoints to read the shape of the ridge.", "امشِ بالممرّات وطلّ من الأماكن المتاحة حتى تشوف شكل التلة من فوق."]],
-        [["The town around the walls", "المدينة حول الأسوار"], ["Continue on foot into the streets around the castle, where the visit shifts back to the life of the town.", "كمّل مشي بالشوارع حوالين القلعة، هون الزيارة بترجع لحياة المدينة اليومية."]],
-        [["Mansaf and jameed", "المنسف والجميد"], ["Plan a proper lunch break and ask what gives this version of mansaf its flavour.", "خلّي للغدا وقته واسأل شو اللي بعطي منسف المكان هالنكهة."]],
-      ],
-      tips: [
-        ["Walk the castle corridors first, then return to the town streets for a different view of Karak.", "ابدأ بممرات القلعة، وبعدها ارجع لشوارع الكرك حتى تشوف وجه ثاني للمدينة."],
-        ["Make lunch part of the visit. Try mansaf and ask how the jameed gives the dish its character.", "خلّي الغدا جزء من الزيارة. جرّب المنسف واسأل عن نكهة الجميد وكيف بتعطي الطبخة طابعها."],
-      ],
+      photo: ["karak.jpg", "Karak Castle and the town on the ridge", "قلعة الكرك والمدينة على التلة", "Berthold Werner", "Kerak_BW_1.JPG", BY_SA_4],
+      story: [["A castle, then a feast", "قلعة، وبعدها سفرة"],
+        ["Karak Castle stands on its ridge like the front of a ship. Inside, long dark halls lead you from one century to the next. Outside, the town is waiting with its famous jameed. Sit down for mansaf and the second half of the story begins.", "قلعة الكرك واقفة عالتلة زي مقدمة سفينة. جوّاها ممرات طويلة ومعتمة بتنقلك من زمن لزمن. وبرّا، المدينة بتستنّاك بجميدها المشهور. اقعد عالمنسف، وبيبدأ النص الثاني من الحكاية."]],
+      route: [[["Karak Castle", "قلعة الكرك"], ["Walk through the vaulted halls, then up to the walls.", "امشِ بالقاعات المقنطرة، وبعدها اطلع عالأسوار."]],
+        [["The town", "المدينة"], ["Take the small streets around the castle.", "ادخل الشوارع الصغيرة حوالين القلعة."]],
+        [["Mansaf", "المنسف"], ["Ask about the jameed. Every house has its answer.", "اسأل عن الجميد. كل بيت عنده جواب."]]],
+      tips: [["Use your phone light in the lower halls.", "استعمل ضوّ تلفونك بالقاعات التحتانية."], ["Come hungry. Lunch is part of the visit.", "تعال جوعان، الغدا جزء من الزيارة."]],
     },
     dana: {
-      story: [
-        ["A village at the edge of the valley", "قرية على طرف الوادي"],
-        ["Dana’s stone houses and terraces make the edge of the valley feel inhabited. From the village, look for the small shapes of walls and paths before letting your eye follow the slopes into the reserve. The village and the longer trails offer different ways into the same landscape.", "بيوت ضانا الحجرية ومصاطبها بتخلّي طرف الوادي يحسّسك إنه مكان عايش. من القرية، انتبه أول للجدران والدروب الصغيرة، وبعدها خلّي عينك تكمل مع المنحدرات لجوا المحمية. مشوار القرية والدروب الأطول طريقتين تشوف فيهم نفس المكان."],
-      ],
-      route: [
-        [["Stone lanes", "أزقّة القرية الحجرية"], ["Begin among the houses and allow time to look back at the terraces from the village edge.", "ابدأ من بين البيوت وخذ وقت ترجع بنظرك للمصاطب من طرف القرية."]],
-        [["Valley viewpoint", "مطلّ الوادي"], ["Watch how the ridges overlap in the distance before deciding how far you want to walk.", "راقب كيف التلال بتتداخل من بعيد قبل ما تقرر قديش بدك تكمل مشي."]],
-        [["A trail at your pace", "درب على قدّ مشيك"], ["Choose between a short outing and a longer reserve route, depending on conditions and the group’s experience.", "اختار بين مشوار قصير ودرب أطول بالمحمية حسب وضع المسار وخبرة المجموعة."]],
-      ],
-      tips: [
-        ["Start in the stone village and stop above the valley before deciding how far you want to walk.", "ابدأ من القرية الحجرية ووقف عند مطل الوادي قبل ما تقرر قديش بدك تمشي."],
-        ["For a longer hike, ask the reserve about trail conditions and whether your route needs a guide.", "إذا بدك مشي أطول، اسأل المحمية عن حالة الدرب وإذا المسار بحاجة لدليل."],
-      ],
+      photo: ["chapters/dana.jpg", "The stone village of Dana above its valley", "قرية ضانا الحجرية فوق الوادي", "Aktron", "Dana,_rezervace.jpg", BY_SA_4],
+      story: [["The village at the edge", "القرية اللي عالحفّة"],
+        ["A handful of stone houses, then the ground drops away. Dana sits right above its valley, and the mountains fold behind each other until they turn blue. Mornings here begin with birds, bread and silence.", "كم بيت حجر، وبعدها بتنزل الأرض مرة وحدة. ضانا قاعدة فوق واديها، والجبال ورا بعض لحد ما يصير لونها أزرق. الصبح هون بيبدأ بصوت العصافير وخبز وهدوء."]],
+      route: [[["The old village", "القرية القديمة"], ["Walk the stone lanes before the day gets busy.", "تمشّى بالأزقّة الحجرية والدنيا لسه هادية."]],
+        [["The valley view", "مطلّ الوادي"], ["Sit at the edge and count the mountains.", "اقعد عالمطلّ وعدّ الجبال."]],
+        [["A trail for you", "درب على قدّك"], ["Pick a short walk or a longer one with a guide.", "اختار مشوار قصير أو درب أطول مع دليل."]]],
+      tips: [["Ask the reserve about the trails before you start.", "اسأل المحمية عن الدروب قبل ما تبلّش."], ["Nights are cold, even in summer.", "الليل بارد حتى بالصيف."]],
     },
     petra: {
-      story: [
-        ["A city shaped with water and stone", "مدينة شكلتها المي والحجر"],
-        ["The Treasury is the moment many visitors remember, and the walk to it explains part of Petra’s ingenuity. Look for the channels cut along the Siq and notice how the passage shifts from shadow to light. Inside the city, carved façades and other remains show different ways the Nabataeans worked with the sandstone around them.", "الخزنة هي اللحظة اللي بتضل بذاكرة كثير من الزوّار، والمشي إلها بيفسّر جزء من ذكاء أهل البتراء. انتبه للقنوات المحفورة على طول السيق، وشوف كيف الممرّ بنتقل من الظل للضوّ. جوّا المدينة، الواجهات المنحوتة وبقاياها بتبيّن كيف الأنباط اشتغلوا مع الحجر الرملي اللي حواليهم."],
-      ],
-      route: [
-        [["The Siq", "السيق"], ["Walk slowly enough to notice the colour bands and water channels before the passage opens.", "امشِ على مهل عشان تلاحظ طبقات اللون وقنوات المي قبل ما ينفتح الممرّ."]],
-        [["The Treasury", "الخزنة"], ["Take a pause across from the façade and let your eyes travel from the doorway up to the carved details.", "وقف قبالة الواجهة، وخلي عينك تطلع من الباب للتفاصيل المنحوتة فوق."]],
-        [["Further into Petra", "أبعد جوّا البتراء"], ["If your group has time and energy, continue toward the Royal Tombs and allow for the return walk.", "إذا مع المجموعة وقت وطاقة، كمّلوا باتجاه المقابر الملكية واحسبوا حساب مشوار الرجعة."]],
-      ],
-      tips: [
-        ["Leave time for the Siq itself. Look for traces of the water channels before the Treasury comes into view.", "اترك وقت للسيق نفسه، وانتبه لآثار قنوات المي قبل ما تطلّ عليك الخزنة."],
-        ["Choose your second stop inside the city based on your group’s pace. Keep water and time for the return walk.", "اختار محطتك الثانية جوّا المدينة حسب وتيرة مجموعتك، وخلي معك مي ووقت لمشوار الرجعة."],
-      ],
+      photo: ["petra.jpg", "Candles in front of the Treasury in Petra at night", "الشموع قدام الخزنة بالبتراء بالليل", "Susanahajer", "Al_khazneh.jpg", BY_SA_4],
+      story: [["The rose city shows itself slowly", "الوردية ما بتبيّن مرة وحدة"],
+        ["First there is only the Siq, a narrow path between two high walls. You walk, the light changes, and you begin to whisper without knowing why. Then a thin line of pink stone appears, and suddenly the whole Treasury is standing in front of you. The Nabataeans carved it from the mountain itself.", "بالأول ما في غير السيق، ممر ضيّق بين جدارين عاليين. بتمشي والضوّ بيتغيّر، وبتلاقي حالك بتوشوش بدون سبب. بعدها بيبيّن خيط حجر وردي، وفجأة الخزنة كلها واقفة قدامك. الأنباط حفروها من الجبل نفسه."]],
+      route: [[["The Siq", "السيق"], ["Walk slowly and find the old water channels.", "امشِ على مهلك ودوّر على قنوات المي القديمة."]],
+        [["The Treasury", "الخزنة"], ["Stop for a while before you take the photo.", "وقف شوي قبل ما تتصوّر."]],
+        [["The Royal Tombs", "المقابر الملكية"], ["Continue if you have the time and the energy.", "كمّل إذا معك وقت وحيل."]]],
+      tips: [["Arrive early. The Siq is cooler and calmer.", "تعال بكّير، السيق أبرد وأهدى."], ["Bring water and save energy for the walk back.", "خذ مي، وخلّي طاقة لمشوار الرجعة."]],
     },
     "wadi-rum": {
-      story: [
-        ["The desert changes with the light", "الصحراء بتتغيّر مع الضوّ"],
-        ["Between the sandstone walls, the scale of Wadi Rum becomes clearer with each stop. A formation that looks close may be across a whole valley. Go with a local host to hear the names and stories attached to the landscape, then give sunset enough time to see the colour fade from the cliffs.", "بين جدران الحجر الرملي، حجم وادي رم بيوضح مع كل وقفة. صخرة بتبين قريبة ممكن يكون بينك وبينها وادٍ كامل. روح مع مضيف من المنطقة حتى تسمع أسماء الأماكن وحكاياتها، وبعدين اعطي الغروب وقت تشوف كيف اللون بطلع من الجروف شوي شوي."],
-      ],
-      route: [
-        [["Start with your host", "ابدأ مع مضيفك"], ["Agree on the meeting point and ask which formations the outing will stop at.", "اتفقوا وين اللقاء واسأل عند أي تشكيلات صخرية رح توقفوا بالطلعة."]],
-        [["From the valley to the dunes", "من الوادي للكثبان"], ["At each stop, take a little time outside the vehicle to look back across the ground you just crossed.", "بكل وقفة، انزل شوي من السيارة وطلّ ع المسافة اللي قطعتها للتوّ."]],
-        [["Sunset and Bedouin tea", "الغروب والشاي البدوي"], ["When the light drops, slow down for tea or stay a little longer if your outing includes time under the stars.", "لما يخفّ الضوّ، تمهّل مع كاسة شاي، أو ضلّ شوي إذا طلعتك فيها وقت تحت النجوم."]],
-      ],
-      tips: [
-        ["Set aside part of the afternoon for sandstone formations, then give sunset a quiet stop of its own.", "خصّص جزء من العصر للتشكيلات الصخرية، وخلي للغروب وقفة هادية لحاله."],
-        ["Ask your host where to meet and what the outing includes. Pack a layer if you’re staying after sundown.", "اسأل المضيف وين اللقاء وشو بتشمل الطلعة. خذ طبقة زيادة إذا ناوي تضل بعد المغيب."],
-      ],
+      photo: ["wadi-rum.jpg", "Red sand and sandstone mountains in Wadi Rum", "رمل أحمر وجبال صخرية بوادي رم", "Daniel Case", "Mountain_in_Wadi_Rum,_Jordan.jpg", BY_SA_4],
+      story: [["Where the desert goes quiet", "لما الصحراء بتسكت"],
+        ["Red sand, tall rock and a sky with nothing in the way. A mountain that looks close can be a whole valley away. Your Bedouin host knows them all by name. When the sun goes down, the tea is ready, the fire is low and the stars take over.", "رمل أحمر وصخر عالي وسما ما بيسدّها إشي. الجبل اللي بتشوفه قريب ممكن يكون بينك وبينه وادي كامل. ومضيفك البدوي بيعرفهم كلهم بالاسم. ولما تغيب الشمس، الشاي جاهز والنار هادية والنجوم بتستلم الباقي."]],
+      route: [[["Meet your host", "التقِ بمضيفك"], ["Agree on the stops before you set out.", "اتفقوا عالوقفات قبل ما تتحركوا."]],
+        [["Rocks and dunes", "الصخور والكثبان"], ["Get out of the jeep and walk on the sand.", "انزل من الجيب وامشِ عالرمل."]],
+        [["Sunset and tea", "الغروب والشاي"], ["Sit down and let the colours change.", "اقعد وخلّي الألوان تتغيّر لحالها."]]],
+      tips: [["Bring a warm layer. The desert is cold after sunset.", "خذ إشي دافي، الصحراء بتبرد بعد المغرب."], ["Ask what the trip includes: food, tent and transport.", "اسأل شو بتشمل الطلعة: الأكل والخيمة والنقل."]],
     },
     aqaba: {
-      story: [
-        ["The coast has two views", "للبحر وجهين بالعقبة"],
-        ["Aqaba reads differently from the waterfront and from the water itself. From the shore, fishing boats and mountains frame the gulf. Below the surface, the reef gives the city a whole other landscape. A good visit leaves time for both the rhythm of the town and a slower look at the Red Sea.", "العقبة بتبين بشكل من الكورنيش، وبشكل ثاني من المي نفسها. من الشط، القوارب والجبال حواليك بترسم حدود الخليج. وتحت سطح المي، الشعاب المرجانية بتفتح مشهد ثاني للمدينة. خلّي بزيارتك وقت لنبض السوق والكورنيش، ووقت تشوف البحر الأحمر على مهل."],
-      ],
-      route: [
-        [["The waterfront", "الكورنيش"], ["Start by the sea and watch the light change across the boats and the hills opposite.", "ابدأ عند البحر وراقب كيف الضوّ بتغيّر ع القوارب والجبال اللي قبالك."]],
-        [["The Red Sea up close", "البحر الأحمر من قريب"], ["Choose a beach visit or ask a local operator about a reef outing that suits your experience.", "اختار قعدة ع الشط، أو اسأل مشغّل محلي عن طلعة ع الشعاب تناسب خبرتك."]],
-        [["Back to the town", "رجعة ع المدينة"], ["End with a seafood meal or a last walk near the water before leaving the southern coast.", "اختم بغدا سمك أو آخر مشوار جنب المي قبل ما تودّع ساحل الجنوب."]],
-      ],
-      tips: [
-        ["Pair an early waterfront walk with a seafood lunch, and leave the afternoon open for time by the Red Sea.", "اجمع بين مشوار بكّير عالكورنيش وغدا سمك، واترك العصر مفتوح لقعدة عند البحر الأحمر."],
-        ["If you want to snorkel, ask a local operator about conditions and choose an outing that suits your group’s experience.", "إذا بدك تجرّب السنوركل، اسأل مشغّل محلي عن حالة البحر واختار طلعة تناسب خبرة مجموعتك."],
-      ],
+      photo: ["chapters/aqaba.jpg", "The clear water of the Red Sea in Aqaba", "مي البحر الأحمر الصافية بالعقبة", "Khaled", "Aqaba_(71).jpg", BY_SA_4],
+      story: [["Jordan’s window on the sea", "شباك الأردن عالبحر"],
+        ["After the desert, the blue is almost a surprise. Boats rest on clear water and brown mountains stand behind the town. Put your face under the surface and there is a second city: coral, small bright fish and perfect quiet.", "بعد الصحراء، الأزرق بيفاجئك. قوارب نايمة عالمي الصافية، وجبال بنّية واقفة ورا المدينة. نزّل وجهك تحت المي وبتلاقي مدينة ثانية: مرجان وسمك صغير ملوّن وهدوء كامل."]],
+      route: [[["The waterfront", "الكورنيش"], ["Walk by the boats early in the day.", "تمشّى عند القوارب أول النهار."]],
+        [["Under the water", "تحت المي"], ["Go snorkelling with a local guide.", "جرّب السنوركل مع دليل محلي."]],
+        [["Fish for lunch", "غدا سمك"], ["Try sayadieh, rice and fish the Aqaba way.", "جرّب الصيادية، رز وسمك عالطريقة العقباوية."]]],
+      tips: [["Never step on the coral. It is alive.", "لا تدوس عالمرجان، هو كائن حي."], ["Summer is very hot. Swim in the morning or late afternoon.", "الصيف حامي كثير، فاسبح الصبح أو العصر."]],
+    },
+    pella: {
+      photo: ["chapters/pella-editorial.webp", "The church columns of Pella", "عواميد الكنيسة بطبقة فحل", "Freedom’s Falcon", "Pella_Jordan_004.jpg", BY_SA_4],
+      story: [["The quiet city above the valley", "المدينة الهادية فوق الغور"],
+        ["Few visitors come to Pella, and that is its gift. White columns stand in the grass and the Jordan Valley spreads out below. Many peoples lived on this hill, one after another. Today you may have it almost to yourself.", "قليل اللي بيوصلوا طبقة فحل، وهاي أحلى ميزة فيها. عواميد بيضا واقفة بين العشب، ووادي الأردن مفروش تحتك. ناس كثير سكنوا هالتلة، ناس بعد ناس. واليوم ممكن تكون فيها تقريبًا لحالك."]],
+      route: [[["The valley view", "مطلّ الغور"], ["Begin above the site and see it all at once.", "ابدأ من فوق وشوف الموقع كله مرة وحدة."]],
+        [["The columns", "العواميد"], ["Walk between the remains of the old church.", "امشِ بين بقايا الكنيسة القديمة."]],
+        [["A quiet stop", "وقفة هادية"], ["Sit on the grass and listen to the valley.", "اقعد عالعشب واسمع صوت الغور."]]],
+      tips: [["Spring is the best time, when the hills are green.", "الربيع أحلى وقت، والتلال خضرا."], ["Bring water and snacks. There are few shops nearby.", "خذ مي وأكل خفيف، الدكاكين قليلة حواليها."]],
+    },
+    azraq: {
+      photo: ["chapters/azraq-editorial.webp", "Birds above a pool in the Azraq Wetland Reserve", "طيور فوق بركة بمحمية الأزرق المائية", "Joe Roe", "Azraq_Wetland_Reserve,_May_2017.jpg", BY_SA_4],
+      story: [["Water in the middle of the desert", "مي بنص الصحراء"],
+        ["You drive through dry, open land, and then there are reeds, still water and wings. Azraq is a resting place for birds that cross whole continents. Stand quietly for a minute and the oasis begins to move around you.", "بتسوق بأرض ناشفة ومفتوحة، وفجأة قصب ومي ساكنة وجناحات. الأزرق استراحة لطيور بتقطع قارات كاملة. وقف ساكت دقيقة، وبتبلّش الواحة تتحرك حواليك."]],
+      route: [[["The wetland path", "ممشى المحمية"], ["Follow the path beside the pools and the reeds.", "امشِ عالممشى جنب البرك والقصب."]],
+        [["The birds", "الطيور"], ["Wait quietly and look across the water.", "استنّى بهدوء وتطلّع عالمي."]],
+        [["Azraq Castle", "قلعة الأزرق"], ["End at the black basalt castle in the town.", "اختمها بالقلعة البازلتية السودا بالبلدة."]]],
+      tips: [["Come early or late in the day, when the birds are active.", "تعال أول النهار أو آخره، الطيور بتكون نشيطة."], ["Bring binoculars if you have them.", "إذا عندك منظار، جيبه معك."]],
     },
   };
-
 
   const slug = new URLSearchParams(location.search).get("place");
   if (!Object.hasOwn(guides, slug)) return;
@@ -215,87 +153,76 @@
   const next = chapter.nextElementSibling;
   const nextName = next?.querySelector("h2");
   const placeName = chapter.querySelector("h2");
-  const heading = document.createElement("h1");
+  const arrival = chapter.querySelector(".jordan-arrival-line");
+
+  const page = document.createElement("div");
+  page.className = "container jordan-place";
+  page.innerHTML = `
+    <a class="jordan-place__back" href="jordan-narrative.html#${slug}"><span aria-hidden="true"></span><b></b></a>
+    <header class="jordan-place__hero">
+      <figure><img decoding="async"><figcaption></figcaption></figure>
+      <div class="jordan-place__name"><h1></h1></div>
+    </header>
+    <div data-user-content>
+      <section class="jordan-place__story"><h2></h2><p></p></section>
+      <section class="jordan-place__route"><h2></h2><ol></ol></section>
+      <section class="jordan-place__tips"><h2></h2><ul></ul></section>
+    </div>
+    <nav class="jordan-place__next"><a class="jordan-place__offers" href="/jordan/offers?chapter=${slug}"></a></nav>`;
+  const find = (selector) => page.querySelector(selector);
+
+  const heading = find("h1");
   heading.append(...placeName.childNodes);
   heading.dataset.pageTitle = placeName.dataset.placeName + " · Roamly";
-  placeName.replaceWith(heading);
-  chapter.classList.add("jordan-place");
-  const articleCopy = chapter.querySelector(".jordan-chapter-copy");
-  articleCopy.prepend(chapter.querySelector(".jordan-arrival"));
-  const subtitle = articleCopy.querySelector("h3");
-  const introduction = document.createElement("h2");
-  introduction.className = "jordan-place-intro";
-  introduction.append(...subtitle.childNodes);
-  subtitle.replaceWith(introduction);
-  chapter.querySelector(".jordan-learn").remove();
-  chapter.querySelector(".jordan-transition").remove();
-  const photo = chapter.querySelector("img");
-  if (photo) photo.loading = "eager";
+  if (placeName.dataset.i18n) heading.dataset.i18n = placeName.dataset.i18n;
+  heading.after(arrival);
 
-  const wrapper = document.createElement("div");
-  wrapper.className = "container jordan-place-wrap";
-  const links = document.createElement("nav");
-  const back = document.createElement("a");
-  back.className = "jordan-learn";
-  back.href = "jordan-narrative.html#" + slug;
-  links.className = "jordan-place-links";
-  links.append(back);
+  const [file, english, arabicText, author, source, licence] = guide.photo;
+  const photo = find("img");
+  photo.src = "/shared/assets/img/jordan/" + file;
+  const credit = find("figcaption");
+  credit.dataset.userContent = "";
+  for (const [text, link] of [[author, "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(source)], licence]) {
+    const anchor = document.createElement("a");
+    anchor.href = link;
+    anchor.textContent = text;
+    if (credit.childNodes.length) credit.append(" · ");
+    credit.append(anchor);
+  }
+
   const nextLink = document.createElement("a");
   if (next) {
-    nextLink.className = "jordan-learn";
+    nextLink.className = "jordan-place__more";
     nextLink.href = "jordan-narrative.html?place=" + next.id;
-    links.append(nextLink);
+    find("nav").append(nextLink);
   }
-  const details = document.createElement("div");
-  details.className = "jordan-visit-guide";
-  details.dataset.userContent = "";
-  details.innerHTML = `
-    <section class="jordan-guide-story">
-      <h2></h2>
-      <p></p>
-    </section>
-    <section class="jordan-guide-route">
-      <h2></h2>
-      <ol></ol>
-    </section>
-    <section class="jordan-visit-plan">
-      <h2></h2>
-      <ul></ul>
-    </section>`;
-  const [story, itinerary, planning] = details.children;
-  const route = itinerary.querySelector("ol");
-  const tips = planning.querySelector("ul");
-  chapter.querySelector(".jordan-actions").before(details);
-  wrapper.append(chapter, links);
-  main.replaceChildren(wrapper, main.querySelector(".jordan-credits"));
+  main.replaceChildren(page);
 
   const I = window.RoamlyI18n;
   function localize() {
     const arabic = I?.language === "ar";
     const locale = arabic ? 1 : 0;
-    back.textContent = arabic ? "ارجع لمسار الحكاية" : "Back to the story";
+    const items = (list, build) => list.map((entry) => { const item = document.createElement("li"); build(item, entry); return item; });
+    find(".jordan-place__back span").textContent = arabic ? "→" : "←";
+    find(".jordan-place__back b").textContent = arabic ? "ارجع للسردية الأردنية" : "Back to the Jordanian Narrative";
+    photo.alt = arabic ? arabicText : english;
+    find(".jordan-place__story h2").textContent = guide.story[0][locale];
+    find(".jordan-place__story p").textContent = guide.story[1][locale];
+    find(".jordan-place__route h2").textContent = arabic ? "امشِها بثلاث محطات" : "Walk it in three stops";
+    find("ol").replaceChildren(...items(guide.route, (item, [name, copy]) => {
+      const title = document.createElement("h3");
+      const text = document.createElement("p");
+      title.textContent = name[locale];
+      text.textContent = copy[locale];
+      item.append(title, text);
+    }));
+    find(".jordan-place__tips h2").textContent = arabic ? "قبل ما تطلع" : "Before you go";
+    find("ul").replaceChildren(...items(guide.tips, (item, copy) => { item.textContent = copy[locale]; }));
+    find(".jordan-place__offers").textContent = arabic ? "شوف عروض هالمكان" : "See offers for this place";
     if (next) {
-      const nextLabel = I?.translate?.(nextName.textContent) || nextName.textContent;
-      nextLink.textContent = (arabic ? "كمّل الحكاية · " : "Continue the story · ") + nextLabel;
+      const name = I?.translate?.(nextName.textContent) || nextName.textContent;
+      nextLink.textContent = (arabic ? "المحطة الجاي: " : "Next place: ") + name;
     }
-    story.querySelector("h2").textContent = guide.story[0][locale];
-    story.querySelector("p").textContent = guide.story[1][locale];
-    itinerary.querySelector("h2").textContent = arabic ? "مسار مقترح للزيارة" : "A route to follow";
-    planning.querySelector("h2").textContent = arabic ? "قبل ما تطلع" : "Before you go";
-    route.replaceChildren(...guide.route.map(([name, description]) => {
-      const item = document.createElement("li");
-      const stopName = document.createElement("h3");
-      const copy = document.createElement("p");
-      stopName.textContent = name[locale];
-      copy.textContent = description[locale];
-      item.append(stopName, copy);
-      return item;
-    }));
-    tips.replaceChildren(...guide.tips.map((copy) => {
-      const tip = document.createElement("li");
-      tip.textContent = copy[locale];
-      return tip;
-    }));
   }
   document.addEventListener("roamly:languagechange", localize);
   localize();

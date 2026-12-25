@@ -196,7 +196,7 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         {
             var catalogQuestion = text.Contains("package", StringComparison.OrdinalIgnoreCase) ||
                 text.Contains("services", StringComparison.OrdinalIgnoreCase) || text.Contains("باق") || text.Contains("خدمات");
-            var namesPlace = JordanGuideController.Stops.Any(stop => text.Contains(stop.Name, StringComparison.OrdinalIgnoreCase) ||
+            var namesPlace = Roamly.Web.Services.Itineraries.JordanStops.NamedIn(text).Any() || JordanGuideController.Stops.Any(stop => text.Contains(stop.Name, StringComparison.OrdinalIgnoreCase) ||
                 text.Contains(stop.ArabicName, StringComparison.Ordinal));
             if (actor is null && !catalogQuestion)
                 return Json(new { answer = arabic ? "سجّل الدخول عشان أعرض حجوزاتك وفواتيرك ورحلاتك."

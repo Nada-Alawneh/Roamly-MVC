@@ -93,7 +93,7 @@
             button.addEventListener("click", () => {
                 selected.delete(story.id);
                 render();
-                (tray.querySelector("button") || query).focus();
+                story.querySelector("[data-food-pick]").focus();
             });
             item.append(button);
             tray.append(item);
@@ -228,9 +228,6 @@
                 source.textContent = local("اقرأ حكاية المنسف لدى اليونسكو", "Read UNESCO’s story of mansaf");
             }
         });
-        // These two buttons are added by page-flow.js.
-        page.querySelectorAll(".tab-steps button").forEach((button, index) =>
-            button.textContent = index ? local("الطبق التالي", "Next dish") : local("الطبق السابق", "Previous dish"));
         move(0);
         updateToggle();
         render();

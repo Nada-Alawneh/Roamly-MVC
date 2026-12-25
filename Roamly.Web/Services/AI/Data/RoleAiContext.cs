@@ -1,3 +1,4 @@
+using Roamly.Web.Services.Itineraries;
 using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Services.Catalog;
@@ -15,14 +16,21 @@ public sealed class RoleAiContext(RoamlyDbContext db, SupplierCatalogService cat
     public async Task<PublicOfferList> PublicOffers(string question, string? previousQuestion, bool arabic, CancellationToken ct)
     {
         var places = await db.Places.AsNoTracking().Where(row => row.IsActive)
-            .Select(row => new { row.PlaceId, row.EnglishName, row.ArabicName }).ToListAsync(ct);
-        var combined = question + " " + previousQuestion;
-        var selected = places.Where(place => question.Contains(place.EnglishName, StringComparison.OrdinalIgnoreCase) ||
-            question.Contains(place.ArabicName, StringComparison.Ordinal)).ToArray();
-        if (selected.Length == 0)
-            selected = places.Where(place => combined.Contains(place.EnglishName, StringComparison.OrdinalIgnoreCase) ||
-                combined.Contains(place.ArabicName, StringComparison.Ordinal)).ToArray();
+            .Select(row => new { row.PlaceId, row.EnglishName, row.ArabicName, row.Governorate }).ToListAsync(ct);
+        var asked = SearchText.Normalize(question);
+        var combined = asked + " " + SearchText.Normalize(previousQuestion ?? "");
+        bool Names(string text, string english, string arabicName) => text.Contains(SearchText.Normalize(english), StringComparison.Ordinal) ||
+            text.Contains(SearchText.Normalize(arabicName), StringComparison.Ordinal);
+        var selected = places.Where(place => Names(asked, place.EnglishName, place.ArabicName)).ToArray();
+        if (selected.Length == 0) selected = places.Where(place => Names(combined, place.EnglishName, place.ArabicName)).ToArray();
+        // "Jerash" also means the ruins of Jerash: without an offer at the exact place, look through its whole area.
         var found = await Offers(selected.Select(place => place.PlaceId).ToArray(), arabic, ct);
+        if (selected.Length > 0)
+        {
+            var areas = selected.Select(place => JordanStops.AreaOf(place.EnglishName, place.Governorate)).Where(area => area is not null).ToArray();
+            var nearby = places.Where(place => areas.Contains(JordanStops.AreaOf(place.EnglishName, place.Governorate))).Select(place => place.PlaceId).ToArray();
+            if (found.Length == 0 && nearby.Length > 0) found = await Offers(nearby, arabic, ct);
+        }
         if (found.Length > 0 || selected.Length == 0) return new PublicOfferList(null, found);
         var names = string.Join(", ", selected.Select(place => arabic ? place.ArabicName : place.EnglishName));
         var elsewhere = await Offers([], arabic, ct);

@@ -1,18 +1,18 @@
 @import url("https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
 
 main:has(> .food-page) { width:100%; padding:0; }
-.food-page { --food-cream:#f7ede0; --food-navy:#111b30; --food-gold:#e5ac4e; font-family:"IBM Plex Sans Arabic",sans-serif; overflow:clip; }
+.food-page { --food-cream:#f7ede0; --food-navy:#111b30; --food-gold:#e5ac4e; --food-gutter:clamp(20px,5vw,110px); font-family:"IBM Plex Sans Arabic",sans-serif; overflow:clip; }
 .food-page h1,.food-page h2 { font-family:"Alexandria","IBM Plex Sans Arabic",sans-serif; line-height:1.18; margin:0; }
 .food-page p { margin-block:.5rem; }
-.food-hero { position:relative; display:grid; justify-items:center; overflow:hidden; text-align:center; padding:clamp(18px,3vw,30px) 14px 20px; color:white; background:radial-gradient(ellipse at 50% 70%,#383140,#111b30 72%); }
+.food-hero { position:relative; display:grid; justify-items:center; overflow:hidden; text-align:center; padding:clamp(24px,6vw,60px) 14px 26px; color:white; background:radial-gradient(ellipse at 50% 70%,#383140,#111b30 72%); }
 .food-hero__copy { z-index:1; }
-.food-hero h1 { color:#fff5e4; font-size:clamp(2.4rem,5vw,3.8rem); }
+.food-hero h1 { color:#fff5e4; font-size:clamp(4rem,11vw,9rem); }
 .food-kicker,.food-hero__current a { color:#f2c877; font-weight:800; }
 .food-hero__copy > p:last-child { max-inline-size:44rem; margin-inline:auto; }
-.food-wheel { display:grid; place-items:center; position:relative; inline-size:min(100%,55rem); block-size:clamp(150px,30vw,250px); margin-block:-.3rem .35rem; direction:ltr; }
+.food-wheel { display:grid; place-items:center; position:relative; inline-size:100%; block-size:clamp(155px,44vw,350px); margin-block:-.3rem .35rem; direction:ltr; }
 .food-wheel::before { content:""; position:absolute; inset:4% auto auto 50%; transform:translateX(-50%); inline-size:min(48%,21rem); aspect-ratio:1; border:1px solid #f2c87744; border-radius:50%; background:#e5ac4e12; }
 .food-plate { display:block; aspect-ratio:1; background-image:url("/shared/assets/img/food/jordanian-dishes.png"); background-repeat:no-repeat; background-size:400% 300%; background-position:calc(var(--column) * 100% / 3) calc(var(--row) * 50%); filter:drop-shadow(0 12px 18px #15101252); }
-.food-wheel__plate { position:absolute; inline-size:clamp(125px,28vw,235px); opacity:0; transform:translateY(25%) scale(.5); transition:transform .65s cubic-bezier(.22,.75,.2,1),opacity .45s ease; }
+.food-wheel__plate { position:absolute; inline-size:clamp(125px,43vw,325px); opacity:0; transform:translateY(25%) scale(.5); transition:transform .65s cubic-bezier(.22,.75,.2,1),opacity .45s ease; }
 .food-wheel__plate[data-position="active"] { opacity:1; transform:translateY(-2%) scale(1); z-index:2; }
 .food-wheel__plate[data-position="previous"] { opacity:.82; transform:translate(-79%,24%) rotate(-18deg) scale(.69); }
 .food-wheel__plate[data-position="next"] { opacity:.82; transform:translate(79%,24%) rotate(18deg) scale(.69); }
@@ -20,35 +20,38 @@ main:has(> .food-page) { width:100%; padding:0; }
 .food-hero__current a { font-size:1.45rem; }
 .food-controls { display:flex; gap:8px; margin-block-start:14px; }
 .food-controls button,.food-page .btn { min-block-size:44px; }
-.food-intro { background:#fffaf1; color:var(--food-navy); padding:clamp(20px,3vw,30px) max(16px,calc((100vw - 1170px) / 2)); }
-.food-intro h2,.food-table h2 { font-size:clamp(1.4rem,3vw,2rem); }
+.food-intro { background:#fffaf1; color:var(--food-navy); padding:clamp(28px,5vw,64px) var(--food-gutter); }
+.food-intro h2,.food-table h2,.food-coffee h2 { font-size:clamp(1.9rem,5vw,4rem); }
 .food-index { display:flex; flex-wrap:wrap; gap:9px; margin-block-start:20px; }
 .food-index a { color:inherit; background:#fffdf8; padding:9px 14px; border:1px solid #d6b984; border-radius:999px; }
-.food-index a[aria-current] { background:var(--food-navy); border-color:var(--food-navy); color:#f2c877; }
-.food-page .tab-steps { padding:14px max(16px,calc((100vw - 1170px) / 2)); background:#fffaf1; }
-.food-story { position:relative; scroll-margin-block-start:240px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(14px,4vw,62px); padding:clamp(22px,3.4vw,44px) max(20px,calc((100vw - 1170px) / 2)); background:var(--food-cream); color:var(--food-navy); }
+.food-story { position:relative; scroll-margin-block-start:100px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(14px,4vw,62px); padding:clamp(32px,7vw,92px) var(--food-gutter); background:var(--food-cream); color:var(--food-navy); }
 .food-story:nth-of-type(3n) { background:#edd7ab; }
-.food-story:nth-of-type(3n + 1) { background:#162239; color:#fff7e8; }
+.food-story:nth-of-type(3n + 1),.food-coffee { background:#162239; color:#fff7e8; }
 .food-story#galayet { background:#672e2e; color:#fff5e4; }
 .food-story:nth-of-type(even) .food-story__art { order:2; }
 .food-story__art { position:relative; display:grid; place-items:center; isolation:isolate; min-inline-size:0; overflow:hidden; }
 .food-story__watermark { position:absolute; inset:auto auto 42% 50%; transform:translateX(-50%); font:900 clamp(2.5rem,7vw,7rem)/1 Alexandria,sans-serif; opacity:.14; direction:ltr; white-space:nowrap; }
-.food-story__plate { position:relative; inline-size:min(100%,300px); }
-.food-story h2 { color:inherit; font-size:clamp(1.9rem,4vw,3rem); }
+.food-story__plate { position:relative; inline-size:clamp(280px,31vw,480px); max-inline-size:100%; }
+.food-story h2 { color:inherit; font-size:clamp(2.2rem,5vw,4.6rem); }
 .food-story__subtitle { font-size:clamp(1.18rem,2vw,1.55rem); font-weight:700; }
-.food-story__text > p { max-inline-size:39rem; font-size:clamp(1rem,1.5vw,1.2rem); line-height:1.8; }
+.food-story__text > p { max-inline-size:56rem; font-size:clamp(1rem,1.35vw,1.5rem); line-height:1.8; }
 .food-story__ingredients { font-weight:700; }
-.food-story__text a { color:inherit; text-decoration:underline; text-underline-offset:4px; }
+.food-story__text a,.food-coffee a { color:inherit; text-decoration:underline; text-underline-offset:4px; }
 .food-pick { margin-block-start:10px; }
 .food-pick[aria-pressed="true"] { background:var(--food-gold); color:#111b30; }
-.food-table { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:24px; padding:clamp(24px,4vw,48px) max(20px,calc((100vw - 1170px) / 2)); }
+.food-coffee,.food-table { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:24px; padding:clamp(30px,7vw,85px) var(--food-gutter); }
+.food-coffee img { display:block; inline-size:100%; block-size:auto; border-radius:20px; }
 .food-table { background:#f3e4cc; color:var(--food-navy); }
 .food-tray { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-content:center; gap:10px; margin:0; padding:18px; min-block-size:155px; list-style:none; border:2px solid #bc935b; border-radius:36px; background:#e7c998; }
 .food-tray button { display:grid; justify-items:center; gap:4px; width:100%; background:transparent; border:0; font:inherit; cursor:pointer; color:inherit; }
 .food-tray .food-plate { inline-size:min(100%,90px); animation:food-tray-in .38s both; }
 @keyframes food-tray-in { from { opacity:0; transform:rotate(-9deg) scale(.82); } }
+@media(min-width:1000px) {
+    .food-wheel__plate[data-position="previous"] { transform:translate(-135%,20%) rotate(-18deg) scale(.78); }
+    .food-wheel__plate[data-position="next"] { transform:translate(135%,20%) rotate(18deg) scale(.78); }
+}
 @media(max-width:680px) {
-    .food-story,.food-table { grid-template-columns:1fr; }
+    .food-story,.food-table,.food-coffee { grid-template-columns:1fr; }
     .food-story:nth-of-type(even) .food-story__art { order:0; }
     .food-story__plate { inline-size:min(75vw,280px); }
 }
@@ -56,6 +59,14 @@ main:has(> .food-page) { width:100%; padding:0; }
     .food-page *, .food-page *::before { animation:none !important; transition:none !important; }
 }
 
+@supports (animation-timeline:view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    .food-story__plate { animation: food-roll both; animation-timeline:view(); animation-range:entry 0% cover 38%; }
+    .food-story__text { animation: food-enter both; animation-timeline:view(); animation-range:entry 0% cover 33%; }
+  }
+}
+@keyframes food-roll { from { transform:rotate(-12deg) scale(.89); } to { transform:none; } }
+@keyframes food-enter { from { transform:translateY(22px); opacity:.12; } to { transform:none; opacity:1; } }
 .food-page .btn { padding:.55rem 1rem; font-weight:700; }
 .food-controls button[data-food-step] { min-inline-size:44px; padding:.35rem; font-size:1.5rem; line-height:1; }
 .food-controls button[data-food-toggle] { min-inline-size:112px; }
@@ -69,7 +80,7 @@ main:has(> .food-page) { width:100%; padding:0; }
 .food-table-search .input { min-block-size:46px; background:#fffdf8; }
 .food-table-search__options { display:flex; flex-wrap:wrap; gap:8px; }
 .food-table-search__options:empty { display:none; }
-.food-tray { position:relative; isolation:isolate; min-block-size:clamp(180px,20vw,240px); padding:clamp(24px,4vw,54px); border:5px solid #7c502e; border-radius:45% / 30%; margin-block:8px 38px; background:repeating-linear-gradient(3deg,#e0b986 0 40px,#d2a475 40px 42px,#e0b986 42px 63px); box-shadow:inset 0 0 0 4px #f5d5a5,0 20px 0 -10px #683e24,0 31px 25px -26px #2a1a0dba; }
+.food-tray { position:relative; isolation:isolate; min-block-size:clamp(220px,30vw,370px); padding:clamp(24px,4vw,54px); border:5px solid #7c502e; border-radius:45% / 30%; margin-block:8px 38px; background:repeating-linear-gradient(3deg,#e0b986 0 40px,#d2a475 40px 42px,#e0b986 42px 63px); box-shadow:inset 0 0 0 4px #f5d5a5,0 20px 0 -10px #683e24,0 31px 25px -26px #2a1a0dba; }
 .food-tray::before,.food-tray::after { position:absolute; content:""; z-index:-1; inset-block-end:-26px; inline-size:10%; block-size:25px; background:#6a422a; border-radius:0 0 10px 10px; }
 .food-tray::before { inset-inline-start:22%; }
 .food-tray::after { inset-inline-end:22%; }

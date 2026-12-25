@@ -10,23 +10,23 @@
     var category = Context.Request.Query["category"].ToString();
     var categories = (IReadOnlyList<Roamly.Web.Data.Entities.Category>)ViewData["Categories"]!;
     var services = ViewData["Services"] as IReadOnlyList<Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem> ?? [];
-    var ideas = ViewData["NarrativeOfferIdeas"] as Roamly.Web.Services.Catalog.NarrativeOfferIdeas.Destination;
+    var area = ViewData["Area"] as Roamly.Web.Services.Itineraries.JordanStops.Area;
     // "All offers" appears only when a destination or a search brought both kinds together.
     var tabs = new List<(string? Value, string Label)> { ("services", "Local experiences"), ("packages", "Complete packages") };
-    if (ideas is not null || kind is null) tabs.Insert(0, (null, "All offers"));
+    if (area is not null || kind is null) tabs.Insert(0, (null, "All offers"));
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true"> }
 <header class="workspace-page-heading">
     <div>
-        @if (ideas is null) { <h1>@title</h1> }
-        else { <h1 data-text-en="@ideas.Name.English" data-text-ar="@ideas.Name.Arabic">@ideas.Name.English</h1> }
+        @if (area is null) { <h1>@title</h1> }
+        else { <h1 data-text-en="@area.English" data-text-ar="@area.Arabic">@area.English</h1> }
         @if (kind == "services") { <p>One activity with local people. Choose it, sign the agreement with the supplier, then pay.</p> }
         else if (kind == "packages") { <p>A full trip arranged by a travel agency. Choose it, review the total, then pay.</p> }
     </div>
-    @if (ideas is not null || User.IsInRole("Traveler"))
+    @if (area is not null || User.IsInRole("Traveler"))
     {
         <div class="account-workspace__actions">
-            @if (ideas is not null) { <a href="/travelerDashboard/jordan-narrative.html#@ideas.Slug">Back to the Jordanian Narrative</a> }
+            @if (area is not null) { <a href="/travelerDashboard/jordan-narrative.html#@area.Id">Back to the Jordanian Narrative</a> }
             @if (kind != "services" && User.IsInRole("Traveler")) { <a href="/package-changes">Package conversations</a> }
         </div>
     }
@@ -36,7 +36,7 @@
     {
         var url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(path, new Dictionary<string, string?>
         {
-            ["kind"] = value ?? "all", ["destination"] = search, ["origin"] = origin, ["category"] = category, ["chapter"] = ideas?.Slug
+            ["kind"] = value ?? "all", ["destination"] = search, ["origin"] = origin, ["category"] = category, ["chapter"] = area?.Id
         }.Where(row => !string.IsNullOrEmpty(row.Value)));
         <a href="@url" aria-current="@(kind == value ? "page" : null)">@label</a>
     }
@@ -46,9 +46,9 @@
     <label>Destination
         <select class="input" name="chapter">
             <option value="">All destinations</option>
-            @foreach (var place in Roamly.Web.Services.Catalog.NarrativeOfferIdeas.Destinations)
+            @foreach (var place in Roamly.Web.Services.Itineraries.JordanStops.Areas)
             {
-                <option value="@place.Slug" selected="@(ideas?.Slug == place.Slug)" data-option-en="@place.Name.English" data-option-ar="@place.Name.Arabic">@place.Name.English</option>
+                <option value="@place.Id" selected="@(area == place)" data-option-en="@place.English" data-option-ar="@place.Arabic">@place.English</option>
             }
         </select>
     </label>
@@ -74,7 +74,7 @@
     }
     <label>Search by name <input class="input" type="search" name="destination" value="@search" maxlength="120"></label>
     <button class="btn btn--primary" type="submit">Show offers</button>
-    @if (search + origin + category + ideas?.Slug is { Length: > 0 }) { <a class="btn btn--soft" href="@path?kind=@(kind ?? "services")">Clear filters</a> }
+    @if (search + origin + category + area?.Id is { Length: > 0 }) { <a class="btn btn--soft" href="@path?kind=@(kind ?? "services")">Clear filters</a> }
 </form>
 @if (services.Count > 0)
 {
@@ -83,23 +83,19 @@
         @await Html.PartialAsync("~/Views/SupplierCatalog/_PublicServices.cshtml", services)
     </div>
 }
-@if (ideas is null && kind == "services" && services.Count == 0)
+@if (area is null && kind == "services" && services.Count == 0)
 {
     <p class="account-workspace__card">No local experiences match this search.</p>
 }
 @if (kind is null && Model.Count > 0) { <h2>Complete packages</h2> }
-@if (ideas is null && kind != "services" && Model.Count == 0 && services.Count == 0)
+@if (area is null && kind != "services" && Model.Count == 0 && services.Count == 0)
 {
     <p class="account-workspace__card">@(kind is null ? "No offers match this search." : "No published Jordan packages match this search.")</p>
 }
 <div class="offer-catalog-grid" id="package-offers" data-list-pager="6">
     @await Html.PartialAsync("_PublicPackages", Model)
 </div>
-@if (ideas is not null)
+@if (area is not null && services.Count == 0 && Model.Count == 0)
 {
-    @if (services.Count == 0 && Model.Count == 0)
-    {
-        <p class="account-workspace__card">No bookable offers match these filters for this destination.</p>
-    }
-    @await Html.PartialAsync("_NarrativeOfferIdeas", ideas)
+    <p class="account-workspace__card">No bookable offers match these filters for this destination.</p>
 }
