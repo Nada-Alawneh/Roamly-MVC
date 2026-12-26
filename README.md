@@ -1,158 +1,195 @@
 <p align="center">
-  <img src="docs/images/banner.jpg" alt="Roamly: plan, book and enjoy your trip in Jordan" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
+  <img src="docs/readme/hero-light.svg" alt="Roamly. From the whole world to Jordan. The letter o in the name is a turning globe, and a plane flies over a desert with the Treasury, a camel and a tent." width="100%">
+</picture>
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/.NET-10-101B30?style=flat-square" alt=".NET 10">
-  <img src="https://img.shields.io/badge/ASP.NET_Core-MVC-101B30?style=flat-square" alt="ASP.NET Core MVC">
-  <img src="https://img.shields.io/badge/SQL_Server-EF_Core_10-101B30?style=flat-square" alt="SQL Server with EF Core 10">
-  <img src="https://img.shields.io/badge/AI-Ollama-C49A49?style=flat-square" alt="AI with Ollama">
-  <img src="https://img.shields.io/badge/Languages-Arabic_and_English-C49A49?style=flat-square" alt="Arabic and English">
+<h3 align="center">
+  <a href="#-one-trip-six-stops">🧳&nbsp;The&nbsp;trip</a> &nbsp;
+  <a href="#-meet-the-cast">🎭&nbsp;The&nbsp;cast</a> &nbsp;
+  <a href="#-ready-for-takeoff">🚀&nbsp;Run&nbsp;it</a> &nbsp;
+  <a href="docs/roamly-docs/Roamly_Documentation.pdf">📘&nbsp;Documentation</a> &nbsp;
+  <a href="docs/roamly-docs/Roamly_Presentation.pdf">🎬&nbsp;Presentation</a>
+</h3>
+
+**Roamly is a website in Arabic and English for planning and booking trips in Jordan. The traveler, the local supplier, the travel agency and the family that cooks the lunch all work in one place, with an AI that suggests and people who decide.**
+
+Five people, five chats, and nobody remembers the final price? You have planned that trip before. This is the other way to do it.
+
+## 🧳 One trip, six stops
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/journey-dark.svg">
+  <img src="docs/readme/journey-light.svg" alt="A plane follows one path past six boarding passes: dream, plan, choose, agree, pay and go. Exploring and planning are free, seats are held for 24 hours, and then the trip is confirmed." width="100%">
+</picture>
 </p>
 
-<p align="center">
-  <a href="#the-story">The story</a> ·
-  <a href="#who-is-in-the-story">Who is in it</a> ·
-  <a href="#the-rules-of-the-road">The rules</a> ·
-  <a href="#behind-the-scenes">Behind the scenes</a> ·
-  <a href="#run-roamly">Run Roamly</a> ·
-  <a href="#read-more">Read more</a>
+Meet **Lina**. She wants to cook maqluba in Ajloun with a friend. She reads about the place, gets a free plan, and picks an evening with **Um Khaled**, a local host. The supplier **Ajloun Trails** sells it for 35 JOD per person. She signs, she pays, she eats.
+
+<sub>Lina, Um Khaled and Ajloun Trails are made up. The steps and the rules are the real ones on the website.</sub>
+
+Real trips have detours. Roamly has a path for each one:
+
+| 🚧 When this happens | 🧭 Roamly does this |
+|---|---|
+| The day she wants is full | It suggests the next free day |
+| The whole offer is full | The offer stays in the list, paused and marked "Sold out" |
+| The partners have not signed with each other yet | Travelers see "Available soon" and cannot book |
+| Nobody signs or pays within 24 hours | The reservation ends and the seats are free again |
+| She wants the package a little different | The agency sends a private offer, made for her |
+| A confirmed trip cannot go ahead | One refund request, the admin decides, and a yes returns the full amount |
+
+## 🤝 One agreement, two signatures
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/sign-dark.svg">
+  <img src="docs/readme/sign-light.svg" alt="A traveler and a supplier sign the same agreement: date, seats and price. When both signatures are there, payment opens." width="100%">
+</picture>
 </p>
 
-**Roamly is a website in Arabic and English for planning and booking trips in Jordan.** This page tells you what it does by following one traveler from the first idea to the last receipt.
+Both sides sign the same words, and Roamly keeps a copy of exactly what they signed. Payment opens after the second signature, never before. Then everyone can see where the money goes:
 
-<br>
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/money-dark.svg">
+  <img src="docs/readme/money-light.svg" alt="Two guests pay 70 JOD: 28 for the host, 28 for the supplier and 14 for Roamly." width="100%">
+</picture>
+</p>
 
-## The story
-
-![One trip, six stops: dream, plan, choose, agree, pay and go](docs/images/journey.png)
-
-> Lina and the other people here are made up. The steps, prices and rules are the real ones on the website.
-
-### Before Roamly
-
-Lina wants to visit Jordan with a friend. She needs a guide, a driver, a hotel and, if she is lucky, a family that will teach her to cook maqluba.
-
-That means five people in five chats. After a week she cannot answer three simple questions. *What is the final price? Who agreed? What changed since yesterday?*
-
-Roamly puts all of them in one place.
-
-### 1. Dream
-
-Lina opens the **Jordanian Narrative**. It tells the country as one story in 15 places, from Amman to Azraq. Each place has its own page with a photo, a short story, three stops to walk and a few tips. One button shows what she can book there.
-
-She also visits **Our food**, with 13 Jordanian dishes, and the **Community**, where people share their own trips. She has not created an account yet, and she does not need one.
-
-### 2. Plan
-
-She answers three short steps: where from, when and with whom, and what she enjoys. AI chooses from a checked list of real places and prepares each day. Lina can change any day and save the trip.
-
-Planning is free. If the AI does not answer, she still gets a basic plan to edit.
-
-### 3. Choose
-
-![Three ways to travel: a personal plan, a local service or a full package](docs/images/three-ways.png)
-
-Lina likes an evening with **Um Khaled**, a local host in Ajloun. The supplier **Ajloun Trails** offers it for 35 JOD per person.
-
-She never has to guess if there is room. Every offer shows its seats.
-
-![Seats left, only 2 seats left, and sold out](docs/images/seats.png)
-
-A full offer stays in the list, but it is paused. If only one day is full, Roamly suggests the next free day.
-
-### 4. Agree
-
-Um Khaled said yes long before Lina arrived. She saw the dish, the date, the number of guests and her full fee, asked a question in the chat, and then accepted.
-
-Now Lina reserves. Her seats are held for 24 hours while she and the supplier sign the same terms. Roamly keeps a copy of exactly what they signed. The partners sign with each other first: the host with the supplier, and the supplier with the travel agency. Until they do, travelers see the offer but cannot book it.
-
-### 5. Pay
-
-Payment opens only after both sides sign. Two guests pay 70 JOD, and everyone can see where it goes.
-
-![Two guests pay 70 JOD: 28 for the host, 28 for the supplier and 14 for Roamly](docs/images/money.png)
+Roamly keeps 20%. The traveler pays the listed price, and the host gets her full fee.
 
 > [!NOTE]
 > **Payment is a simulation.** The checkout uses the JoPACC name, but it is not connected to a bank and no money moves.
 
-### 6. Go
+## 🎭 Meet the cast
 
-The booking is confirmed and the invoice is ready to print. All that is left is to turn the pot over and eat.
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/cast-dark.svg">
+  <img src="docs/readme/cast-light.svg" alt="Five 3D people pass one ticket along: a traveler, a supplier, a travel agency, a local host and an admin." width="100%">
+</picture>
+</p>
 
-### And if something goes wrong?
+| Who | Their superpower | What it costs them |
+|---|---|---|
+| **Traveler** | Plans, books, signs, pays and shares the story | Nothing but the trip |
+| **Supplier** | Offers local services and invites hosts to cook | A plan |
+| **Travel agency** | Builds full packages, one day at a time | A plan |
+| **Local host** | Opens her kitchen and says yes, or no, to each request | Nothing |
+| **Admin** | Checks new partners and decides refunds | Nothing |
 
-Before payment, either side can cancel and the seats become free.
+A plan is 33 USD once, then 55 USD a month or 550 USD a year. New partners confirm their email, wait for the admin's approval and choose a new password before they start.
 
-After a booking is confirmed there is one clear path. The traveler or the provider writes the reason, and the admin decides. If the answer is yes, the booking is cancelled and the full amount is returned. If it is no, the booking stays as it was.
+<p><img src="docs/readme/trail.svg" alt="" width="100%"></p>
 
+## 👀 Peek inside
+
+First, the departures board. Every offer tells you if there is room, so nobody has to guess.
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/board-dark.svg">
+  <img src="docs/readme/board-light.svg" alt="A departures board with four examples: seats left, only 2 seats left, sold out and available soon." width="100%">
+</picture>
+</p>
+
+And these are the screens behind it:
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/peek-dark.svg">
+  <img src="docs/readme/peek-light.svg" alt="Real screens of Roamly, one after another, while a small plane flies from stop to stop: home, a trip plan, local experiences, building a package and the agency dashboard." width="100%">
+</picture>
+</p>
+
+<p align="center"><sub>Real screens. The accounts and bookings in them are test data.</sub></p>
+
+## 🤖 The robot helper
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/ai-dark.svg">
+  <img src="docs/readme/ai-light.svg" alt="A small robot suggests a day in Petra: morning, midday and evening. A traveler looks at it, and a green check appears. AI suggests, a person decides." width="100%">
+</picture>
+</p>
+
+- 🗺️ **Plans a trip** from a checked list of real places. The traveler can change any day.
+- 💬 **Answers questions** in Arabic and English, and opens the right page for each role.
+- ✍️ **Helps partners** write a service, review an itinerary or read a long request quickly.
+
+It never accepts, pays or publishes. The models run on the same computer through [Ollama](https://ollama.com). If they are off, the traveler still gets a basic plan to edit.
+
+## 📍 One story, fifteen places
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/jordan-dark.svg">
+  <img src="docs/readme/jordan-light.svg" alt="A map of Jordan with 15 places: Umm Qais, Pella, Ajloun, As-Salt, Dead Sea, Karak, Dana, Petra, Aqaba, Irbid, Jerash, Amman, Madaba, Azraq and Wadi Rum." width="100%">
+</picture>
+</p>
+
+The **Jordanian Narrative** tells the country as one story. Each place has its own page: a photo, a short story, three stops to walk, and what you can book there. Next to it, **Our food** sets the table with 13 dishes, and the **Community** is where travelers post their own trips.
+
+## 🧩 Pop quiz
+
+Three questions. No looking at the source code.
+
+<details>
+<summary><b>Can the traveler pay before the supplier signs?</b></summary>
 <br>
 
-## Who is in the story
+No. **Both sides sign first**, then payment opens.
 
-Each person signs in to their own workspace. The assistant suits the role: it explains the steps and opens the right page. **It never accepts, pays or publishes. The person always decides.**
+</details>
 
-| Account | What they do | How AI helps |
-| --- | --- | --- |
-| 🧳 **Traveler** | Plans, books, signs and pays | Suggests a plan for each day |
-| 🧭 **Supplier** | Offers local services and invites hosts | Helps write a service |
-| 🏢 **Travel agency** | Builds full packages, day by day | Reviews the itinerary |
-| 🍲 **Local host** | Cooks with guests at home | Summarizes the request |
-| 🛡️ **Admin** | Checks partners and decides refunds | Summarizes the application |
-
-Suppliers, agencies, hosts and the admin start their day on a dashboard with charts from their own records. Every role also has a flow chart page that shows its journey.
-
-**How an agency joins the story.** It builds a package day by day, asks suppliers for a price on each activity and publishes when everything is ready. If Lina wants something different, she asks for a change and receives a private offer made for her.
-
+<details>
+<summary><b>Can a host sell her dinner on her own?</b></summary>
 <br>
 
-## The rules of the road
+No. She agrees with a **supplier**, who offers it as a service or gives it to a **travel agency** for a package. One of the two, never both.
 
-![Reserve, sign, pay and confirm, with the paths for cancelling and refunds](docs/images/booking-flow.png)
+</details>
 
-A service and a package follow the same steps.
-
-| Rule | In short |
-| --- | --- |
-| **Holding seats** | 24 hours to sign and pay, then the seats are free again |
-| **Commission** | Roamly keeps 20% of each booking. The traveler pays the listed price and nothing extra |
-| **Host fee** | The host receives the full agreed fee |
-| **New partners** | Email code, admin approval, then a new password |
-| **Supplier and agency plans** | 33 USD once, then 55 USD a month or 550 USD a year |
-| **Travelers and hosts** | No registration fee and no subscription |
-| **Privacy** | Only the two people in a chat can read it, and each person opens only their own records |
-
+<details>
+<summary><b>Can the AI book a trip for you?</b></summary>
 <br>
 
-## Behind the scenes
+No. It suggests and points to the right page. **You** press the button.
 
-| Part | Built with |
-| --- | --- |
-| Pages | Razor, HTML, CSS and JavaScript, with a full right-to-left Arabic view |
-| Server | C# and ASP.NET Core MVC on .NET 10 |
-| Accounts | ASP.NET Core Identity |
-| Data | SQL Server and Entity Framework Core 10, with 46 Roamly tables and 126 places |
-| AI | Ollama on the local computer: `qwen3.5:9b` for plans and answers, `gemma3:4b` for translation and writing help |
+</details>
 
-```text
-Roamly-MVC
-├── Roamly.Web
-│   ├── Areas         Traveler pages, such as the Jordanian Narrative
-│   ├── Controllers   Requests: planning, bookings, hosting, refunds and more
-│   ├── Data          Tables, places and database migrations
-│   ├── Services      Rules: seats, agreements, payments, AI and email
-│   ├── Views         Pages for the five accounts
-│   └── wwwroot       Styles, scripts and pictures
-└── docs              Report, slides and the pictures on this page
-```
+## 🔧 Under the hood
 
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/parts-dark.svg">
+  <img src="docs/readme/parts-light.svg" alt="How the parts connect: a browser talks to the website, built with ASP.NET Core MVC. The website keeps its data in SQL Server and asks the AI models in Ollama. When AI is off, the traveler still gets a basic plan." width="100%">
+</picture>
+</p>
+
+| Folder | What it holds |
+|---|---|
+| 🧭 [Controllers](Roamly.Web/Controllers/) | Requests: planning, bookings, hosting, refunds and more |
+| ⚙️ [Services](Roamly.Web/Services/) | The rules: seats, agreements, payments, AI and email |
+| 🖼️ [Views](Roamly.Web/Views/) and [Areas](Roamly.Web/Areas/) | The pages for the five accounts |
+| 🗄️ [Data](Roamly.Web/Data/) | 46 tables, 126 places and the database migrations |
+| 🎨 [wwwroot](Roamly.Web/wwwroot/) | Styles, scripts and pictures |
+| 📚 [docs](docs/) | The documentation, the presentation and the drawings on this page |
+
+Built with C# on .NET 10, Entity Framework Core 10 and ASP.NET Core Identity. The pages are Razor, HTML, CSS and JavaScript, with a full right-to-left view in Arabic.
+
+<p><img src="docs/readme/trail.svg" alt="" width="100%"></p>
+
+## 🚀 Ready for takeoff
+
+You need Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download) and SQL Server on `localhost`. Commands are PowerShell.
+
+<details>
+<summary><b>🧰 First time only</b></summary>
 <br>
-
-## Run Roamly
-
-**You need** Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download) and SQL Server on `localhost`.
-
-**1. Get the project and create the database**
 
 ```powershell
 git clone https://github.com/Nada-Alawneh/Roamly-MVC.git
@@ -161,52 +198,54 @@ dotnet tool install --global dotnet-ef
 dotnet ef database update --project .\Roamly.Web
 ```
 
-**2. Start the website**
+A new database has the places, prices and categories. Offers appear after partners join and publish them.
+
+</details>
+
+<details>
+<summary><b>🛫 Every time</b></summary>
+<br>
 
 ```powershell
 dotnet run --project .\Roamly.Web --launch-profile http
 ```
 
-Then open **http://localhost:5219**. A new database has the places, prices and categories. Offers appear after partners join and publish them.
+Then open http://localhost:5219.
 
-**3. Turn on AI (optional)**
+</details>
 
-Install [Ollama](https://ollama.com), then download the two models.
+<details>
+<summary><b>🤖 Turn on AI (optional)</b></summary>
+<br>
+
+Install [Ollama](https://ollama.com), then download the two models: the first for plans and answers, the second for translation and writing help.
 
 ```powershell
 ollama pull qwen3.5:9b
 ollama pull gemma3:4b
 ```
 
-**4. Add your settings (optional)**
+</details>
+
+<details>
+<summary><b>🔑 Settings (optional)</b></summary>
+<br>
 
 | Setting | What it controls |
-| --- | --- |
+|---|---|
 | `ConnectionStrings:Roamly` | The database, if SQL Server is not on `localhost` |
 | `Ollama:BaseUrl` | The address of the AI service |
 | `Smtp` | Email for codes, decisions and invoices |
-| `Payments:EnableSimulation` | The test checkout |
+| `Payments:EnableSimulation` | The simulated checkout |
 
 Keep private values in [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), never in the source code.
 
-<br>
+</details>
 
-## What works, and what comes next
+## 🚧 Still on the runway
 
-The full journey was tested with the five accounts, in Arabic and English and on phone and desktop sizes. Roamly runs on a local computer today. Real payments, a public address, tests with real mailboxes and trips with real travelers come next.
+The full journey was tested with the five accounts, in Arabic and English, at desktop and phone sizes. Roamly runs on a local computer today. It has no public address yet, payment is a simulation, and it has not been tried on a real phone, in Safari or in Firefox.
 
-<br>
+<p align="center">💭 ➜ 🗺️ ➜ 🤝 ➜ 🍲<br><sub>From the whole world to Jordan.</sub></p>
 
-## Read more
-
-| Documentation | Presentation |
-| :---: | :---: |
-| <a href="docs/roamly-docs/Roamly_Documentation.pdf"><img src="docs/images/documentation-cover.jpg" alt="Documentation cover" width="400"></a> | <a href="docs/roamly-docs/Roamly_Presentation.pdf"><img src="docs/images/presentation-cover.jpg" alt="Presentation cover" width="400"></a> |
-| The full project report | A short introduction in 12 slides |
-| [Read the PDF](docs/roamly-docs/Roamly_Documentation.pdf) · [Word file](docs/roamly-docs/Roamly_Documentation.docx) | [View the PDF](docs/roamly-docs/Roamly_Presentation.pdf) · [PowerPoint file](docs/roamly-docs/Roamly_Presentation.pptx) |
-
-Photo credits are in [CREDITS.md](Roamly.Web/wwwroot/shared/assets/img/jordan/CREDITS.md).
-
----
-
-<p align="center"><b>Roamly</b><br>From the whole world to Jordan</p>
+<p align="center"><sub>Photo credits are in <a href="Roamly.Web/wwwroot/shared/assets/img/jordan/CREDITS.md">CREDITS.md</a>. The 3D models on this page were made for Roamly.</sub></p>
