@@ -37,9 +37,7 @@ public sealed class RoamlyDbContext : IdentityDbContext<RoamlyIdentityUser, Iden
 
     public DbSet<CustomPackageOffer> CustomPackageOffers { get; set; }
 
-    public DbSet<Employee> Employees { get; set; }
 
-    public DbSet<EmployeeBranch> EmployeeBranches { get; set; }
 
     public DbSet<Friendship> Friendships { get; set; }
 
@@ -63,7 +61,6 @@ public sealed class RoamlyDbContext : IdentityDbContext<RoamlyIdentityUser, Iden
 
     public DbSet<ServiceBranch> ServiceBranches { get; set; }
 
-    public DbSet<ServiceEmployee> ServiceEmployees { get; set; }
 
     public DbSet<SupplierService> SupplierServices { get; set; }
 

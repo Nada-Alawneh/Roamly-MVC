@@ -83,6 +83,15 @@ body:has(.chat) :is(.workspace-footer, .site-footer, .roamly-ai-widget) { displa
     .chat__welcome img, .chat__hint, .chat__header p { display: none; }
     .chat__message--user { max-inline-size: 94%; }
 }
+/* Beside the navy sidebar the saved chats are sand, so two navy columns never touch. */
+.role-workspace .chat__side { border-inline-end: 1px solid #e3d3ae; background: #f4ead6; color: #101b30; }
+.role-workspace :is(.chat__recent a, .chat__toggle) { color: #101b30; }
+.role-workspace :is(.chat__recent h2, .chat__recent li button) { color: #76571f; }
+.role-workspace .chat__recent li button:hover { color: #fff; }
+.role-workspace .chat__recent li button.is-asking { color: #fff; }
+.role-workspace :is(.chat__recent li:hover, .chat__recent li.is-current) { background: #ecd9b0; }
+.role-workspace .chat__empty { opacity: 1; }
+
 /* The host's helper: big questions to press and large answers. */
 .chat--simple .chat__suggestions button { min-block-size: 58px; border: 2px solid #d9c08c; font-size: 1.1rem; font-weight: 700; }
 .chat--simple :is(.chat__message, textarea, .chat__recent a) { font-size: 1.15rem; }

@@ -1,0 +1,35 @@
+@using Roamly.Web.Services.Hosting
+@model Roamly.Web.Controllers.SupplierCatalogController.DishPage
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Turn the dish into a service";
+    var request = Model.Request;
+    var dish = HostDetails.Find(request.Dish);
+    // A host can write her dish in both languages: "Arabic · English".
+    var names = request.Dish.Split(" · ", 2);
+    var (english, arabic) = dish is not null ? (dish.English, dish.Arabic) : names.Length == 2 ? (names[1], names[0]) : (request.Dish, null);
+    var lowest = (Model.LowestMinor / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+}
+<header class="workspace-page-heading"><div><h1>Turn the dish into a service</h1><p>You and the host agreed on this part. Add how travelers see it.</p></div></header>
+@await Html.PartialAsync("_CheckoutSteps", (new[] { "Request sent", "Host accepts", "Both sign", "Your service" }, 3))
+<section class="account-workspace__card">@await Html.PartialAsync("~/Views/Hosting/_RequestSummary.cshtml", (request, true))</section>
+<section class="account-workspace__card">
+    <form method="post" action="/supplier/dish/@request.Id" enctype="multipart/form-data" class="account-workspace__review hosting-form" data-service-editor>
+        @Html.AntiForgeryToken()
+        <label class="hosting-form__wide">Service name <input name="title" class="input" dir="auto" value="@english" data-service-ar="@arabic" required maxlength="160"></label>
+        <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" required maxlength="2000" rows="4"></textarea></label>
+        <p class="hosting-form__wide">Write in Arabic or English. Roamly prepares the other language for you.</p>
+        <label>Public area
+            <select name="placeId" class="input" required>
+                <option value="">Choose an area</option>
+                @foreach (var place in Model.Places) { <option value="@place.PlaceId" selected="@(place.PlaceId == Model.PlaceId)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
+            </select>
+        </label>
+        <label>Your price per person (JOD) <input name="price" class="input" type="number" min="@lowest" max="100000" step=".001" required aria-describedby="lowest-price"></label>
+        @await Html.PartialAsync("_DishProfit", (request.FeeMinor, request.PartySize))
+        @await Html.PartialAsync("_MediaPicker", ("media", (string?)null, "Photo or video (optional)", true, true))
+        <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Save as draft</button></div>
+    </form>
+</section>
+@section Styles { <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true"> }
+@section Scripts { <script src="/shared/js/photo-upload.js" asp-append-version="true" defer></script><script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script> }

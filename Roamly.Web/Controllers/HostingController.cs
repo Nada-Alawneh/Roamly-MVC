@@ -20,7 +20,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
     public sealed record Inbox(bool IsSupplier, IReadOnlyList<HostingService.RequestCard> Requests);
     public sealed record Thread(bool IsSupplier, HostingService.RequestCard Request, IReadOnlyList<ConversationAccess.ChatLine> Messages);
     public sealed record RequestInput(Guid HostId, string? Dish, string? StartsLocal, short PartySize, string? Fee,
-        string? Notes, string? PrivateMeetingDetails);
+        string? Notes);
     public sealed record Directory(IReadOnlyList<HostingService.HostCard> Hosts, IReadOnlyList<HostingService.HostCard> All, int? Area, string? Dish);
     public sealed record ProfilePage(Account Account, LocalHostProfile? Profile, HostDetails Details, IReadOnlyList<HostingService.PlaceOption> Places, IReadOnlyList<string> Photos);
     public sealed record ProfileInput(string? Name, string? Phone, string? Town, int PlaceId, List<string>? Dishes, string? OtherDishes,
@@ -30,7 +30,14 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var actor = await FindActorAsync(ct);
-        return actor is null ? Forbid() : View(new Inbox(actor.RoleCode == "Supplier", await hosting.ListAsync(actor.AccountId, ct)));
+        if (actor is null) return Forbid();
+        var requests = await hosting.ListAsync(actor.AccountId, ct);
+        var accepted = requests.Where(row => row.Status == "Accepted").Select(row => row.Id).ToArray();
+        // Who signed each accepted request, so the list can name its next step.
+        ViewData["Signers"] = (await db.AgreementSignatures.AsNoTracking().Where(row => row.AgreementKind == "hosting" && accepted.Contains(row.AgreementId))
+            .Select(row => new { row.AgreementId, row.SignerId }).ToListAsync(ct)).ToLookup(row => row.AgreementId, row => row.SignerId);
+        ViewData["Me"] = actor.AccountId;
+        return View(new Inbox(actor.RoleCode == "Supplier", requests));
     }
 
     /// <summary>All the hosts a supplier can invite, with their dishes and photos.</summary>
@@ -90,8 +97,8 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
     {
         var actor = await FindActorAsync(ct);
         if (actor is null) return Forbid();
-        if (await photos.AddFoodAsync(actor.AccountId, foodPhotos, ct) > 0) TempData["HostingNotice"] = "Your food photos are saved.";
-        else TempData["HostingError"] = "Choose up to 6 JPG, PNG or WebP photos, each under 5 MB.";
+        if (await photos.AddFoodAsync(actor.AccountId, foodPhotos, ct) > 0) TempData["HostingNotice"] = "Photos saved.";
+        else TempData["HostingError"] = "Choose a JPG, PNG or WebP photo under 5 MB, or an MP4 or WebM video under 20 MB.";
         return LocalRedirect("/hosting/profile#food-photos");
     }
 
@@ -113,8 +120,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         if (actor is null) return Forbid();
         var dish = input.Dish?.Trim();
         var notes = input.Notes?.Trim();
-        var meeting = input.PrivateMeetingDetails?.Trim();
-        if (!ModelState.IsValid || dish is not { Length: > 0 and <= 160 } || notes?.Length > 500 || meeting?.Length > 500 ||
+        if (!ModelState.IsValid || dish is not { Length: > 0 and <= 160 } || notes?.Length > 500 ||
             input.PartySize is < 1 or > 100 ||
             !decimal.TryParse(input.Fee, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var fee) ||
             fee is <= 0 or > 100000 || fee * 1000 != decimal.Truncate(fee * 1000) ||
@@ -127,7 +133,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         }
 
         var id = await hosting.CreateAsync(actor.AccountId, input.HostId, dish,
-            TimeZoneInfo.ConvertTimeToUtc(local, HostingService.JordanTime), input.PartySize, (long)(fee * 1000), notes, meeting, ct);
+            TimeZoneInfo.ConvertTimeToUtc(local, HostingService.JordanTime), input.PartySize, (long)(fee * 1000), notes, ct);
         if (id is not null)
         {
             TempData["HostingNotice"] = "Your request reached the host. Her answer will appear here.";

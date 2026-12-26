@@ -21,10 +21,9 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
     public sealed record PackagePreview(Guid Id, string Title, string Agency, DateOnly? Start, DateOnly? End, short? Capacity, string? Audience, string? TitleArabic);
     public sealed record ThreadEntry(Guid Id, string Package, string OtherParty, string? PackageArabic);
     public sealed record ThreadPage(Guid Id, bool Agency, PackagePreview Package,
-        List<ConversationAccess.ChatLine> Messages, List<PackageChangeService.OfferCard> Offers);
+        List<ConversationAccess.ChatLine> Messages, List<PackageChangeService.OfferCard> Offers, PackageChangeService.Limits? Limits);
     public sealed record Proposal(short PartySize, string? Origin, string? Total, int ValidHours,
         DateOnly Start, DateOnly End, string? Pickup, string? Hotel, string? Transport, string? Itinerary);
-    public sealed record Reservation(Booking Booking, PackageChangeService.Terms Terms);
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -79,7 +78,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
                 thread.Package.StartDate, thread.Package.EndDate, thread.Package.Capacity, thread.Package.Audience, thread.Package.TitleArabic)).SingleOrDefaultAsync(ct);
         if (package is null) return NotFound();
         var messages = await ConversationAccess.ReadAsync(db, actor.AccountId, id, ct);
-        return View(new ThreadPage(id, agency, package, messages, await changes.OffersAsync(id, ct)));
+        return View(new ThreadPage(id, agency, package, messages, await changes.OffersAsync(id, ct), agency ? await changes.LimitsAsync(package.Id, ct, actor.PreferredLanguage == "ar") : null));
     }
 
     [HttpPost("{id:guid}/messages")]
@@ -105,21 +104,28 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
-        if (!await changes.Threads(actor.AccountId, true).AnyAsync(row => row.ConversationId == id, ct)) return NotFound();
+        if (await changes.Threads(actor.AccountId, true).Where(row => row.ConversationId == id).Select(row => row.PackageId).SingleOrDefaultAsync(ct) is not Guid packageId)
+            return NotFound();
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime));
         if (!ModelState.IsValid || input.PartySize is < 1 or > 100 || input.Origin is not ("Local" or "Inbound") ||
-            input.ValidHours is < 1 or > 168 || input.Start < today || input.End < input.Start ||
-            input.End.DayNumber - input.Start.DayNumber >= 30 || !Valid(input.Pickup,200) || !Valid(input.Hotel,500) ||
+            input.ValidHours is < 1 or > 168 || input.Start <= today || input.End < input.Start ||
+            input.End.DayNumber - input.Start.DayNumber >= 30 || !Valid(input.Pickup,200) || input.Hotel?.Trim().Length > 500 || (input.End > input.Start && !Valid(input.Hotel,500)) ||
             !Valid(input.Transport,500) || !Valid(input.Itinerary,4000) ||
             !decimal.TryParse(input.Total, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var total) ||
             total is <= 0 or > 100000 || decimal.Truncate(total * 1000) != total * 1000)
             return Notice(id, "Check the total price, dates, group size and travel arrangements.", false);
+        if (await changes.LimitsAsync(packageId, ct) is not { } limits) return NotFound();
+        if (input.PartySize < limits.FewestGuests || input.PartySize > limits.MostGuests)
+            return Notice(id, "The group is larger than the seats left, or smaller than the group the suppliers agreed on.", false);
+        if (limits.DatesFixed && (input.Start != limits.Start?.Start || input.End != limits.Start?.End))
+            return Notice(id, "The dates stay as they are, because suppliers signed for them.", false);
+        if (total * 1000 < limits.LowestMinor(input.PartySize)) return Notice(id, "The total does not cover the suppliers and Roamly's 20%.", false);
 
-        var terms = new PackageChangeService.Terms(input.Start, input.End, input.Pickup!.Trim(), input.Hotel!.Trim(),
+        var terms = new PackageChangeService.Terms(input.Start, input.End, input.Pickup!.Trim(), input.Hotel?.Trim() ?? "",
             input.Transport!.Trim(), input.Itinerary!.Trim());
         var sent = await changes.ProposeAsync(actor.AccountId, id, input.PartySize, input.Origin, (long)(total * 1000),
             input.ValidHours, terms, ct);
-        return Notice(id, sent ? "Private offer sent." : "The offer could not be sent. Check that the package still has enough seats. If it has confirmed activities, keep its dates and group size and a total that covers them. Also check for an offer already accepted.", sent);
+        return Notice(id, sent ? "Private offer sent." : "The offer could not be sent. The package may be paused, or the traveler already accepted an offer.", sent);
     }
 
     [Authorize(Roles = "Traveler")]
@@ -151,20 +157,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
         }
         if (bookingId is null) return Notice(id, "This offer is no longer available for reservation.", false);
         return await db.Bookings.AnyAsync(row => row.BookingId == bookingId && row.Status == "PendingPayment", ct)
-            ? LocalRedirect($"/agreements/booking/{bookingId}") : RedirectToAction(nameof(Booking), new { bookingId });
-    }
-
-    [Authorize(Roles = "Traveler")]
-    [HttpGet("reservation/{bookingId:guid}")]
-    public async Task<IActionResult> Booking(Guid bookingId, CancellationToken ct)
-    {
-        var actor = await Actor(ct);
-        if (actor is null) return Forbid();
-        var booking = await db.Bookings.AsNoTracking().Include(row => row.CurrencyCodeNavigation).Include(row => row.CustomPackageOffer)
-            .SingleOrDefaultAsync(row => row.BookingId == bookingId && row.TravelerId == actor.AccountId && row.CustomOfferId != null, ct);
-        await this.ShowArabicTitles(db, [bookingId], ct);
-        return booking is not null && PackageChangeService.ReadTerms(booking.TermsSnapshotJson) is { } terms
-            ? View(new Reservation(booking, terms)) : NotFound();
+            ? LocalRedirect($"/agreements/booking/{bookingId}") : LocalRedirect("/jordan/my-trips");
     }
 
     private async Task<Account?> Actor(CancellationToken ct)

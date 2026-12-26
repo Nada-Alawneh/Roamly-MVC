@@ -29,7 +29,7 @@
         <canvas class="signature-pad" width="1000" height="400" data-signature-canvas aria-label="Draw your signature"></canvas>
         <div class="account-workspace__actions"><button class="btn btn--soft" type="button" data-signature-clear>Clear signature</button></div>
         <p><label><input type="checkbox" name="acknowledged" value="yes" required> I reviewed the terms and agree to sign.</label></p>
-        <button class="btn btn--primary" type="submit" disabled data-signature-submit>Sign the chosen agreements</button>
+        <button class="btn btn--primary" type="submit" disabled data-signature-submit data-confirm-title="Sign the chosen agreements?" data-confirm="Your signature is final and cannot be changed later." data-confirm-yes="Yes, sign">Sign the chosen agreements</button>
     </section>
 </form>
 @section Scripts { <script src="/shared/js/agreement-signature.js" asp-append-version="true" defer></script> }

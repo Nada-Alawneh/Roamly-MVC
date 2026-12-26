@@ -32,7 +32,7 @@
     @foreach (var host in Model.Hosts)
     {
         <article class="host-card">
-            @if (host.Photos.Count > 0) { <img class="host-card__cover" src="@host.Photos[0]" alt="" loading="lazy"> }
+            @if (host.Photos.FirstOrDefault(photo => !Roamly.Web.Services.Media.PhotoStore.IsVideo(photo)) is string cover) { <img class="host-card__cover" src="@cover" alt="" loading="lazy"> }
             else
             {
                 <div class="host-card__cover host-card__cover--empty">@await Html.PartialAsync("_DishPlates", host.Details.Dishes)<span>No photos yet</span></div>

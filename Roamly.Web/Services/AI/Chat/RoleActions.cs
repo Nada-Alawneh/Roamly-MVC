@@ -21,8 +21,8 @@ public static class RoleActions
         AgencyRequests = new("Agency requests", "طلبات المكاتب", "/agency/supplier"),
         Packages = new("My packages", "باقاتي", "/agency/packages"), NewPackage = new("Create a package", "أنشئ باقة", "/agency/packages#new-package"),
         PackageBookings = new("Package reservations", "حجوزات الباقات", "/agency/bookings"),
-        PackageChats = new("Package conversations", "محادثات الباقات", "/package-changes"),
-        MyRequests = new("My requests", "طلباتي", "/hosting"), MyEarnings = new("My earnings", "أرباحي", "/earnings"), MyProfile = new("My profile", "ملفي", "/hosting/profile"),
+        PackageChats = new("Package change requests", "طلبات تعديل الباقات", "/package-changes"),
+        MyRequests = new("My requests", "طلباتي", "/hosting"), MyEarnings = new("My earnings", "أرباحي", "/billing"), MyProfile = new("My profile", "ملفي", "/hosting/profile"),
         Accounts = new("Accounts and approvals", "الحسابات والموافقات", "/admin/account-reviews"), Refunds = new("Refund requests", "طلبات الاسترداد", "/refunds"),
         Cases = new("Case overview", "متابعة الحالات", "/admin/cases");
 
@@ -37,14 +37,14 @@ public static class RoleActions
     {
         ["Traveler"] =
         [
-            new(Refund, [Trips], "Here is how a refund works:\n1. Open My Trips and find the confirmed booking.\n2. Press “Open booking”, then “Request a refund”.\n3. Write the reason and send the request.\nThe admin reviews it. If it is approved, the booking is cancelled and you get the full amount back.",
-                "الاسترداد سهل، وهاي خطواته:\n1. افتح «رحلاتي» وشوف الحجز المؤكد.\n2. اضغط «افتح الحجز»، وبعدها «اطلب استرداد».\n3. اكتب السبب وابعت الطلب.\nالأدمن بيراجع طلبك. إذا وافق، الحجز بينلغي والمبلغ بيرجعلك كامل."),
+            new(Refund, [Trips], "Here is how a refund works:\n1. Open My Trips and find the confirmed booking.\n2. Press “Open booking”, then “Request a refund”.\n3. Write the reason and send the request.\nThe admin reviews it. If it is approved, the booking is cancelled and you get the full amount back. You can ask until one week after the trip.",
+                "الاسترداد سهل، وهاي خطواته:\n1. افتح «رحلاتي» وشوف الحجز المؤكد.\n2. اضغط «افتح الحجز»، وبعدها «اطلب استرداد».\n3. اكتب السبب وابعت الطلب.\nالأدمن بيراجع طلبك. إذا وافق، الحجز بينلغي والمبلغ بيرجعلك كامل. وبتقدر تطلب لحد أسبوع بعد الرحلة."),
             new(Cancel, [Trips], "It depends on the payment:\n- Not paid yet: open the booking from My Trips, then press “Cancel reservation”. Nothing is charged.\n- Already paid: ask for a refund from the same place, and the admin decides.",
                 "بيعتمد إذا دفعت أو لسه:\n- لسه ما دفعت: افتح الحجز من «رحلاتي»، واضغط «ألغِ الحجز». ما بينخصم منك إشي.\n- دفعت: من نفس المكان اطلب استرداد، والأدمن بيقرر."),
             new(["change", "different", "تعديل باق", "اعدل الباق", "اغير", "غير الباق"], [Offers, PackageChats], "You can ask for a change before booking a package:\n1. Open Services and packages and choose the package.\n2. Press “Request a package change” and write what you want.\n3. The agency sends you a private offer. Accept it if you like it.",
                 "بتقدر تطلب تعديل على الباقة قبل ما تحجزها:\n1. افتح «الخدمات والباقات» واختار الباقة.\n2. اضغط «اطلب تعديل الباقة» واكتب شو بدك.\n3. المكتب بيبعتلك عرض خاص، وإذا عجبك بتوافق عليه."),
-            new([.. Pay, .. Sign], [Trips], "Payment opens after both sides sign:\n1. Open My Trips and sign the booking agreement.\n2. Wait for the provider to sign too.\n3. Pay, and your booking is confirmed.\nEverything must finish within 24 hours of booking.",
-                "الدفع بيفتح بعد ما الطرفين يوقّعوا:\n1. افتح «رحلاتي» ووقّع اتفاقية الحجز.\n2. استنّى توقيع مقدّم الخدمة.\n3. ادفع، وحجزك بيتأكد.\nكل هاد لازم يخلص خلال 24 ساعة من الحجز."),
+            new([.. Pay, .. Sign], [Trips], "Payment opens after both sides sign:\n1. Open My Trips and sign the booking agreement.\n2. Wait for the provider to sign too.\n3. Pay, and your booking is confirmed.\nEverything must finish within 24 hours of booking, and before 8 in the morning of the visit day.",
+                "الدفع بيفتح بعد ما الطرفين يوقّعوا:\n1. افتح «رحلاتي» ووقّع اتفاقية الحجز.\n2. استنّى توقيع مقدّم الخدمة.\n3. ادفع، وحجزك بيتأكد.\nكل هاد لازم يخلص خلال 24 ساعة من الحجز، وقبل الساعة 8 الصبح بيوم الزيارة."),
             new(["my booking", "my reservation", "حجوزاتي"], [Trips]),
             new(["book", "reserve", "احجز", "حجز"], [Offers, Trips], "Booking takes a few steps:\n1. Open Services and packages and choose an offer.\n2. Choose the date and number of guests, and check the total.\n3. Send the booking request and sign the agreement.\n4. After the provider signs, pay and your booking is confirmed.",
                 "الحجز بكم خطوة بس:\n1. افتح «الخدمات والباقات» واختار العرض اللي عجبك.\n2. حدّد التاريخ وعدد الأشخاص وشوف المبلغ.\n3. ابعت طلب الحجز ووقّع الاتفاقية.\n4. بعد ما يوقّع مقدّم الخدمة، ادفع وحجزك بيتأكد."),
@@ -67,7 +67,7 @@ public static class RoleActions
                 "افتح «إدارة الاشتراك». رسوم التسجيل بتندفع مرة وحدة، وبعدها بتختار شهري أو سنوي. خدماتك بتضل منشورة طول ما اشتراكك فعّال."),
             new(["service", "experience", "publish", "offer", "خدم", "انشر", "نشر", "تجرب", "عرض"], [NewService, Services], "To add and publish a service:\n1. Open Services, then Add service.\n2. Write the name, description, place, group size and price.\n3. Save it as a draft and check it.\n4. Press Publish, and travelers can see it.",
                 "عشان تضيف خدمة وتنشرها:\n1. افتح «الخدمات» واختار إضافة خدمة.\n2. اكتب الاسم والوصف والمكان وعدد المجموعة والسعر.\n3. احفظها كمسودة وراجعها.\n4. اضغط «انشر»، وبتظهر للمسافرين."),
-            new(Money, [new("My transfers", "تحويلاتي", "/earnings"), Billing]), new(Messages, [Inbox])
+            new(Money, [Billing]), new(Messages, [Inbox])
         ],
         ["Agency"] =
         [
@@ -76,7 +76,7 @@ public static class RoleActions
                 "إذا تعذّر تنفيذ باقة مدفوعة:\n1. افتح «حجوزات الباقات»، وبعدها «افتح الحجز» عند الحجز المؤكد.\n2. اضغط «اطلب استرداد».\n3. اكتب السبب وابعته.\nالأدمن بيقرر. إذا وافق، المبلغ كامل بيرجع للمسافر والتحويلات بتنعكس."),
             new(["supplier", "activity", "activities", "مزود", "نشاط", "انشطه"], [Packages], "To add a supplier's activity:\n1. Open Packages and choose a draft.\n2. Choose the day and the supplier, and write the activity.\n3. When the supplier's price arrives, agree to it.\n4. You both sign, then you can publish.",
                 "عشان تضيف نشاط من مزوّد:\n1. افتح «الباقات» واختار مسودة.\n2. حدّد اليوم والمزوّد واكتب النشاط.\n3. لما يوصلك السعر، وافق عليه.\n4. بتوقّعوا إنتو الاثنين، وبعدها بتقدر تنشر."),
-            new(["private offer", "custom", "change", "عرض خاص", "تعديل"], [PackageChats], "To send a private offer:\n1. Open Package conversations and the traveler's request.\n2. Enter the new program, dates and group total.\n3. Send it. When the traveler accepts, the booking opens for signing.",
+            new(["private offer", "custom", "change", "عرض خاص", "تعديل"], [PackageChats], "To send a private offer:\n1. Open Package change requests and the traveler's request.\n2. Enter the new program, dates and group total.\n3. Send it. When the traveler accepts, the booking opens for signing.",
                 "عشان تبعت عرض خاص:\n1. افتح «محادثات الباقات» وطلب المسافر.\n2. اكتب البرنامج الجديد والتواريخ وسعر المجموعة.\n3. ابعته. لما المسافر يوافق، الحجز بيفتح للتوقيع."),
             new(["booking", "reservation", "حجز", "حجوز", .. Sign], [PackageBookings], "To answer a new booking:\n1. Open Package reservations, and look at “Needs you”.\n2. Press “Review and sign”, read the terms and sign.\n3. The traveler pays and the booking is confirmed.\nIf it does not suit you, decline it before payment.",
                 "عشان ترد على حجز جديد:\n1. افتح «حجوزات الباقات»، وشوف «بانتظارك إنت».\n2. اضغط «راجع ووقّع»، اقرأ الشروط ووقّع.\n3. المسافر بيدفع والحجز بيتأكد.\nوإذا مش مناسب إلك، ارفضه قبل الدفع."),
@@ -84,7 +84,7 @@ public static class RoleActions
                 "افتح «إدارة الاشتراك». رسوم التسجيل بتندفع مرة وحدة، وبعدها بتختار شهري أو سنوي. باقاتك بتضل منشورة طول ما اشتراكك فعّال."),
             new(["package", "publish", "program", "باق", "بكج", "انشر", "نشر", "برنامج"], [NewPackage, Packages], "To prepare and publish a package:\n1. Open Packages, then Create a package.\n2. Enter the name, dates, price and seats.\n3. Fill in every day: place, transport and the hotel for each night.\n4. Add supplier activities if you like. You and the supplier sign each one.\n5. Press Publish package.",
                 "عشان تجهّز باقة وتنشرها:\n1. افتح «الباقات» واختار إنشاء باقة.\n2. اكتب الاسم والتواريخ والسعر وعدد المقاعد.\n3. عبّي كل يوم: المكان والنقل وفندق كل ليلة.\n4. أضف أنشطة من المزوّدين إذا بدك. وإنت والمزوّد بتوقّعوا على كل نشاط.\n5. اضغط «انشر الباقة»."),
-            new(Money, [new("My transfers", "تحويلاتي", "/earnings"), Billing]), new(Messages, [Inbox])
+            new(Money, [Billing]), new(Messages, [Inbox])
         ],
         ["Host"] =
         [

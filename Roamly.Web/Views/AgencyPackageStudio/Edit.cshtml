@@ -6,6 +6,7 @@
     var path = $"/agency/{package.PackageId}";
     var nights = package.StartDate is DateOnly start && package.EndDate is DateOnly end ? end.DayNumber - start.DayNumber : -1;
     var draft = package.Status == "Draft";
+    var status = Roamly.Web.Services.Catalog.AgencyPackageAvailability.StatusOf(package);
     // The same conditions the publish action checks, shown before the owner presses the button.
     var openDays = Enumerable.Range(1, nights + 1).Count(number => package.PackageDays.All(day => day.DayNumber != number));
     var openHotels = package.PackageDays.Count(day => day.DayNumber <= nights &&
@@ -24,22 +25,22 @@
         ("details", "Package details", true),
         ("itinerary", "Day-by-day itinerary", !draft || openDays + openHotels == 0),
         ("activities", "Supplier activities", (!draft && openSignatures == 0) || (draft && openActivities + openSignatures == 0 && package.CoordinationRequests.Any(row => row.Status == "Confirmed"))),
-        ("media", "Photos and hotel cost", !draft || package.OfferMedia.Count > 0),
+        ("media", "Photos", !draft || package.OfferMedia.Count > 0),
         ("publication", "Publish", !draft)
-    }.Where(part => draft || part.Id != "media").ToArray();
+    };
 }
 @{ var cover = package.OfferMedia.Where(row => row.MediaKind == "Image").OrderBy(row => row.SortOrder).FirstOrDefault()?.StorageKey; }
 <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
 <header class="booking-head">
     @if (cover is not null) { <img src="@cover" alt=""> }
     <div>
-        <span class="@StatusTone.Of(package.Status)">@package.Status</span>
+        <span class="@StatusTone.Of(status)">@status</span>
         <h1 offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></h1>
         <dl>
             <div><dt>Start date</dt><dd dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd")</dd></div>
             @if (nights > 0) { <div><dt>End date</dt><dd dir="ltr">@package.EndDate?.ToString("yyyy-MM-dd")</dd></div> }
             <div><dt>Maximum travelers</dt><dd><bdi>@package.Capacity</bdi></dd></div>
-            <div><dt>Price per person</dt><dd><bdi>@((package.PriceMinor / 1000m).ToString("F3")) @package.CurrencyCode</bdi></dd></div>
+            <div><dt>Price per person</dt><dd><bdi>@Price.Text(package.PriceMinor, 3, package.CurrencyCode)</bdi></dd></div>
         </dl>
         @if (draft) { <a class="booking-head__link" href="/assistant?recordId=@package.PackageId">Review itinerary with AI</a> }
     </div>
@@ -55,38 +56,31 @@
     <div class="account-workspace__card">
         @if (draft)
         {
-<form method="post" action="@path/details" class="account-workspace__review hosting-form" data-step-form="edit">
+<form method="post" action="@path/details" class="account-workspace__review hosting-form" data-service-editor>
 @Html.AntiForgeryToken()
-<fieldset class="form-part hosting-form__wide">
-    <legend><span>Price, pickup and drop-off</span></legend>
+    <label class="hosting-form__wide">Package name <input class="input" name="title" dir="auto" maxlength="160" value="@package.Title" data-service-ar="@package.TitleArabic" required></label>
+    <label class="hosting-form__wide">Public description <textarea class="input" name="description" dir="auto" rows="3" maxlength="2000" data-service-ar="@package.DescriptionArabic" required>@package.Description</textarea></label>
+    <p class="hosting-form__wide">Write in Arabic or English. Roamly prepares the other language for you.</p>
     <label>Price per person (JOD) <input class="input" name="price" type="number" step=".001" min=".001" max="100000" value="@((package.PriceMinor / 1000m).ToString(System.Globalization.CultureInfo.InvariantCulture))" required></label>
-    <label>Traveler origin <select class="input" name="audience"><option value="Local" selected="@(package.Audience == "Local")">From within Jordan</option><option value="Inbound" selected="@(package.Audience == "Inbound")">Arriving from abroad</option><option value="Both" selected="@(package.Audience == "Both")">Local and inbound</option></select></label>
-    <label>Pickup point <input class="input" name="pickup" maxlength="200" placeholder="Meeting point or arrival airport" value="@package.MeetingPoint" required></label>
-    <label>Drop-off point <input class="input" name="dropoff" maxlength="200" value="@package.EndPoint" required></label>
-</fieldset>
-<fieldset class="form-part hosting-form__wide">
-    <legend><span>Name and description in English</span></legend>
-    <label class="hosting-form__wide">Package name in English <input class="input" name="title" lang="en" dir="ltr" maxlength="160" value="@package.Title" required></label>
-    <label class="hosting-form__wide">Public description in English <textarea class="input" name="description" lang="en" dir="ltr" rows="3" maxlength="2000" required>@package.Description</textarea></label>
-</fieldset>
-<fieldset class="form-part hosting-form__wide">
-    <legend><span>The same details in Arabic</span></legend>
-    <label class="hosting-form__wide">Package name in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" maxlength="160" value="@package.TitleArabic" required></label>
-    <label class="hosting-form__wide">Public description in Arabic <textarea class="input" name="descriptionArabic" lang="ar" dir="rtl" rows="3" maxlength="2000" required>@package.DescriptionArabic</textarea></label>
-    <label>Pickup point in Arabic <input class="input" name="pickupArabic" lang="ar" dir="rtl" maxlength="200" value="@package.PickupArabic" required></label>
-    <label>Drop-off point in Arabic <input class="input" name="dropoffArabic" lang="ar" dir="rtl" maxlength="200" value="@package.DropoffArabic" required></label>
-</fieldset>
-<div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit">Save package details</button></div>
+    <label>Who is it for? <select class="input" name="audience"><option value="Local" selected="@(package.Audience == "Local")">From within Jordan</option><option value="Inbound" selected="@(package.Audience == "Inbound")">Arriving from abroad</option><option value="Both" selected="@(package.Audience == "Both")">Everyone</option></select></label>
+    <label>Pickup point <input class="input" name="pickup" dir="auto" maxlength="200" value="@package.MeetingPoint" data-service-ar="@package.PickupArabic" required></label>
+    <label>Drop-off point <input class="input" name="dropoff" dir="auto" maxlength="200" value="@package.EndPoint" data-service-ar="@package.DropoffArabic" required></label>
+<div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save package details</button></div>
 </form>
         }
         else
         {
-            <p data-text-en="@package.Description" data-text-ar="@(package.DescriptionArabic ?? package.Description)">@package.Description</p>
-            <dl class="account-workspace__request-details">
-                <div><dt>Price per person</dt><dd><bdi>@((package.PriceMinor / 1000m).ToString("F3")) @package.CurrencyCode</bdi></dd></div>
-                <div><dt>Pickup point</dt><dd data-text-en="@package.MeetingPoint" data-text-ar="@(package.PickupArabic ?? package.MeetingPoint)">@package.MeetingPoint</dd></div>
-                <div><dt>Drop-off point</dt><dd data-text-en="@package.EndPoint" data-text-ar="@(package.DropoffArabic ?? package.EndPoint)">@package.EndPoint</dd></div>
-            </dl>
+            var audience = package.Audience switch { "Local" => ("From within Jordan", "من داخل الأردن"), "Inbound" => ("Arriving from abroad", "قادمين من الخارج"), _ => ("Everyone", "الجميع") };
+<form method="post" action="@path/published" class="account-workspace__review hosting-form" data-service-editor>
+@Html.AntiForgeryToken()
+    <p class="hosting-form__wide edit-note"><strong>You can change these now.</strong> <span>A new price applies to new bookings only.</span> <a class="btn btn--soft" href="#media">Change the photos</a></p>
+    <label class="hosting-form__wide">Public description <textarea class="input" name="description" dir="auto" rows="3" maxlength="2000" data-service-ar="@package.DescriptionArabic" required>@package.Description</textarea></label>
+    <p class="hosting-form__wide">Write in Arabic or English. Roamly prepares the other language for you.</p>
+    <label>Price per person (JOD) <input class="input" name="price" type="number" step=".001" min=".001" max="100000" value="@((package.PriceMinor / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" required></label>
+    <div class="hosting-form__wide">@await Html.PartialAsync("_FixedFacts", ("Fixed after publishing", "Travelers book on these, and suppliers prepared for them. The itinerary and activities stay as published too.", (IReadOnlyList<(string, string?, string?)>)new List<(string, string?, string?)> {
+        ("Package name", package.Title, package.TitleArabic), ("Pickup point", package.MeetingPoint, package.PickupArabic), ("Drop-off point", package.EndPoint, package.DropoffArabic), ("Who is it for?", audience.Item1, audience.Item2) }))</div>
+    <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save changes</button></div>
+</form>
         }
     </div>
 </section>
@@ -103,7 +97,7 @@
                 @if (draft) { <span class="account-workspace__status">@(existing is null ? "Not filled in yet" : needsHotel ? "Hotel missing" : "Ready")</span> }</summary>
             @if (draft)
             {
-                <form method="post" action="@path/day" class="account-workspace__review hosting-form" data-package-day data-step-form="@(existing is null ? "new" : "edit")">
+                <form method="post" action="@path/day" class="account-workspace__review hosting-form" data-package-day data-service-editor>
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="number" value="@number">
                     <fieldset class="form-part hosting-form__wide">
@@ -116,17 +110,10 @@
                             }
                         </select>
                     </label>
-                    <label>Day title <input class="input" name="title" value="@existing?.Title" maxlength="160" required></label>
-                    <label class="hosting-form__wide">Itinerary details <textarea class="input" name="details" maxlength="2000" rows="2" required>@existing?.Details</textarea></label>
-                    <label>Transport arrangements <input class="input" name="transport" value="@existing?.TransportDetails" maxlength="500" required></label>
-                    <label>Meals included <input class="input" name="meals" value="@existing?.Meals" maxlength="250"></label>
-                    </fieldset>
-                    <fieldset class="form-part hosting-form__wide">
-                        <legend>The same day in Arabic</legend>
-                        <label>Day title in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" required maxlength="160" value="@existing?.TitleArabic"></label>
-                        <label class="hosting-form__wide">Itinerary details in Arabic <textarea class="input" name="detailsArabic" lang="ar" dir="rtl" required rows="2" maxlength="2000">@existing?.DetailsArabic</textarea></label>
-                        <label>Transport in Arabic <input class="input" name="transportArabic" lang="ar" dir="rtl" required maxlength="500" value="@existing?.TransportArabic"></label>
-                        <label>Meals in Arabic <input class="input" name="mealsArabic" lang="ar" dir="rtl" maxlength="250" value="@existing?.MealsArabic"></label>
+                    <label>Day title <input class="input" name="title" dir="auto" value="@existing?.Title" data-service-ar="@existing?.TitleArabic" maxlength="160" required></label>
+                    <label class="hosting-form__wide">Itinerary details <textarea class="input" name="details" dir="auto" data-service-ar="@existing?.DetailsArabic" maxlength="2000" rows="2" required>@existing?.Details</textarea></label>
+                    <label>Transport arrangements <input class="input" name="transport" dir="auto" value="@existing?.TransportDetails" data-service-ar="@existing?.TransportArabic" maxlength="500" required></label>
+                    <label>Meals included (optional) <input class="input" name="meals" dir="auto" value="@existing?.Meals" data-service-ar="@existing?.MealsArabic" maxlength="250"></label>
                     </fieldset>
                     @if (index < nights)
                     {
@@ -140,7 +127,7 @@
                         <label class="hosting-form__wide">Private hotel booking reference <input class="input" name="reference" value="@existing?.HotelReference" maxlength="160"></label>
                         </fieldset>
                     }
-                    <div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit">Save itinerary day</button></div>
+                    <div class="hosting-form__wide"><button class="btn btn--primary" type="submit">Save itinerary day</button></div>
                 </form>
             }
             else if (existing is not null)
@@ -170,11 +157,10 @@
                 <label>Supplier <select class="input" name="supplierId" required>
                     @foreach (var supplier in Model.Suppliers) { <option value="@supplier.AccountId" data-user-content>@supplier.BusinessName</option> }
                 </select></label>
-                <label>Activity name <input class="input" name="activity" maxlength="160" required></label>
-                <label>Activity name in Arabic <input class="input" name="activityArabic" lang="ar" dir="rtl" maxlength="160" required></label>
+                <label>Activity name <input class="input" name="activity" dir="auto" maxlength="160" required></label>
                 <label>The price is for <select class="input" name="perPerson"><option value="true">Each traveler</option><option value="false">One private group</option></select></label>
                 <label>Activity time in Jordan <input class="input" name="time" type="time" required></label>
-                <label class="hosting-form__wide">Request details <textarea class="input" name="details" maxlength="1500" rows="2"></textarea></label>
+                <label class="hosting-form__wide">Request details (optional) <textarea class="input" name="details" dir="auto" maxlength="1500" rows="2"></textarea></label>
                 <div><button class="btn btn--primary" type="submit">Send activity request</button></div>
             </form>
         </details>
@@ -193,16 +179,16 @@
                         <td><strong offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></strong></td>
                         <td><span data-user-content>@request.Supplier.BusinessName</span></td>
                         <td data-value="@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</time></td>
-                        <td><bdi class="data-table__money">@(request.QuotedMinor is long minor ? $"{minor / 1000m:F3} JOD" : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
+                        <td><bdi class="data-table__money">@(request.QuotedMinor is long minor ? Price.Text(minor, 3, "JOD") : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
                         <td><span class="@(agree || unsigned ? "chip chip--act" : StatusTone.Of(request.Status))">@(agree ? "Price waiting for you" : unsigned ? "Waiting for signatures" : request.Status == "Pending" ? "Waiting for supplier price" : request.Status)</span></td>
                         <td class="data-table__actions"><div>
-                            <a class="btn @(agree || unsigned ? "btn--primary" : "btn--soft")" href="/agency/activity/@request.RequestId">@(agree ? "Review the price" : unsigned ? "Open the agreement" : "Open request")</a>
+                            <a class="btn @(agree || unsigned ? "btn--primary" : "btn--soft")" href="/agency/activity/@request.RequestId">@(agree ? "Review" : unsigned ? "Sign" : "Open")</a>
                             @if (draft && request.Status != "Cancelled" && !signed.Contains(request.RequestId))
                             {
                                 <form method="post" action="@path/remove-activity">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="requestId" value="@request.RequestId">
-                                    <button class="btn btn--soft" type="submit">Remove</button>
+                                    <button class="btn btn--quiet-danger" type="submit" data-confirm-title="Remove this activity?" data-confirm="It leaves the package, and the supplier no longer prepares it." data-confirm-yes="Yes, remove" data-confirm-danger>Remove</button>
                                 </form>
                             }
                         </div></td>
@@ -213,24 +199,18 @@
     </div>
     }
 </section>
-@if (draft)
-{
 <section id="media" class="page-panel">
-    <h2>Photos and hotel cost</h2>
-    <p>Optional. Hotel cost is visible only to the agency.</p>
+    <h2>Photos</h2>
+    <p>Optional. The photo appears on the package card.</p>
     <div class="account-workspace__card">
-        <form method="post" action="@path/presentation" class="account-workspace__review hosting-form">
+        <form method="post" action="@path/presentation" enctype="multipart/form-data" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
-            <label>Hotel cost for the package (JOD)
-                <input class="input" type="number" min="0" step="0.001" name="hotelCost" value="@(package.HotelCostMinor / 1000m)">
-            </label>
-            <label>Photo URL <input class="input" type="url" maxlength="450" name="image" value="@package.OfferMedia.FirstOrDefault(row => row.SortOrder == 0)?.StorageKey"></label>
-            <label>Video URL <input class="input" type="url" maxlength="450" name="video" value="@package.OfferMedia.FirstOrDefault(row => row.SortOrder == 1)?.StorageKey"></label>
-            <div><button class="btn btn--primary" type="submit">Save media and hotel cost</button></div>
+            @await Html.PartialAsync("_MediaPicker", ("image", package.OfferMedia.FirstOrDefault(row => row.SortOrder == 0)?.StorageKey, "Package photo", true, false))
+            @await Html.PartialAsync("_MediaPicker", ("video", package.OfferMedia.FirstOrDefault(row => row.SortOrder == 1)?.StorageKey, "Video (optional)", false, true))
+            <div><button class="btn btn--primary" type="submit">Save photos</button></div>
         </form>
     </div>
 </section>
-}
 <section class="page-panel" id="publication">
     <h2>Publish</h2>
     <div class="account-workspace__card">
@@ -247,8 +227,8 @@
     }
     else if (ready)
     {
-        <p>Everything is ready. After publishing, travelers can book and the itinerary can no longer be changed.</p>
-        <form method="post" action="@path/publish">@Html.AntiForgeryToken()<button class="btn btn--primary" type="submit">Publish package</button></form>
+        <p>Everything is ready. After publishing, only the description, price and photos can change.</p>
+        <form method="post" action="@path/publish">@Html.AntiForgeryToken()<button class="btn btn--primary" type="submit" data-confirm-title="Publish this package?" data-confirm="Travelers can book it. After that, only the description, price and photos can change." data-confirm-yes="Yes, publish">Publish package</button></form>
     }
     else
     {
@@ -263,4 +243,4 @@
     }
     </div>
 </section>
-@section Scripts { <script src="/shared/js/hotel-map.js" asp-append-version="true" defer></script> }
+@section Scripts { <script src="/shared/js/photo-upload.js" asp-append-version="true" defer></script><script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script><script src="/shared/js/hotel-map.js" asp-append-version="true" defer></script> }

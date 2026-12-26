@@ -1,5 +1,5 @@
 document.addEventListener("click", async function (event) {
-  const control = event.target.closest("#logoutBtn, [data-logout], .logout-link, .profile-dropdown__logout");
+  const control = event.target.closest("[data-logout]");
   const token = document.querySelector("#roamly-session-token input");
   if (!control || !token) return;
   event.preventDefault();
@@ -9,7 +9,6 @@ document.addEventListener("click", async function (event) {
       method: "POST", headers: { RequestVerificationToken: token.value }
     });
     if (!response.ok) throw new Error("Sign-out could not be completed.");
-    for (const storage of [localStorage, sessionStorage]) storage.removeItem("roamlySignedInEmail");
     location.replace("/sign-in");
   } catch {
     window.alert("Sign-out could not be completed. Please try again.");

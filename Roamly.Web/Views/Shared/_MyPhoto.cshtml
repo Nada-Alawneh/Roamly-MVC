@@ -24,7 +24,7 @@
                 <form method="post" action="/photos/mine">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="back" value="@Context.Request.Path">
-                    <button class="btn btn--soft" type="submit">Remove photo</button>
+                    <button class="btn btn--quiet-danger" type="submit" data-confirm-title="Remove this photo?" data-confirm="Your initials appear in its place." data-confirm-yes="Yes, remove" data-confirm-danger>Remove photo</button>
                 </form>
             }
         </div>

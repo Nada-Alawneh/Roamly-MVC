@@ -24,7 +24,7 @@
             <div><dt>Date and time</dt><dd dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</dd></div>
             <div><dt>@(request.PerPerson ? "Guests, up to" : "Guests")</dt><dd><bdi>@request.GroupSize</bdi></dd></div>
             @if (request.PerPerson && request.Status == "Confirmed") { <div><dt>Seats booked</dt><dd><bdi>@ViewData["Booked"]</bdi></dd></div> }
-            @if (request.QuotedMinor is long quoted) { <div><dt>@(request.PerPerson ? "Price for each traveler" : "Price for the group")</dt><dd><bdi>@((quoted / 1000m).ToString("F3")) JOD</bdi></dd></div> }
+            @if (request.QuotedMinor is long quoted) { <div><dt>@(request.PerPerson ? "Price for each traveler" : "Price for the group")</dt><dd><bdi>@Price.Text(quoted, 3, "JOD")</bdi></dd></div> }
         </dl>
     </div>
 </header>
@@ -46,7 +46,7 @@
             <form method="post" action="/agency/@request.PackageId/agreement">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="requestId" value="@request.RequestId"><input type="hidden" name="quotedMinor" value="@request.QuotedMinor">
-                <button class="btn btn--primary" type="submit">Agree price and add activity</button>
+                <button class="btn btn--primary" type="submit" data-confirm-title="Agree to this price?" data-confirm="The activity joins your package at this price. Then you both sign." data-confirm-yes="Yes, agree">Agree price and add activity</button>
             </form>
         }
     </div>
@@ -64,7 +64,7 @@
                     </select>
                 </label>
             }
-            <button class="btn btn--primary" type="submit" name="decision" value="Quoted">@(request.Status == "Quoted" ? "Send a new price" : "Send your price")</button>
+            <button class="btn btn--primary" type="submit" name="decision" value="Quoted" data-confirm-title="Send this price?" data-confirm="The travel agency sees it and can agree at once." data-confirm-yes="Yes, send">@(request.Status == "Quoted" ? "Send a new price" : "Send your price")</button>
             <button class="btn btn--soft" type="button" data-open-dialog="decline-request">Decline request</button>
         </form>
     }

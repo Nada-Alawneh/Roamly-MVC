@@ -169,7 +169,7 @@
           <a class="text-link" href="/jordan/narrative">View all destinations <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </div>
         <div class="grid-3">
-          <article class="dest-card" data-region="jordan">
+          <article class="dest-card">
             <div class="dest-card__media media">
               <img src="/shared/assets/img/jordan/chapters/amman.jpg" alt="Amman" width="600" height="400" loading="lazy">
 
@@ -186,7 +186,7 @@
               </div>
             </div>
           </article>
-          <article class="dest-card" data-region="jordan">
+          <article class="dest-card">
             <div class="dest-card__media media">
               <img src="/shared/assets/img/jordan/chapters/salt.jpg" alt="As-Salt" width="600" height="400" loading="lazy">
 
@@ -203,7 +203,7 @@
               </div>
             </div>
           </article>
-          <article class="dest-card" data-region="jordan">
+          <article class="dest-card">
             <div class="dest-card__media media">
               <img src="/shared/assets/img/jordan/chapters/jerash.jpg" alt="Jerash" width="600" height="400" loading="lazy">
 
@@ -220,7 +220,7 @@
               </div>
             </div>
           </article>
-          <article class="dest-card" data-region="jordan">
+          <article class="dest-card">
             <div class="dest-card__media media">
               <img src="/shared/assets/img/jordan/chapters/ajloun.jpg" alt="Ajloun" width="600" height="400" loading="lazy">
 
@@ -237,7 +237,7 @@
               </div>
             </div>
           </article>
-          <article class="dest-card" data-region="jordan">
+          <article class="dest-card">
             <div class="dest-card__media media">
               <img src="/shared/assets/img/jordan/chapters/petra.jpg" alt="Petra" width="600" height="400" loading="lazy">
 
@@ -254,7 +254,7 @@
               </div>
             </div>
           </article>
-          <article class="dest-card" data-region="jordan">
+          <article class="dest-card">
             <div class="dest-card__media media">
               <img src="/shared/assets/img/jordan/chapters/wadi-rum.jpg" alt="Wadi Rum" width="600" height="400" loading="lazy">
 
@@ -338,8 +338,8 @@
 
   @await Html.PartialAsync("_TravelerFooter")
 
-  <script src="/shared/js/platform.js" asp-append-version="true" defer></script><script src="/shared/js/jordan-locations.js" asp-append-version="true" defer></script><script src="/shared/js/main.js" asp-append-version="true" defer></script>
-<script src="/shared/js/sidebar-controls.js" asp-append-version="true" defer></script><script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script><script src="/shared/js/roamly-features.js" asp-append-version="true" defer></script><script src="/shared/js/integration.js" asp-append-version="true" defer></script>
+<script src="/shared/js/main.js" asp-append-version="true" defer></script>
+<script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
 @if (User.Identity?.IsAuthenticated == true)
 {
     <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>

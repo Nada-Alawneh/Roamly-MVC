@@ -58,11 +58,6 @@
 .auth-switch { margin-top: 23px; color: #798498; font-size: 12px; text-align: center; }
 .auth-switch button { margin-left: 3px; color: #987236; font-size: inherit; font-weight: 800; }
 .auth-switch button:hover,.auth-options a:hover { text-decoration: none; }
-.auth-demo-access { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding: 12px 14px; border: 1px solid #eadfc9; border-radius: 14px; background: #fbf8f1; color: #7c8799; font-size: 12px; }
-.auth-demo-access div { display: grid; gap: 4px; }
-.auth-demo-access strong { color: #27344c; font-size: 12px; }
-.auth-demo-access button { padding: 8px 12px; border: 0; border-radius: 10px; background: #f0e7d2; color: #765a26; font-size: 12px; font-weight: 800; cursor: pointer; }
-.auth-demo-access button:hover { background: #e8d8b4; }
 .auth-note { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 25px; color: #9aa3b1; font-size: 12px; }
 .auth-note i { color: #b58d47; }
 .auth-film { position: sticky; z-index: 1; top: 0; display: block; min-width: 0; height: 100svh; min-height: 100svh; align-self: start; overflow: hidden; padding: 0; perspective: 1400px; background: #fbf8f1; }

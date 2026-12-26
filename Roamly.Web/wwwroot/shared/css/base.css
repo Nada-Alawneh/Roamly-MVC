@@ -1,4 +1,4 @@
-@import url("brand.css?v=3");
+@import url("brand.css?v=5");
 @import url("keyboard-focus.css");
 @import url("typography.css");
 
@@ -9,8 +9,6 @@
    Values are taken from the Figma file "Roamly" (desktop frames, 1528px).
    ========================================================================== */
 
-
-   
 :root {
   --roamly-navy: #0b1225;
   --roamly-navy-mid: #111a32;
@@ -34,53 +32,30 @@
 
   /* Roamly gold: 500 and lighter for fills and dark surfaces, 600 and darker for text on cream */
   --brand: #c49a49;
-  --amber-400: #e5b95c;
   --amber-500: #d3a64f;
   --amber-600: #8a6424;
-  --amber-700: #76571f;
-  --amber-800: #5f4518;
-  --amber-900: #4a3612;
-  --amber-200: #f2dca6;
-  --amber-50: #fff9ed;
 
   /* Accents */
-  --emerald-400: #34d399;
   --emerald-500: #10b981;
   --emerald-600: #059669;
-  --emerald-700: #047857;
-  --emerald-800: #065f46;
-  --emerald-200: #a7f3d0;
-  --emerald-100: #d1fae5;
   --emerald-50: #ecfdf5;
   --sky-400: #e5b95c;
   --sky-600: #8a6424;
   --sky-700: #76571f;
-  --sky-200: #e0d0ac;
   --sky-50: #f7ecd3;
-  --rose-400: #fb7185;
-  --rose-500: #f43f5e;
-  --rose-600: #e11d48;
-  --rose-700: #be123c;
-  --rose-100: #ffe4e6;
-  --rose-50: #fff1f2;
   --purple-600: #2c3f66;
   --purple-50: #eceff5;
-  --phone-yellow: #e5b95c;
 
   /* Gradients */
   --grad-amber: linear-gradient(180deg, #e6c275 0%, #cfa24c 100%);
-  --grad-gold: var(--grad-amber);
-  --grad-hero: linear-gradient(135deg, var(--slate-900) 0%, var(--slate-800) 60%, var(--slate-900) 100%);
 
   /* Shadows */
   --shadow-card: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 
   /* Radii */
-  --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 24px;
@@ -177,10 +152,6 @@ table { border-collapse: collapse; }
 }
 
 .eyebrow--amber-dark { --eyebrow-color: var(--amber-600); }
-.eyebrow--emerald { --eyebrow-color: var(--emerald-400); }
-.eyebrow--rose { --eyebrow-color: var(--rose-400); }
-.eyebrow--rose-strong { --eyebrow-color: var(--rose-500); }
-.eyebrow--sky { --eyebrow-color: var(--sky-400); }
 .eyebrow--wide { letter-spacing: 1.2px; }
 
 /* ---------- Buttons ---------- */
@@ -229,36 +200,7 @@ table { border-collapse: collapse; }
 
 .btn--soft:hover { background: var(--slate-200); filter: none; }
 
-.btn--brand {
-  background: var(--brand);
-  color: var(--slate-900);
-  box-shadow: var(--shadow-md);
-}
-
-.btn--gold {
-  background: var(--grad-gold);
-  color: #111827;
-  box-shadow: var(--shadow-lg);
-}
-
-.btn__icon { font-size: 14px; line-height: 14px; }
-
 /* Round âœ• close button used by every modal */
-.close-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--slate-100);
-  color: var(--slate-500);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 24px;
-}
-
-.close-btn:hover { background: var(--slate-200); color: var(--slate-900); }
 
 /* Text link with trailing arrow ("View all destinations â†’") */
 .text-link {
@@ -281,19 +223,7 @@ table { border-collapse: collapse; }
   min-width: 0;
 }
 
-.field__label {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  color: var(--slate-500);
-}
-
 /* Compact uppercase label used in modals */
-.field__label--caps {
-  font-size: 12px;
-  line-height: 15px;
-  text-transform: uppercase;
-}
 
 .input {
   width: 100%;
@@ -317,8 +247,6 @@ table { border-collapse: collapse; }
   box-shadow: 0 0 0 3px rgba(196, 154, 73, 0.2);
 }
 
-.input--sm { font-size: 12px; line-height: 16px; padding: 12px; }
-
 select.input {
   appearance: none;
   padding-right: 32px;
@@ -341,9 +269,6 @@ select.input {
   font-weight: 900;
   text-transform: uppercase;
 }
-
-.pill--xs { padding: 2.5px 12px; font-size: 12px; line-height: 15px; }
-.pill--emerald { background: var(--emerald-50); color: var(--emerald-600); }
 .pill--slate { background: var(--slate-100); color: var(--slate-500); }
 .pill--sky { background: var(--sky-50); color: var(--sky-700); }
 .pill--amber-outline {
@@ -379,9 +304,7 @@ select.input {
 .icon-tile--sky { --tile-bg: var(--sky-50); --tile-fg: var(--sky-700); }
 .icon-tile--emerald { --tile-bg: var(--emerald-50); --tile-fg: var(--emerald-600); }
 .icon-tile--purple { --tile-bg: var(--purple-50); --tile-fg: var(--purple-600); }
-.icon-tile--rose { --tile-bg: var(--rose-50); --tile-fg: var(--rose-600); }
 .icon-tile--amber { --tile-fg: var(--amber-600); }
-.icon-tile--dark { --tile-bg: var(--slate-900); --tile-fg: var(--amber-500); }
 
 /* Price: "$899 / person" */
 .price {
@@ -389,19 +312,6 @@ select.input {
   align-items: baseline;
   gap: 4px;
   white-space: nowrap;
-}
-
-.price__amount {
-  font-size: 18px;
-  line-height: 28px;
-  font-weight: 900;
-  color: var(--slate-900);
-}
-
-.price__unit {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--slate-400);
 }
 
 /* Keyboard "skip to content" link: hidden until focused */

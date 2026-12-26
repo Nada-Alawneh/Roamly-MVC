@@ -15,7 +15,7 @@
         <div><dt>Refund status</dt><dd>@(refund?.Status switch { null => "No refund requested", "Requested" => "Refund requested", _ => refund.Status })</dd></div>
         @if (refund is not null)
         {
-            <div><dt>Refund amount</dt><dd>@((refund.AmountMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}")) @booking.CurrencyCode</dd></div>
+            <div><dt>Refund amount</dt><dd>@Price.Text(refund.AmountMinor, digits, booking.CurrencyCode)</dd></div>
             <div><dt>Reason</dt><dd data-user-content>@refund.Reason</dd></div>
             @if (refund.ReviewNote is not null) { <div><dt>Review note</dt><dd data-user-content>@refund.ReviewNote</dd></div> }
             @if (refund.Reference is not null && !refund.Reference.StartsWith("demo-", StringComparison.OrdinalIgnoreCase)) { <div><dt>Provider reference</dt><dd data-user-content style="overflow-wrap:anywhere">@refund.Reference</dd></div> }
@@ -23,13 +23,14 @@
     </dl>
     @if (Model.CanRequest)
     {
-        <p>@(User.IsInRole("Traveler") ? "Roamly reviews your request. If it is approved, the booking is cancelled and the full amount goes back to you." : "Roamly reviews your request. If it is approved, the booking is cancelled and the full amount goes back to the traveler.")</p>
+        <p>@(User.IsInRole("Traveler") ? "Roamly reviews your request. If it is approved, the booking is cancelled and the full amount goes back to you. You can ask until one week after the trip ends." : "Roamly reviews your request. If it is approved, the booking is cancelled and the full amount goes back to the traveler.")</p>
         <form method="post" action="/refunds/@booking.BookingId/request" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
             <label>Reason <textarea class="input" name="reason" rows="3" minlength="3" maxlength="500" required></textarea></label>
-            <div><button class="btn btn--primary" type="submit">Request full refund</button></div>
+            <div><button class="btn btn--primary" type="submit" data-confirm-title="Send this refund request?" data-confirm="Roamly reviews it. If it is approved, the booking is cancelled." data-confirm-yes="Yes, send">Request full refund</button></div>
         </form>
     }
+    else if (refund is null && booking.Status == "Confirmed") { <p>Refund requests close one week after the trip ends.</p> }
     @if (refund?.Status == "Requested" && !Model.CanReview) { <p>Roamly is reviewing this request. You get a notification when it is decided.</p> }
     @if (Model.CanReview)
     {
@@ -38,8 +39,8 @@
             @Html.AntiForgeryToken()
             <label>Review note <textarea class="input" name="note" rows="3" minlength="3" maxlength="500" required></textarea></label>
             <div class="account-workspace__actions">
-                <button class="btn btn--primary" type="submit" name="decision" value="Approve">Approve refund</button>
-                <button class="btn btn--soft" type="submit" name="decision" value="Decline">Decline refund</button>
+                <button class="btn btn--primary" type="submit" name="decision" value="Approve" data-confirm-title="Approve this refund?" data-confirm="The booking is cancelled and the full amount goes back to the traveler." data-confirm-yes="Yes, approve">Approve refund</button>
+                <button class="btn btn--soft" type="submit" name="decision" value="Decline" data-confirm-title="Decline this refund?" data-confirm="The booking stays confirmed, and the traveler reads your note." data-confirm-yes="Yes, decline" data-confirm-danger>Decline refund</button>
             </div>
         </form>
     }

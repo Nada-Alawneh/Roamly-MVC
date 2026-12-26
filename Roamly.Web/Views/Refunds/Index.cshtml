@@ -14,7 +14,7 @@
                     <td><strong offer-title="@entry.Title" offer-booking="entry.BookingId"></strong></td>
                     <td data-value="@asked.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@asked.ToString("yyyy-MM-dd HH:mm")</time></td>
                     <td><span class="@(open ? "chip chip--act" : StatusTone.Of(entry.Status))">@(open ? "Waiting for your decision" : entry.Status)</span></td>
-                    <td class="data-table__actions"><div><a class="btn @(open ? "btn--primary" : "btn--soft")" href="/refunds/@entry.BookingId">@(open ? "Review refund" : "Open")</a></div></td>
+                    <td class="data-table__actions"><div><a class="btn @(open ? "btn--primary" : "btn--soft")" href="/refunds/@entry.BookingId">@(open ? "Review" : "Open")</a></div></td>
                 </tr>
             }
         </tbody>

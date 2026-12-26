@@ -9,6 +9,39 @@ document.querySelectorAll("[data-service-editor]").forEach(form => {
         document.addEventListener("roamly:languagechange", update);
         update();
     }
+    // A host's dish: her fee stays, and every change of the price shows the supplier's profit.
+    const split = form.querySelector("[data-dish-profit]");
+    if (split) {
+        const price = form.elements.namedItem("price");
+        const show = () => {
+            const total = Number(price.value) * Number(split.dataset.guests);
+            const roamly = total * .2;
+            const parts = { total, roamly, profit: total - roamly - Number(split.dataset.fee) };
+            for (const [name, value] of Object.entries(parts))
+                split.querySelector(`[data-part="${name}"]`).textContent = total > 0 ? `${Number(value.toFixed(3))} JOD` : "–";
+            split.classList.toggle("is-low", total > 0 && !price.validity.valid);
+        };
+        price.addEventListener("input", show);
+        show();
+    }
+    // Preparing the other language takes a few seconds: say so, and never save twice.
+    const button = form.querySelector('button[type="submit"]:not([data-step-next])');
+    if (!button) return;
+    const label = button.textContent;
+    form.addEventListener("submit", event => {
+        if (event.defaultPrevented) return;
+        if (form.dataset.saving) { event.preventDefault(); return; }
+        form.dataset.saving = "true";
+        button.setAttribute("aria-busy", "true");
+        button.textContent = document.documentElement.lang === "ar" ? "عم نحفظ ونجهّز اللغة الثانية…" : "Saving in both languages…";
+    });
+    // Coming back with the browser's Back button finds the form ready again.
+    window.addEventListener("pageshow", event => {
+        if (!event.persisted) return;
+        delete form.dataset.saving;
+        button.removeAttribute("aria-busy");
+        button.textContent = label;
+    });
 });
 
 const serviceChat = document.querySelector("[data-service-chat]");

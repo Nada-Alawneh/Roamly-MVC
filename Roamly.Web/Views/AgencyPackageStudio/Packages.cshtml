@@ -22,20 +22,21 @@
     {
     <div class="account-workspace__card data-table" data-table id="package-list">
         <table>
-            <thead><tr><th scope="col" data-sort>Package</th><th scope="col" data-sort data-filter="month">Start date</th><th scope="col" data-sort>End date</th><th scope="col" data-sort="number">Price per person</th><th scope="col" data-sort="number">Maximum travelers</th>
-                <th scope="col" data-filter="chips" data-groups="Draft|Published">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col" data-sort>Package</th><th scope="col" data-filter="only">Destination</th><th scope="col" data-sort data-filter="month">Dates</th><th scope="col" data-sort="number">Price per person</th><th scope="col" data-sort="number">Group</th>
+                <th scope="col" data-filter="chips" data-groups="Draft|Published|Ended">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
                 @foreach (var package in Model.Packages.OrderBy(row => row.Status == "Draft" ? 0 : 1).ThenBy(row => row.StartDate))
                 {
+                    var status = Roamly.Web.Services.Catalog.AgencyPackageAvailability.StatusOf(package);
                     var photo = package.OfferMedia.Where(row => row.MediaKind == "Image").OrderBy(row => row.SortOrder).FirstOrDefault()?.StorageKey;
                     <tr id="package-@package.PackageId">
                         <td><div class="data-table__name">@if (photo is not null) { <img src="@photo" alt="" loading="lazy"> }<strong offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></strong></div></td>
-                        <td data-value="@package.StartDate?.ToString("yyyy-MM-dd")"><time dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd")</time></td>
-                        <td data-value="@package.EndDate?.ToString("yyyy-MM-dd")"><time dir="ltr">@package.EndDate?.ToString("yyyy-MM-dd")</time></td>
-                        <td data-value="@package.PriceMinor"><bdi class="data-table__money">@((package.PriceMinor / 1000m).ToString("F3")) @package.CurrencyCode</bdi></td>
+                        <td><span data-text-en="@package.Place.EnglishName" data-text-ar="@package.Place.ArabicName">@package.Place.EnglishName</span></td>
+                        <td data-value="@package.StartDate?.ToString("yyyy-MM-dd")"><time dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd")</time>@if (package.EndDate > package.StartDate) { <small><span>to</span> <time dir="ltr">@package.EndDate?.ToString("yyyy-MM-dd")</time></small> }</td>
+                        <td data-value="@package.PriceMinor"><bdi class="data-table__money">@Price.Text(package.PriceMinor, 3, package.CurrencyCode)</bdi></td>
                         <td data-value="@package.Capacity"><bdi>@package.Capacity</bdi></td>
-                        <td><span class="@StatusTone.Of(package.Status)">@package.Status</span></td>
-                        <td class="data-table__actions"><div><a class="btn @(package.Status == "Draft" ? "btn--primary" : "btn--soft")" href="/agency/@package.PackageId">@(package.Status == "Draft" ? "Continue package draft" : "Open package")</a></div></td>
+                        <td><span class="@StatusTone.Of(status)">@status</span></td>
+                        <td class="data-table__actions"><div><a class="btn @(package.Status == "Draft" ? "btn--primary" : "btn--soft")" href="/agency/@package.PackageId">@(package.Status == "Draft" ? "Continue" : "Open")</a></div></td>
                     </tr>
                 }
             </tbody>
@@ -46,7 +47,7 @@
 <section class="page-panel" id="new-package" aria-labelledby="new-package-title">
 <h2 id="new-package-title">Create a package</h2>
 <div class="account-workspace__card">
-<form method="post" action="/agency/new" class="account-workspace__review hosting-form" data-step-form="new">
+<form method="post" action="/agency/new" class="account-workspace__review hosting-form" data-service-editor data-step-form="new">
 @Html.AntiForgeryToken()
 <fieldset class="form-part hosting-form__wide">
     <legend><span class="form-part__number" dir="ltr" data-user-content>1</span> <span>Destination, dates and group</span></legend>
@@ -56,31 +57,23 @@
             @foreach (var place in Model.Places) { <option value="@place.PlaceId" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
         </select>
     </label>
-    <label>Start date <input class="input" type="date" name="start" required></label>
-    <label>End date <input class="input" type="date" name="end" required></label>
+    <label>Start date <input class="input" type="date" name="start" min="@Roamly.Web.Services.Agreements.BookingDesk.Today.AddDays(1).ToString("yyyy-MM-dd")" required></label>
+    <label>End date <input class="input" type="date" name="end" min="@Roamly.Web.Services.Agreements.BookingDesk.Today.AddDays(1).ToString("yyyy-MM-dd")" required></label>
     <label>Maximum travelers <input class="input" name="capacity" type="number" min="1" max="100" required></label>
-    <label>Traveler origin <select class="input" name="audience"><option value="Local">From within Jordan</option><option value="Inbound">Arriving from abroad</option><option value="Both">Local and inbound</option></select></label>
+    <label>Who is it for? <select class="input" name="audience"><option value="Both">Everyone</option><option value="Local">From within Jordan</option><option value="Inbound">Arriving from abroad</option></select></label>
     <p class="hosting-form__wide">You cannot change the destination, dates or group size after this step.</p>
 </fieldset>
 <fieldset class="form-part hosting-form__wide">
-    <legend><span class="form-part__number" dir="ltr" data-user-content>2</span> <span>Price, pickup and drop-off</span></legend>
+    <legend><span class="form-part__number" dir="ltr" data-user-content>2</span> <span>Name, meeting points and price</span></legend>
+    <label class="hosting-form__wide">Package name <input class="input" name="title" dir="auto" maxlength="160" required></label>
+    <label class="hosting-form__wide">Public description <textarea class="input" name="description" dir="auto" rows="3" maxlength="2000" required></textarea></label>
+    <p class="hosting-form__wide">Write in Arabic or English. Roamly prepares the other language for you.</p>
+    <label>Pickup point <input class="input" name="pickup" dir="auto" maxlength="200" required></label>
+    <label>Drop-off point <input class="input" name="dropoff" dir="auto" maxlength="200" required></label>
     <label>Price per person (JOD) <input class="input" name="price" type="number" step=".001" min=".001" max="100000" required></label>
-    <label>Pickup point <input class="input" name="pickup" maxlength="200" placeholder="Meeting point or arrival airport" required></label>
-    <label>Drop-off point <input class="input" name="dropoff" maxlength="200" required></label>
-</fieldset>
-<fieldset class="form-part hosting-form__wide">
-    <legend><span class="form-part__number" dir="ltr" data-user-content>3</span> <span>Name and description in English</span></legend>
-    <label class="hosting-form__wide">Package name in English <input class="input" name="title" lang="en" dir="ltr" maxlength="160" required></label>
-    <label class="hosting-form__wide">Public description in English <textarea class="input" name="description" lang="en" dir="ltr" rows="3" maxlength="2000" required></textarea></label>
-</fieldset>
-<fieldset class="form-part hosting-form__wide">
-    <legend><span class="form-part__number" dir="ltr" data-user-content>4</span> <span>The same details in Arabic</span></legend>
-    <label class="hosting-form__wide">Package name in Arabic <input class="input" name="titleArabic" lang="ar" dir="rtl" maxlength="160" required></label>
-    <label class="hosting-form__wide">Public description in Arabic <textarea class="input" name="descriptionArabic" lang="ar" dir="rtl" rows="3" maxlength="2000" required></textarea></label>
-    <label>Pickup point in Arabic <input class="input" name="pickupArabic" lang="ar" dir="rtl" maxlength="200" required></label>
-    <label>Drop-off point in Arabic <input class="input" name="dropoffArabic" lang="ar" dir="rtl" maxlength="200" required></label>
 </fieldset>
 <div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit">Create draft and build days</button></div>
 </form>
 </div>
 </section>
+@section Scripts { <script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script> }

@@ -45,7 +45,7 @@ public sealed class RefundsController(RoamlyDbContext db, UserManager<RoamlyIden
         var enabled = mode.IsSimulation(HttpContext);
         await this.ShowArabicTitles(db, [id], ct);
         return View(new Page(booking, refund,
-            enabled && (booking.TravelerId == actor.AccountId || booking.PartnerId == actor.AccountId) && refund is null && await HasSimulatedCapture(booking, ct),
+            enabled && (booking.TravelerId == actor.AccountId || booking.PartnerId == actor.AccountId) && refund is null && await StillOpen(booking, ct) && await HasSimulatedCapture(booking, ct),
             enabled && actor.RoleCode == "Admin" && refund?.Status == "Requested"));
     }
 
@@ -62,6 +62,7 @@ public sealed class RefundsController(RoamlyDbContext db, UserManager<RoamlyIden
         await LockPayments(ct);
         var booking = await Visible(actor).SingleOrDefaultAsync(row => row.BookingId == id && (row.TravelerId == actor.AccountId || row.PartnerId == actor.AccountId), ct);
         if (booking is null) return NotFound();
+        if (!await StillOpen(booking, ct)) return Notice(id, "Refund requests close one week after the trip ends.");
         if (!await HasSimulatedCapture(booking, ct))
             return Notice(id, "Only a confirmed, paid booking can be refunded here.");
         if (await db.BookingRefunds.AnyAsync(row => row.BookingId == id, ct))
@@ -131,6 +132,9 @@ public sealed class RefundsController(RoamlyDbContext db, UserManager<RoamlyIden
         EXEC @result = sp_getapplock @Resource = 'roamly-demo-payment', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;
         IF @result < 0 THROW 51071, 'Checkout is busy.', 1;
         """, ct);
+
+    private async Task<bool> StillOpen(Booking booking, CancellationToken ct) =>
+        Roamly.Web.Services.Agreements.BookingDesk.RefundOpen((await Roamly.Web.Services.Agreements.BookingDesk.LastDays(db.Bookings.Where(row => row.BookingId == booking.BookingId), ct))[booking.BookingId]);
 
     private async Task<bool> HasSimulatedCapture(Booking booking, CancellationToken ct)
     {

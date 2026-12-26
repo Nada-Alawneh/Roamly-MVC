@@ -14,6 +14,37 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
     public sealed record OfferCard(Guid Id, short PartySize, string Origin, long TotalMinor, string Currency,
         byte Digits, string Status, DateTime? ExpiresUtc, Terms? Terms, Guid? BookingId);
 
+    /// <summary>What a private offer may change. Dates and prices that suppliers signed for stay as they are.</summary>
+    public sealed record Limits(bool DatesFixed, short FewestGuests, int MostGuests, long GroupMinor, long TravelerMinor, Terms? Start)
+    {
+        /// <summary>The suppliers and Roamly's 20% are covered by this total.</summary>
+        public long LowestMinor(int guests) => ((GroupMinor + TravelerMinor * guests) * 10 + 7) / 8;
+    }
+
+    /// <summary>The limits, with the published package written out so the agency edits only what changes.</summary>
+    public async Task<Limits?> LimitsAsync(Guid packageId, CancellationToken ct, bool arabic = false)
+    {
+        var package = await db.AgencyPackages.AsNoTracking().Where(row => row.PackageId == packageId && row.Capacity != null)
+            .Select(row => new { row.Capacity, row.StartDate, row.EndDate, MeetingPoint = arabic ? row.PickupArabic ?? row.MeetingPoint : row.MeetingPoint, row.Transport }).SingleOrDefaultAsync(ct);
+        if (package is null) return null;
+        var days = await db.PackageDays.AsNoTracking().Where(row => row.PackageId == packageId).OrderBy(row => row.DayNumber)
+            .Select(row => new { row.DayNumber, Title = arabic ? row.TitleArabic ?? row.Title : row.Title, Details = arabic ? row.DetailsArabic ?? row.Details : row.Details,
+                TransportDetails = arabic ? row.TransportArabic ?? row.TransportDetails : row.TransportDetails, row.HotelName }).ToListAsync(ct);
+        var activities = await db.CoordinationRequests.AsNoTracking().Where(row => row.PackageId == packageId && row.Status == "Confirmed")
+            .Select(row => new { row.PerPerson, row.GroupSize, Minor = row.QuotedMinor ?? 0 }).ToListAsync(ct);
+        var held = await SeatAvailability.Held(db, DateTime.UtcNow).Where(row => row.PackageId == packageId).SumAsync(row => (int)row.PartySize, ct);
+        var group = activities.Where(row => !row.PerPerson).ToList();
+        var most = activities.Select(row => (int)row.GroupSize).Append(package.Capacity!.Value - held).Min();
+        static string Join(IEnumerable<string?> parts, string between) => string.Join(between, parts.Where(part => !string.IsNullOrWhiteSpace(part)).Select(part => part!.Trim()).Distinct());
+        return new(activities.Count > 0, group.Count > 0 ? group.Max(row => row.GroupSize) : (short)1, most,
+            group.Sum(row => row.Minor), activities.Where(row => row.PerPerson).Sum(row => row.Minor),
+            package is { StartDate: DateOnly start, EndDate: DateOnly end }
+                ? new(start, end, package.MeetingPoint ?? "", Join(days.Select(row => row.HotelName), ", "),
+                    Join(days.Any(row => !string.IsNullOrWhiteSpace(row.TransportDetails)) ? days.Select(row => row.TransportDetails) : [package.Transport], ", "),
+                    Join(days.Select(row => $"{row.DayNumber}. {row.Title}: {row.Details}"), "\n"))
+                : null);
+    }
+
     public IQueryable<Conversation> Threads(Guid accountId, bool isAgency) =>
         db.Conversations.Where(thread => thread.ConversationKind == "PackageInquiry" && thread.Package != null &&
             thread.ConversationParticipants.Any(row => row.AccountId == accountId) &&
@@ -134,7 +165,7 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
             row.TravelerId == travelerId && row.ConversationId == threadId && row.Status == "Accepted" && row.ExpiresUtc > now, ct);
         var package = await AgencyPackageAvailability.Published(db, now).AsNoTracking().SingleOrDefaultAsync(row => row.PackageId == packageId, ct);
         if (offer is null || package?.Capacity is not short capacity || ReadTerms(offer.ProposedTermsJson) is not Terms terms ||
-            terms.Start < DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, HostingService.JordanTime)) ||
+            terms.Start <= DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, HostingService.JordanTime)) ||
             await PartnerSignatures.Missing(db, "package", offer.PackageId, ct) ||
             !await MatchesConfirmedActivities(offer.PackageId, offer.PartySize, terms, ct) ||
             await current.SumAsync(row => (int)row.PartySize, ct) + offer.PartySize > capacity)
@@ -146,7 +177,7 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
             CustomOfferId = offerId, ServiceDate = terms.Start, PartySize = offer.PartySize, OfferTitle = package.Title,
             CurrencyCode = offer.CurrencyCode, GrossMinor = offer.TotalMinor, TermsSnapshotJson = offer.ProposedTermsJson,
             Status = requiresPayment ? "PendingPayment" : "Confirmed", PaymentMode = requiresPayment ? "Full" : "None",
-            PaymentExpiresUtc = requiresPayment ? now.Add(BookingSignatures.TimeToSignAndPay) : null, ConfirmedUtc = requiresPayment ? null : now
+            PaymentExpiresUtc = requiresPayment ? BookingSignatures.Deadline(now, terms.Start) : null, ConfirmedUtc = requiresPayment ? null : now
         };
         db.Bookings.Add(booking);
         if (requiresPayment)

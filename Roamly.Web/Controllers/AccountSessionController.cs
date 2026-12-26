@@ -49,7 +49,10 @@ public sealed class AccountSessionController(
             input = new LoginInput(account["Email"], account["Password"], false);
         }
         if (input is null || string.IsNullOrEmpty(input.Password) || input.Password.Length > 128) return Unauthorized();
-        if (await Member(input.Email, cancellationToken) is not var (user, profile)) return Unauthorized();
+        if (await Member(input.Email, cancellationToken) is not var (user, profile))
+            return await OwnsSuspendedAccount(input, cancellationToken)
+                ? StatusCode(403, new { message = "This account is suspended. Write to us from the contact page to ask about it." })
+                : Unauthorized();
         if (quickRole is not null && profile.RoleCode != quickRole) return Unauthorized();
 
         var password = await signIn.CheckPasswordSignInAsync(user, input.Password, lockoutOnFailure: true);
@@ -162,6 +165,12 @@ public sealed class AccountSessionController(
         var profile = await database.Accounts.AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == user.AccountId, ct);
         return profile is null || profile.IsSuspended || !await users.IsInRoleAsync(user, profile.RoleCode) ? null : (user, profile);
     }
+
+    // Only someone who knows the password is told that the account is suspended.
+    private async Task<bool> OwnsSuspendedAccount(LoginInput input, CancellationToken ct) =>
+        input.Email?.Trim() is { Length: > 0 and <= 254 } address && await users.FindByEmailAsync(address) is { } user &&
+        await database.Accounts.AnyAsync(row => row.AccountId == user.AccountId && row.IsSuspended, ct) &&
+        (await signIn.CheckPasswordSignInAsync(user, input.Password!, lockoutOnFailure: true)).Succeeded;
 
     private Task<AccountReview?> LatestReview(Guid accountId, CancellationToken ct) => database.AccountReviews.AsNoTracking()
         .Where(row => row.AccountId == accountId).OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.Id)

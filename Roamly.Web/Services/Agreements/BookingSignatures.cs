@@ -8,7 +8,12 @@ namespace Roamly.Web.Services.Agreements;
 /// <summary>Every paid booking is signed by the traveler and by the supplier or travel agency before payment.</summary>
 public static class BookingSignatures
 {
-    public static readonly TimeSpan TimeToSignAndPay = TimeSpan.FromHours(24);
+    /// <summary>Both sides have 24 hours to sign and pay, and never past eight in the morning of the visit day.</summary>
+    public static DateTime Deadline(DateTime now, DateOnly visit)
+    {
+        var morning = TimeZoneInfo.ConvertTimeToUtc(visit.ToDateTime(new TimeOnly(8, 0)), Roamly.Web.Services.Hosting.HostingService.JordanTime);
+        return morning < now.AddHours(24) ? morning : now.AddHours(24);
+    }
 
     public static bool Required(Booking booking) => booking.PaymentMode != "None";
 

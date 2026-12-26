@@ -52,7 +52,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
     public sealed record DaysEditor(IReadOnlyList<ItineraryDay> Days, DateOnly? Start, bool Editable);
     public sealed record OfferCards(IReadOnlyList<SupplierCatalogService.CatalogItem> Services, IReadOnlyList<PublishedPackageCatalog.PublicPackage> Packages,
         IReadOnlyDictionary<Guid, PlanOfferSelection> OfferSelections);
-    public sealed record SavedPlanPage(TripPlan Plan, TripSummary Summary, IReadOnlyList<ItineraryDay> Days, PlanOffers Offers, bool ConfirmRemoval, bool Edit);
+    public sealed record SavedPlanPage(TripPlan Plan, TripSummary Summary, IReadOnlyList<ItineraryDay> Days, PlanOffers Offers, bool Edit);
     public sealed record Selection(string Kind, Guid Id, DateOnly Date, short Party, long? ReviewedTotal, string? ReturnTo = null);
     public sealed record Listing(string Title, string Details, Guid Partner, string Currency, byte Digits,
         long Price, short Capacity, DateOnly? FixedDate, bool PerPerson, string? TitleArabic = null, string? DetailsArabic = null,
@@ -64,7 +64,10 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
     }
     private sealed record ReservationDraft(Selection Selection, Listing Listing);
     public sealed record TripPage(List<TripPlan> Plans, List<Booking> Bookings, IReadOnlyDictionary<Guid, HashSet<Guid>> Signatures,
-        IReadOnlyDictionary<Guid, string> Photos, IReadOnlyDictionary<Guid, string> Providers);
+        IReadOnlyDictionary<Guid, string> Photos, IReadOnlyDictionary<Guid, string> Providers, IReadOnlyDictionary<Guid, DateOnly> LastDays);
+    /// <summary>Both sides sign and pay first, so the earliest visit is tomorrow.</summary>
+    private static DateOnly FirstVisit => Today.AddDays(1);
+
     private static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime));
 
     [HttpGet("journey")]
@@ -283,7 +286,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
     {
         var listing = await Find(kind, id, ct);
         if (listing is null) return NotFound();
-        var selectedDate = listing.FixedDate ?? (date is DateOnly requested && requested >= Today ? requested : Today);
+        var selectedDate = listing.FixedDate ?? (date is DateOnly requested && requested >= FirstVisit ? requested : FirstVisit);
         var selectedParty = listing.FixedPartySize ?? (party is > 0 && party <= listing.Capacity ? party.Value : (short)1);
         var page = await WithSeats(new Selection(kind, id, selectedDate, selectedParty, null, OfferReturnPath(returnTo)), listing, ct);
         // Without a chosen date, the page opens on the first day that has room.
@@ -335,7 +338,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         var total = listing.PerPerson ? listing.Price * selection.Party : listing.Price;
         if (!ModelState.IsValid || selection.Party < 1 || selection.Party > listing.Capacity ||
             (listing.FixedPartySize is short group && selection.Party != group) ||
-            selection.Date < Today || (listing.FixedDate is DateOnly day && day != selection.Date))
+            selection.Date < FirstVisit || (listing.FixedDate is DateOnly day && day != selection.Date))
             return Error("Reserve", "Choose an available date and group size.", new { selection.Kind, selection.Id, selection.ReturnTo });
 
         if (selection.ReviewedTotal is null)
@@ -379,7 +382,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
             PackageId = selection.Kind == "package" ? selection.Id : null, ServiceId = selection.Kind == "service" ? selection.Id : null,
             ServiceDate = selection.Date, PartySize = selection.Party, GrossMinor = total, PaymentMode = requiresPayment ? "Full" : "None",
             Status = requiresPayment ? "PendingPayment" : "Confirmed",
-            PaymentExpiresUtc = requiresPayment ? now.Add(BookingSignatures.TimeToSignAndPay) : null, ConfirmedUtc = requiresPayment ? null : now,
+            PaymentExpiresUtc = requiresPayment ? BookingSignatures.Deadline(now, selection.Date) : null, ConfirmedUtc = requiresPayment ? null : now,
             TermsSnapshotJson = JsonSerializer.Serialize(new { listing.Details, listing.DetailsArabic, selection.Date, selection.Party, Total = total })
         };
         db.Bookings.Add(booking);
@@ -426,11 +429,12 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
             bookings, signed.GroupBy(row => row.AgreementId).ToDictionary(group => group.Key, group => group.Select(row => row.SignerId).ToHashSet()),
             await BookingDesk.Photos(db, db.Bookings.Where(row => row.TravelerId == traveler), ct),
             await db.PartnerProfiles.Where(row => db.Bookings.Any(booking => booking.TravelerId == traveler && booking.PartnerId == row.AccountId))
-                .ToDictionaryAsync(row => row.AccountId, row => row.BusinessName, ct)));
+                .ToDictionaryAsync(row => row.AccountId, row => row.BusinessName, ct),
+            await BookingDesk.LastDays(db.Bookings.Where(row => row.TravelerId == traveler), ct)));
     }
 
     [HttpGet("my-trips/{id:guid}")]
-    public async Task<IActionResult> SavedPlan(Guid id, bool remove, bool edit, CancellationToken ct)
+    public async Task<IActionResult> SavedPlan(Guid id, bool edit, CancellationToken ct)
     {
         var traveler = await Traveler(ct);
         if (traveler is null) return Challenge();
@@ -443,7 +447,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
         var days = plan.TripPlanDays.OrderBy(day => day.DayNumber).Select(day => ItineraryDay.Read(day.Details)).ToList();
         var past = plan.EndDate < Today;
         List<TravelerAiPlanner.Offer> matches = [];
-        if (!remove && !edit && !past && plan.StartDate is DateOnly start && plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place is { } place)
+        if (!edit && !past && plan.StartDate is DateOnly start && plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place is { } place)
         {
             // Plans saved before days had an area are spent at the chosen destination.
             var fallback = JordanStops.AreaOf(place.EnglishName, place.Governorate)?.Id;
@@ -453,15 +457,15 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
                 plan.CurrencyCode == "JOD" ? plan.BudgetMinor / 1000m : null, plan.Categories.Select(row => (short)row.CategoryId).ToArray(), ct);
         }
         var cards = await LoadOfferCards(matches, plan.Travelers, $"/jordan/my-trips/{id}#matching-offers", ct);
-        return View(await SavedPage(plan, days, new PlanOffers(matches, cards, plan.Categories.ToList(), past), remove, edit && !past, ct));
+        return View(await SavedPage(plan, days, new PlanOffers(matches, cards, plan.Categories.ToList(), past), edit && !past, ct));
     }
 
-    private async Task<SavedPlanPage> SavedPage(TripPlan plan, IReadOnlyList<ItineraryDay> days, PlanOffers offers, bool remove, bool edit, CancellationToken ct)
+    private async Task<SavedPlanPage> SavedPage(TripPlan plan, IReadOnlyList<ItineraryDay> days, PlanOffers offers, bool edit, CancellationToken ct)
     {
         var digits = plan.CurrencyCodeNavigation?.MinorUnitDigits ?? 3;
         var summary = await Summary(plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place, plan.ArrivalDetails, plan.StartDate, plan.EndDate,
             days, plan.Travelers, plan.BudgetMinor / (decimal)Math.Pow(10, digits), plan.Categories.ToList(), TripPreferences.Read(plan.Preferences), ct);
-        return new(plan, summary, days, offers, remove, edit);
+        return new(plan, summary, days, offers, edit);
     }
 
     [HttpPost("my-trips/{id:guid}/days")]
@@ -482,7 +486,7 @@ public sealed class TravelerJourneyController(RoamlyDbContext db, UserManager<Ro
                 return Error(nameof(SavedPlan), "Choose a place from the list.", new { id, edit = true });
             ViewData["MovedDay"] = number;
             return View(nameof(SavedPlan), await SavedPage(plan, moved.Select(ItineraryDay.Read).ToList(),
-                new PlanOffers([], await LoadOfferCards([], plan.Travelers, "", ct), []), false, true, ct));
+                new PlanOffers([], await LoadOfferCards([], plan.Travelers, "", ct), []), true, ct));
         }
         foreach (var (day, text) in plan.TripPlanDays.OrderBy(day => day.DayNumber).Zip(cleaned)) day.Details = text;
         await db.SaveChangesAsync(ct);

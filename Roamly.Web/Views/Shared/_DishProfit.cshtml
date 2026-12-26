@@ -1,0 +1,17 @@
+@using System.Globalization
+@model (long FeeMinor, short Guests)
+@* The host always receives her full fee. This shows the supplier what is left for them at any price. *@
+@{
+    var fee = (Model.FeeMinor / 1000m).ToString("0.###", CultureInfo.InvariantCulture);
+    var lowest = (Roamly.Web.Controllers.SupplierCatalogController.LowestPrice(Model.FeeMinor, Model.Guests) / 1000m).ToString("0.###", CultureInfo.InvariantCulture);
+}
+<section class="dish-profit hosting-form__wide" data-dish-profit data-fee="@fee" data-guests="@Model.Guests">
+    <dl aria-live="polite">
+        <div><dt><span>Travelers pay</span> <bdi dir="ltr">× @Model.Guests</bdi></dt><dd><bdi data-part="total">–</bdi></dd></div>
+        <div><dt>The host receives</dt><dd><bdi>@fee JOD</bdi></dd></div>
+        <div><dt>Roamly 20%</dt><dd><bdi data-part="roamly">–</bdi></dd></div>
+        <div class="dish-profit__mine"><dt>Your profit</dt><dd><bdi data-part="profit">–</bdi></dd></div>
+    </dl>
+    <p><span>Lowest price per person:</span> <bdi>@lowest JOD</bdi></p>
+    <p><span>Set a higher price to earn more.</span></p>
+</section>

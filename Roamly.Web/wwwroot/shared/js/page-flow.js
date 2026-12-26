@@ -219,12 +219,6 @@
         show(0);
     });
 
-    // A question folded inside a card closes from its own quiet button.
-    document.addEventListener("click", event => {
-        const close = event.target.closest("[data-close-details]");
-        if (close) close.closest("details").open = false;
-    });
-
     const reveal = () => {
         const element = target();
         if (element && reveals.map(open => open(element)).includes(true)) element.scrollIntoView();

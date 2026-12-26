@@ -9,6 +9,10 @@
     var open = request.Status == "Pending" && request.StartsUtc > DateTime.UtcNow;
 }
 <header class="workspace-page-heading"><h1>Hosting request</h1></header>
+@if (Model.IsSupplier && (open || request.Status == "Accepted"))
+{
+    @await Html.PartialAsync("_CheckoutSteps", (new[] { "Request sent", "Host accepts", "Both sign", "Your service" }, request.ServiceId is not null ? 4 : bothSigned ? 3 : request.Status == "Accepted" ? 2 : 1))
+}
 @if (!Model.IsSupplier && open)
 {
     <section class="account-workspace__card hosting-decision" id="hosting-decision" aria-labelledby="hosting-decision-title">
@@ -17,14 +21,14 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="termsVersion" value="@Convert.ToBase64String(request.Version)">
             <div class="hosting-decision__buttons">
-                <button type="submit" class="btn btn--primary" name="decision" value="Accepted"><span aria-hidden="true">✓</span> <span>Yes, I accept</span></button>
+                <button type="submit" class="btn btn--primary" name="decision" value="Accepted" data-confirm-title="Accept this request?" data-confirm="We tell the supplier that you will welcome these guests." data-confirm-yes="Yes, I accept"><span aria-hidden="true">✓</span> <span>Yes, I accept</span></button>
                 <a class="btn btn--soft" href="#hosting-compose"><span aria-hidden="true">?</span> <span>I have a question</span></a>
             </div>
         </form>
         <details>
             <summary>No, I cannot this time</summary>
             <p>Tap the reason and we will tell the supplier politely.</p>
-            <form method="post" action="/hosting/@request.Id/decision" class="hosting-decision__reasons" data-decline-form>
+            <form method="post" action="/hosting/@request.Id/decision" class="hosting-decision__reasons" data-decline-form data-confirm-title="Decline this request?" data-confirm="We tell the supplier politely, with the reason you chose." data-confirm-yes="Yes, decline" data-confirm-danger>
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="termsVersion" value="@Convert.ToBase64String(request.Version)">
                 <input type="hidden" name="decision" value="Rejected">
@@ -40,12 +44,12 @@
 @if (request.Status == "Accepted")
 {
     <section class="account-workspace__card hosting-after">
-        <p>@(bothSigned ? Model.IsSupplier ? "Both sides signed. You can publish the cooking experience now." : "Both sides signed. Your fee is written in the agreement."
+        <p>@(bothSigned ? Model.IsSupplier ? request.ServiceId is null ? "Both sides signed. Turn the dish into a service, then publish it." : "Both sides signed. The dish is in your services." : "Both sides signed. Your fee is written in the agreement."
             : iSigned ? "You signed. The other side signs next."
             : Model.IsSupplier ? "The host accepted. Sign the agreement. The cooking experience is sold only after both sides sign." : "You accepted this request. Sign the agreement to protect your fee.")</p>
         <div class="account-workspace__actions">
             <a class="btn @(iSigned ? "btn--soft" : "btn--primary")" href="/agreements/hosting/@request.Id">@(iSigned ? "Open the agreement" : "Review and sign agreement")</a>
-            @if (Model.IsSupplier && bothSigned && request.ServiceId is null) { <a class="btn btn--primary" href="/supplier#new-service">Prepare the cooking experience</a> }
+            @if (Model.IsSupplier && bothSigned && request.ServiceId is null) { <a class="btn btn--primary" href="/supplier/dish/@request.Id">Turn into a service</a> }
         </div>
     </section>
 }
@@ -71,4 +75,5 @@
         </form>
     </details>
 }
+@section Styles { <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true"> }
 @section Scripts { <script src="/shared/js/hosting-thread.js" asp-append-version="true" defer></script> }

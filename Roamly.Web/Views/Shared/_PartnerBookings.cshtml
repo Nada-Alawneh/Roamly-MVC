@@ -2,25 +2,25 @@
 @using Roamly.Web.Services.Agreements
 @* The same table for a supplier and a travel agency. Each row opens the booking's own page: sign, follow the payment, invoice, refund. *@
 @{
-    var rows = Model.Select(row => (Booking: row, State: BookingDesk.Read(row.Status == "PendingPayment", row.Status, false, row.TravelerSigned, row.PartnerSigned, row.Package)))
+    var rows = Model.Select(row => (Booking: row, State: BookingDesk.Read(row.Status == "PendingPayment", row.Status, false, row.TravelerSigned, row.PartnerSigned, row.Package, row.LastDay)))
         .OrderBy(row => Array.IndexOf(BookingDesk.Groups.Split('|'), row.State.Group)).ToList();
 }
 @if (rows.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No bookings yet. They appear here as soon as a traveler books.", (string?)null, (string?)null)); return; }
 <div class="account-workspace__card data-table" data-table id="bookings">
     <table>
-        <thead><tr><th scope="col">Booking</th><th scope="col">Traveler</th><th scope="col" data-sort data-filter="month">Visit date</th><th scope="col" data-sort="number">Guests</th>
+        <thead><tr><th scope="col" data-filter>Booking</th><th scope="col">Traveler</th><th scope="col" data-sort data-filter="month">Visit date</th><th scope="col" data-sort="number">Guests</th>
             <th scope="col" data-sort="number">Total</th><th scope="col" data-filter="chips" data-groups="@BookingDesk.Groups">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
             @foreach (var (booking, state) in rows)
             {
                 <tr id="booking-@booking.Id">
-                    <td><div class="data-table__name">@if (booking.Photo is not null) { <img src="@booking.Photo" alt="" loading="lazy"> }<div><strong offer-title="@booking.Title" offer-booking="booking.Id"></strong><small>@(booking.Package ? "Package" : "Service")</small></div></div></td>
+                    <td data-group="@booking.Title"><div class="data-table__name">@if (booking.Photo is not null) { <img src="@booking.Photo" alt="" loading="lazy"> }<div><strong offer-title="@booking.Title" offer-booking="booking.Id"></strong><small>@(booking.Package ? "Package" : "Service")</small></div></div></td>
                     <td><span data-user-content>@booking.Traveler</span></td>
                     <td data-value="@booking.Date.ToString("yyyy-MM-dd")"><time dir="ltr">@booking.Date.ToString("yyyy-MM-dd")</time></td>
                     <td data-value="@booking.PartySize"><bdi>@booking.PartySize</bdi></td>
                     <td data-value="@booking.GrossMinor"><bdi class="data-table__money">@BookingDesk.Money(booking.GrossMinor, booking.Digits, booking.Currency)</bdi></td>
                     <td data-group="@state.Group"><span class="@StatusTone.Of(state.Status)">@state.Status</span></td>
-                    <td class="data-table__actions"><div><a class="btn @(state.Group == "Needs you" ? "btn--primary" : "btn--soft")" href="/agreements/booking/@booking.Id">@(state.Group == "Needs you" ? "Review and sign" : "Open booking")</a></div></td>
+                    <td class="data-table__actions"><div><a class="btn @(state.Group == "Needs you" ? "btn--primary" : "btn--soft")" href="/agreements/booking/@booking.Id">@(state.Group == "Needs you" ? "Sign" : "Open")</a></div></td>
                 </tr>
             }
         </tbody>

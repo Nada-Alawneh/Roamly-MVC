@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/traveler/css/pricing.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/jopacc-checkout.css">
   <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
-<script src="/shared/js/platform.js" asp-append-version="true" defer></script></head>
+</head>
 <body>
     @await Html.PartialAsync("_Splash", false)
   @await Html.PartialAsync("_TravelerHeader")
@@ -85,7 +85,7 @@
             <div class="plan-card__body">
               <span class="pill pill--slate">One-time payment</span>
               <h3 class="plan-card__name">Supplier Registration</h3>
-              <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="supplier-starter">$33.00</span></p>
+              <p class="plan-card__price"><span class="plan-card__amount">$33.00</span></p>
               <ul class="plan-card__features"><li>Register your supplier account</li><li>Publishing requires an active subscription</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
@@ -98,7 +98,7 @@
             <div class="plan-card__body">
               <span class="pill pill--amber-outline">Monthly subscription</span>
               <h3 class="plan-card__name">Supplier Monthly</h3>
-              <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="supplier">$55.00</span><span class="plan-card__unit">/ month</span></p>
+              <p class="plan-card__price"><span class="plan-card__amount">$55.00</span><span class="plan-card__unit">/ month</span></p>
               <ul class="plan-card__features"><li>Publish experiences and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
@@ -111,7 +111,7 @@
             <div class="plan-card__body">
               <span class="pill pill--sky">Annual subscription</span>
               <h3 class="plan-card__name">Supplier Annual</h3>
-              <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="supplier-annual">$550.00</span><span class="plan-card__unit">/ year</span></p>
+              <p class="plan-card__price"><span class="plan-card__amount">$550.00</span><span class="plan-card__unit">/ year</span></p>
               <ul class="plan-card__features"><li>Publish experiences and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Supplier")) {
@@ -134,7 +134,7 @@
             <div class="plan-card__body">
               <span class="pill pill--slate">One-time payment</span>
               <h3 class="plan-card__name">Agency Registration</h3>
-              <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="agency-registration">$33.00</span></p>
+              <p class="plan-card__price"><span class="plan-card__amount">$33.00</span></p>
               <ul class="plan-card__features"><li>Register your travel agency account</li><li>Publishing requires an active subscription</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
@@ -147,7 +147,7 @@
             <div class="plan-card__body">
               <span class="pill pill--amber-outline">Monthly subscription</span>
               <h3 class="plan-card__name">Agency Monthly</h3>
-              <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="agency-monthly">$55.00</span><span class="plan-card__unit">/ month</span></p>
+              <p class="plan-card__price"><span class="plan-card__amount">$55.00</span><span class="plan-card__unit">/ month</span></p>
               <ul class="plan-card__features"><li>Publish packages and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
@@ -160,7 +160,7 @@
             <div class="plan-card__body">
               <span class="pill pill--sky">Annual subscription</span>
               <h3 class="plan-card__name">Agency Annual</h3>
-              <p class="plan-card__price"><span class="plan-card__amount" data-supplier-price="agency-annual">$550.00</span><span class="plan-card__unit">/ year</span></p>
+              <p class="plan-card__price"><span class="plan-card__amount">$550.00</span><span class="plan-card__unit">/ year</span></p>
               <ul class="plan-card__features"><li>Publish packages and receive bookings</li><li>Registration and completed-booking commission are separate</li></ul>
             </div>
             @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Agency")) {
@@ -214,9 +214,8 @@
   @await Html.PartialAsync("_TravelerFooter")
 
   <script src="/shared/js/main.js" asp-append-version="true" defer></script>
+  <script src="/traveler/js/pricing.js" asp-append-version="true" defer></script>
 <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
-<script src="/shared/js/roamly-features.js" asp-append-version="true" defer></script>
-<script src="/shared/js/integration.js" asp-append-version="true" defer></script>
 @if (User.Identity?.IsAuthenticated == true)
 {
     <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>

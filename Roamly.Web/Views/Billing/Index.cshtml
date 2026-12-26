@@ -3,13 +3,13 @@
 @using Roamly.Web.Services.Hosting
 @{
     var traveler = User.IsInRole("Traveler");
-    Layout = traveler ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Billing and receipts";
+    Layout = traveler ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = User.IsInRole("Host") ? "My earnings" : "Billing and receipts";
     string Kind(string type) => type switch { "payment" => "Booking payments", "subscription" => "Subscriptions and registration", "refund" => "Refunds", "commission" => "Platform commission", _ => traveler ? "Transfers received" : "Transfers" };
     // Money that was sent back or never arrived is not part of the totals.
     // Older subscriptions were paid in another currency, so each currency keeps its own total.
     List<(string Amount, string Currency)> Sums(string type) => Model.Entries.Where(row => row.Type == type && row.Status is not ("Reversed" or "Cancelled" or "Failed" or "Pending" or "Processing"))
         .GroupBy(row => (row.Currency, row.Digits)).OrderBy(group => group.Key.Currency == "JOD" ? 0 : 1)
-        .Select(group => ((group.Sum(row => row.Amount) / (decimal)Math.Pow(10, group.Key.Digits)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), group.Key.Currency))
+        .Select(group => (Price.Amount(group.Sum(row => row.Amount) / (decimal)Math.Pow(10, group.Key.Digits)), group.Key.Currency))
         .DefaultIfEmpty(("0", "JOD")).ToList();
     var tiles = Model.Admin ? new[] { ("commission", "Roamly commission"), ("payment", "Booking payments"), ("subscription", "Subscriptions and registration"), ("refund", "Refunds") }
         : traveler ? new[] { ("payment", "Paid for bookings"), ("refund", "Refunded to you") }
@@ -17,12 +17,11 @@
         : new[] { ("transfer", "Received from bookings"), ("subscription", "Paid to Roamly") };
 }
 <header class="workspace-page-heading">
-    <div><h1>Billing and receipts</h1><p>Every payment in one table. Filter by what it was for, then open its invoice.</p></div>
-    @if (Model.ApplicationId is Guid application) { <div class="account-workspace__actions"><a href="/agreements/application/@application">Approval document</a></div> }
+    <div><h1>@ViewData["Title"]</h1><p>@(User.IsInRole("Host") ? "Your fee for each paid booking, with its receipt." : "Every payment in one table. Filter by what it was for, then open its invoice.")</p></div>
 </header>
 @if (Model.Entries.Count == 0)
 {
-    @await Html.PartialAsync("_EmptyState", ("No billing records here yet.", traveler ? "/jordan/my-trips" : null, traveler ? "View reservations in My Trips" : null))
+    @await Html.PartialAsync("_EmptyState", (User.IsInRole("Host") ? "Nothing yet. Your share appears here after a traveler pays." : "No billing records here yet.", traveler ? "/jordan/my-trips" : null, traveler ? "View reservations in My Trips" : null))
     return;
 }
 <dl class="money-tiles">
@@ -45,7 +44,7 @@
                 <td data-value="@date.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@date.ToString("yyyy-MM-dd")</time></td>
                 <td data-value="@row.Amount"><bdi class="data-table__money">@BookingDesk.Money(row.Amount, row.Digits, row.Currency)</bdi></td>
                 <td><span class="@StatusTone.Of(row.Status)">@row.Status</span></td>
-                <td class="data-table__actions"><div><a class="btn btn--soft" href="/billing/@row.Type/@row.Id">View invoice</a></div></td>
+                <td class="data-table__actions"><div><a class="btn btn--soft" href="/billing/@row.Type/@row.Id">Open</a></div></td>
             </tr>
         }
         </tbody>

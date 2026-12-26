@@ -27,9 +27,10 @@ public static class BackLinks
                 ["billing", ..] => ("/billing", "Back to billing"),
                 ["agency", _] => ("/agency/packages", "Back to packages"),
                 ["hosting", "hosts", _] => ("/hosting/hosts", "Back to local hosts"),
+                ["supplier", "dish", _] => ("/supplier#new-service", "Back to services"),
                 ["hosting", _] => ("/hosting", user.IsInRole("Host") ? "Back to my requests" : "Back to hosting requests"),
                 ["package-changes", "start", _] => ("/jordan/offers?kind=packages", "Back to packages"),
-                ["package-changes", _] => ("/package-changes", "Back to package conversations"),
+                ["package-changes", _] => ("/package-changes", "Back to package change requests"),
                 ["admin", "account-reviews", _] => ("/admin/account-reviews", "Back to all accounts"),
                 ["jordan", "my-trips", _] => ("/jordan/my-trips", "Back to My Trips"),
                 _ => null
@@ -48,7 +49,7 @@ public static class BackLinks
         var home = user.IsInRole("Admin") ? "/admin/overview" : user.IsInRole("Supplier") ? "/supplier/overview"
             : user.IsInRole("Agency") ? "/agency" : user.IsInRole("Host") ? "/hosting/overview" : null;
         // The public pages keep the main menu as their way around.
-        return home is null || path == home || path.Length == 0 || parts[0] is "jordan" or "community" or "about" or "booking-guide" or "contact" or "status"
+        return home is null || path == home || path.Length == 0 || parts[0] is "jordan" or "community" or "about" or "contact" or "status"
             ? null : (home, "Back to my dashboard");
     }
 }

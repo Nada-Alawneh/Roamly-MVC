@@ -10,18 +10,19 @@
     {
         var signed = Model.Signatures.GetValueOrDefault(row.BookingId);
         return (Booking: row, State: BookingDesk.Read(BookingSignatures.IsOpen(row, DateTime.UtcNow), row.Status, true,
-            signed?.Contains(row.TravelerId) == true, signed?.Contains(row.PartnerId) == true, row.ServiceId == null));
-    }).OrderBy(row => Array.IndexOf(BookingDesk.Groups.Split('|'), row.State.Group)).ToList();
-    (string Href, string Label) Action(Guid id, string status, string group) => status == "Ready for payment" ? ($"/checkout/bookings/{id}", "Pay with JoPACC")
-        : ($"/agreements/booking/{id}", status == "Your signature is needed" ? "Review and sign" : "Open booking");
+            signed?.Contains(row.TravelerId) == true, signed?.Contains(row.PartnerId) == true, row.ServiceId == null, Model.LastDays[row.BookingId]));
+    }).ToList(); // Newest booking first, as the controller reads them.
+    var next = rows.FirstOrDefault(row => row.State.Group == "Needs you");
+    (string Href, string Label, string Short) Action(Guid id, string status, string group) => status == "Ready for payment" ? ($"/checkout/bookings/{id}", "Pay with JoPACC", "Pay")
+        : ($"/agreements/booking/{id}", status == "Your signature is needed" ? "Review and sign" : "Open booking", status == "Your signature is needed" ? "Sign" : "Open");
 }
 <header class="workspace-page-heading">
     <div><h1>My Trips</h1><p>Your bookings in one table, and the trips you planned beside them.</p></div>
     <div class="account-workspace__actions"><a class="btn btn--primary" href="/jordan/plan">Plan my trip</a></div>
 </header>
-@if (rows.Count > 0 && rows[0].State.Group == "Needs you")
+@if (next.Booking is not null)
 {
-    var (todo, state) = rows[0];
+    var (todo, state) = next;
     var action = Action(todo.BookingId, state.Status, state.Group);
     <section class="account-workspace__card todo" aria-labelledby="todo-title">
         <span class="notice-icon">@Icons.Svg(state.Step == 2 ? "money" : "ticket")</span>
@@ -38,7 +39,7 @@
 @if (rows.Count == 0) { <section class="account-workspace__card trip-empty"><p>No reservations yet.</p><a class="btn btn--primary" href="/jordan/offers">Browse offers</a></section> }
 else
 {
-<div class="account-workspace__card data-table" data-table id="my-bookings">
+<div class="account-workspace__card data-table" data-table data-table-size="4" id="my-bookings">
     <table>
         <thead><tr><th scope="col">Booking</th><th scope="col" data-sort data-filter="month">Visit date</th><th scope="col" data-sort="number">Travelers</th><th scope="col" data-sort="number">Total</th>
             <th scope="col" data-filter="chips" data-groups="@BookingDesk.Groups">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
@@ -53,7 +54,7 @@ else
                 <td data-value="@booking.PartySize"><bdi>@booking.PartySize</bdi></td>
                 <td data-value="@booking.GrossMinor"><bdi class="data-table__money">@BookingDesk.Money(booking.GrossMinor, booking.CurrencyCodeNavigation.MinorUnitDigits, booking.CurrencyCode)</bdi></td>
                 <td data-group="@state.Group"><span class="@StatusTone.Of(state.Status)">@state.Status</span></td>
-                <td class="data-table__actions"><div>@if (state.Group != "Ended" || booking.ConfirmedUtc != null) { <a class="btn @(state.Group == "Needs you" ? "btn--primary" : "btn--soft")" href="@action.Href">@action.Label</a> }</div></td>
+                <td class="data-table__actions"><div>@if (state.Group != "Ended" || booking.ConfirmedUtc != null) { <a class="btn @(state.Group == "Needs you" ? "btn--primary" : "btn--soft")" href="@action.Href">@action.Short</a> }</div></td>
             </tr>
         }
         </tbody>
@@ -95,14 +96,10 @@ else
                 <p class="trip-card__route" data-search-text data-text-en="@string.Join(" · ", others.Select(row => row.English))" data-text-ar="@string.Join(" · ", others.Select(row => row.Arabic))">@string.Join(" · ", others.Select(row => row.English))</p>
             }
             <a class="btn btn--primary" href="/jordan/my-trips/@plan.TripPlanId">Open itinerary</a>
-            <details class="trip-card__delete">
-                <summary>@Icons.Svg("trash") <span>Delete itinerary</span></summary>
-                <form method="post" action="/jordan/my-trips/@plan.TripPlanId/remove">
-                    @Html.AntiForgeryToken()
-                    <p>It leaves your saved itineraries for good. Your bookings stay.</p>
-                    <div class="trip-card__choice"><button type="submit">Yes, delete</button><button type="button" class="is-quiet" data-close-details>Keep itinerary</button></div>
-                </form>
-            </details>
+            <form class="trip-card__delete" method="post" action="/jordan/my-trips/@plan.TripPlanId/remove">
+                @Html.AntiForgeryToken()
+                <button type="submit" data-confirm-title="Delete this itinerary?" data-confirm="It leaves your saved itineraries for good. Your bookings stay." data-confirm-yes="Yes, delete" data-confirm-danger>@Icons.Svg("trash") <span>Delete itinerary</span></button>
+            </form>
         </div>
     </article>
 }

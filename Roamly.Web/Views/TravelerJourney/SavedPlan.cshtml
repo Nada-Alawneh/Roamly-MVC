@@ -13,19 +13,7 @@
 }
 <div class="traveler-plan">
     @await Html.PartialAsync("_TripSummary", Model.Summary)
-    @if (Model.ConfirmRemoval)
-    {
-        <section class="account-workspace__card" aria-labelledby="remove-plan-title">
-            <h2 id="remove-plan-title">Delete this itinerary?</h2>
-            <p>It leaves your saved itineraries for good. Your bookings stay.</p>
-            <form method="post" action="@path/remove" class="account-workspace__actions">
-                @Html.AntiForgeryToken()
-                <a class="btn btn--soft" href="@path">Keep itinerary</a>
-                <button class="btn btn--primary" type="submit">Yes, delete</button>
-            </form>
-        </section>
-    }
-    else if (Model.Edit)
+    @if (Model.Edit)
     {
         <form method="post" action="@path/days" class="trip-form" data-trip-days data-moved-day="@ViewData["MovedDay"]">
             @Html.AntiForgeryToken()
@@ -46,7 +34,7 @@
                 <a class="btn btn--primary" href="#matching-offers">See matching offers</a>
                 <a class="btn btn--soft" href="@(path + "?edit=true")">Edit days</a>
             }
-            <a class="trip-toolbar__remove" href="@(path + "?remove=true")">Delete itinerary</a>
+            <form class="trip-toolbar__form" method="post" action="@path/remove">@Html.AntiForgeryToken()<button class="trip-toolbar__remove" type="submit" data-confirm-title="Delete this itinerary?" data-confirm="It leaves your saved itineraries for good. Your bookings stay." data-confirm-yes="Yes, delete" data-confirm-danger>Delete itinerary</button></form>
         </div>
         <section class="trip-form">
             <h2>Your day-by-day itinerary</h2>

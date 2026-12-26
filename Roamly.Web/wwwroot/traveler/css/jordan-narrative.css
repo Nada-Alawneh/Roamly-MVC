@@ -1,7 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
 
-.jordan-narrative,
-.jordan-booking {
+.jordan-narrative {
   --jordan-ink: #2e241e;
   --jordan-sand: #faf3e8;
   --jordan-paper: #fffaf2;
@@ -111,11 +110,9 @@
   .jordan-route, .jordan-route-map path { transition: none; }
 }
 
-
 .jordan-index h2,
 .jordan-narrative .jordan-chapter h2,
-.jordan-narrative .jordan-chapter h1,
-.jordan-booking h2 {
+.jordan-narrative .jordan-chapter h1 {
   font-family: var(--font);
   font-size: clamp(2rem, 4vw, 3.6rem);
   line-height: 1.12;
@@ -166,7 +163,6 @@
   line-height: 1.6;
 }
 
-
 .jordan-chapters .jordan-chapter-copy {
   padding: 0;
 }
@@ -184,12 +180,10 @@
   color: var(--jordan-olive);
 }
 
-
 .jordan-narrative .jordan-photo {
   position: relative;
   background: #e6d1bc;
 }
-
 
 .jordan-photo figcaption {
   position: absolute;
@@ -209,11 +203,6 @@
   padding: clamp(1.1rem, 2.5vw, 1.7rem);
 }
 
-.jordan-chapter-copy .jordan-region,
-.jordan-booking .eyebrow {
-  color: var(--jordan-rust);
-}
-
 .jordan-narrative .jordan-chapter h2 {
   font-size: clamp(1.7rem, 3vw, 2.5rem);
 }
@@ -231,18 +220,6 @@
   padding-block-start: .85rem;
 }
 
-.jordan-book.rx-button,
-.jordan-booking .rx-button {
-  min-height: 44px;
-  background: var(--jordan-rust);
-  color: #fffaf2;
-}
-
-.jordan-book:hover,
-.jordan-booking .rx-button:hover {
-  background: #692b1d;
-}
-
 .jordan-learn {
   display: inline-flex;
   min-height: 44px;
@@ -257,94 +234,6 @@
 .jordan-learn:hover {
   background: #eee9d8;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-.jordan-booking {
-  width: min(42rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  margin: auto;
-  padding: 0;
-  overflow: auto;
-  border: 1px solid var(--jordan-border);
-  border-radius: 1.1rem;
-  background: var(--jordan-paper);
-  color: var(--jordan-ink);
-}
-
-.jordan-booking::backdrop {
-  background: #271b16b8;
-}
-
-.jordan-booking > img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3;
-  object-fit: cover;
-}
-
-.jordan-booking-copy {
-  padding: clamp(1rem, 4vw, 2rem);
-}
-
-.jordan-booking .rx-close {
-  position: absolute;
-  inset-block-start: .65rem;
-  inset-inline-end: .65rem;
-  display: grid;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--jordan-border);
-  border-radius: 50%;
-  background: var(--jordan-paper);
-  color: var(--jordan-ink);
-}
-
-.jordan-booking-option {
-  margin-block-start: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--jordan-border);
-  border-radius: .75rem;
-}
-
-.jordan-booking-option dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: .7rem;
-  margin-block: 1rem;
-}
-
-.jordan-booking-option dt {
-  font-size: .82rem;
-  color: var(--jordan-olive);
-}
-
-.jordan-booking-option dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-weight: 650;
-}
-
-@media (max-width: 580px) {
-
-
-}
 .jordan-chapters>.jordan-chapter[hidden],.jordan-continuation[hidden]{display:none}
 .jordan-chapters>.jordan-chapter{scroll-margin-top:95px}
 .jordan-continuation{padding:clamp(18px,3vw,30px);margin-block:0 35px;border-radius:16px;background:#111b30;color:#fff;text-align:center}
@@ -352,10 +241,6 @@
 .jordan-continuation p{margin:5px 0 12px;color:#eee5cf}
 .jordan-continue{display:inline-flex;align-items:center;min-height:44px;padding:9px 15px;border-radius:9px;background:#e8ae4d;color:#111b30;font-weight:750;text-decoration:none}
 .jordan-continue:hover{background:#f6d38a;color:#111b30}
-
-.jordan-motif{min-height:clamp(190px,29vw,330px);display:grid;place-items:center;padding:24px;border-radius:14px;background:radial-gradient(ellipse at 15% 90%,#ad7a3d,#142038 70%);color:#f8e8c4}
-.jordan-motif--azraq{background:radial-gradient(ellipse at 15% 90%,#48675d,#142038 70%)}
-.jordan-motif p{max-width:14ch;margin:0;text-align:center;color:inherit;font-size:clamp(1.8rem,4vw,3.1rem);line-height:1.15;font-weight:750;text-wrap:balance}
 
 /* Destination bands */
 .jordan-index,

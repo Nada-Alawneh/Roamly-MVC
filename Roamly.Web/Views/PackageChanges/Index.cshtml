@@ -1,11 +1,11 @@
 @model IReadOnlyList<Roamly.Web.Controllers.PackageChangesController.ThreadEntry>
-@{ var traveler = User.IsInRole("Traveler"); Layout = traveler ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Package conversations"; }
-<header class="workspace-page-heading"><div><h1>Package conversations</h1><p>@(traveler ? "Ask an agency to change a package before you book it." : "Travelers who want to change a package before booking write to you here.")</p></div>
+@{ var traveler = User.IsInRole("Traveler"); Layout = traveler ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Package change requests"; }
+<header class="workspace-page-heading"><div><h1>Package change requests</h1><p>@(traveler ? "Ask an agency to change a package before you book it." : "Travelers who want to change a package before booking write to you here.")</p></div>
     @if (traveler && Model.Count > 0) { <a class="btn btn--soft" href="/jordan/offers?kind=packages">Browse Jordan packages</a> }</header>
 @if (Model.Count == 0)
 {
-    @await Html.PartialAsync("_EmptyState", traveler ? ("No package conversations yet. Open a package and tell the agency what you want to change.", "/jordan/offers?kind=packages", "Browse Jordan packages")
-        : ("No package conversations yet. When a traveler asks to change a package, it appears here.", (string?)null, (string?)null))
+    @await Html.PartialAsync("_EmptyState", traveler ? ("No change requests yet. Open a package and tell the agency what you want to change.", "/jordan/offers?kind=packages", "Browse Jordan packages")
+        : ("No change requests yet. When a traveler asks to change a package, it appears here.", (string?)null, (string?)null))
 }
 <div class="inbox-list" data-list-pager="8">
 @foreach (var thread in Model)

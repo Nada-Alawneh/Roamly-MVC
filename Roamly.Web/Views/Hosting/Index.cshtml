@@ -8,6 +8,8 @@
     var english = System.Globalization.CultureInfo.GetCultureInfo("en-US");
     var arabic = System.Globalization.CultureInfo.GetCultureInfo("ar-JO");
     var waitingName = Model.IsSupplier ? "Waiting for the host" : "Waiting for your answer";
+    var signers = (ILookup<Guid, Guid>)ViewData["Signers"]!;
+    var me = (Guid)ViewData["Me"]!;
     var groups = $"{waitingName}|Accepted|Earlier requests";
     var rows = Model.Requests.Select(row => (Request: row, Group: row.StartsUtc <= now || row.Status is not ("Pending" or "Accepted") ? "Earlier requests" : row.Status == "Pending" ? waitingName : "Accepted"))
         .OrderBy(row => Array.IndexOf(groups.Split('|'), row.Group)).ThenBy(row => row.Group == "Earlier requests" ? -row.Request.StartsUtc.Ticks : row.Request.StartsUtc.Ticks).ToList();
@@ -19,7 +21,7 @@
 @if (rows.Count == 0) { @await Html.PartialAsync("_EmptyState", (Model.IsSupplier ? "Requests you send wait here until the host answers." : "No new requests. We will tell you as soon as one arrives.", (string?)null, (string?)null)); return; }
 <div class="account-workspace__card data-table" data-table id="requests">
     <table>
-        <thead><tr><th scope="col">Dish</th><th scope="col">@(Model.IsSupplier ? "Local host" : "Supplier")</th><th scope="col" data-sort data-filter="month">When</th><th scope="col" data-sort="number">Guests</th>
+        <thead><tr><th scope="col" data-filter>Dish</th><th scope="col" data-filter>@(Model.IsSupplier ? "Local host" : "Supplier")</th><th scope="col" data-sort data-filter="month">When</th><th scope="col" data-sort="number">Guests</th>
             <th scope="col" data-sort="number">@(Model.IsSupplier ? "Host fee" : "You receive")</th><th scope="col" data-filter="chips" data-groups="@groups">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
             @foreach (var (request, group) in rows)
@@ -28,16 +30,24 @@
                 var dish = HostDetails.Find(request.Dish);
                 var (other, photo) = Model.IsSupplier ? (request.Host, request.HostPhoto) : (request.Supplier, request.SupplierPhoto);
                 var asks = !Model.IsSupplier && group == waitingName;
-                var status = request.Status == "Rejected" ? "Declined" : request.Status == "Pending" ? group == waitingName ? waitingName : "Expired" : request.Status;
+                var mine = signers[request.Id].Contains(me);
+                var both = signers[request.Id].Count() >= 2;
+                var live = group == "Accepted";
+                // Every row says where the request stands, and its button opens the next step.
+                var status = request.Status == "Rejected" ? "Declined" : request.Status == "Pending" ? group == waitingName ? waitingName : "Expired"
+                    : request.ServiceId is not null ? Model.IsSupplier ? "In my services" : "Signed" : !live ? request.Status
+                    : !mine ? "Your signature is needed" : !both ? "Waiting for the other signature" : Model.IsSupplier ? "Ready to become a service" : "Signed";
+                var (href, label, act) = asks ? ($"/hosting/{request.Id}", "Reply", true) : live && !mine ? ($"/agreements/hosting/{request.Id}", "Sign", true)
+                    : Model.IsSupplier && live && both && request.ServiceId is null ? ($"/supplier/dish/{request.Id}", "Turn into a service", true) : ($"/hosting/{request.Id}", "Open", false);
                 <tr id="request-@request.Id" data-request-status="@request.Status">
-                    <td><div class="data-table__name">@if (dish is not null) { <span class="dish-plate" aria-hidden="true" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)"></span> }
+                    <td data-group="@(dish?.English ?? request.Dish)"><div class="data-table__name">@if (dish is not null) { <span class="dish-plate" aria-hidden="true" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)"></span> }
                         <strong offer-title="@(dish?.English ?? request.Dish)" offer-title-arabic="@dish?.Arabic"></strong></div></td>
-                    <td><div class="data-table__name">@await Html.PartialAsync("_Avatar", (other, photo, "small"))<span dir="auto" data-user-content>@other</span></div></td>
+                    <td data-group="@other"><div class="data-table__name">@await Html.PartialAsync("_Avatar", (other, photo, "small"))<span dir="auto" data-user-content>@other</span></div></td>
                     <td data-value="@date.ToString("yyyy-MM-dd HH:mm")"><span data-text-en="@date.ToString("dddd, d MMMM", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(date.ToString("dddd d MMMM", arabic))">@date.ToString("dddd, d MMMM", english)</span> <bdi>@date.ToString("HH:mm")</bdi></td>
                     <td data-value="@request.PartySize"><bdi>@request.PartySize</bdi></td>
                     <td data-value="@request.FeeMinor"><bdi class="data-table__money">@BookingDesk.Money(request.FeeMinor, request.MinorUnitDigits, request.Currency)</bdi></td>
                     <td data-group="@group"><span class="@StatusTone.Of(status)">@status</span></td>
-                    <td class="data-table__actions"><div><a class="btn @(asks ? "btn--primary" : "btn--soft")" href="/hosting/@request.Id">@(asks ? "Open and answer" : "Open request")</a></div></td>
+                    <td class="data-table__actions"><div><a class="btn @(act ? "btn--primary" : "btn--soft")" href="@href">@label</a></div></td>
                 </tr>
             }
         </tbody>

@@ -7,7 +7,7 @@
     var choice = Model.Selection;
     var package = choice.Kind == "package";
     var unit = (decimal)Math.Pow(10, listing.Digits);
-    var total = ((listing.Price * (listing.PerPerson ? choice.Party : 1)) / unit).ToString($"F{listing.Digits}") + " " + listing.Currency;
+    var total = Price.Amount(listing.Price * (listing.PerPerson ? choice.Party : 1) / unit) + " " + listing.Currency;
     var returnPath = choice.ReturnTo ?? (package ? "/jordan/offers?kind=packages" : "/jordan/offers?kind=services");
     var paying = PaymentMode.IsSimulation(Context) || PaymentMode.IsJoPaccSandbox(Context);
     var steps = !paying ? new[] { "Reservation", "Confirmation" } : new[] { "Reservation", "Sign agreement", "Payment", "Confirmation" };
@@ -26,10 +26,18 @@
 <div class="reserve-grid">
     <section class="account-workspace__card">
         <h1 data-text-en="@listing.Title" data-text-ar="@(listing.TitleArabic ?? "عرض سياحي")">@listing.Title</h1>
-        <p class="reserve-price"><bdi>@((listing.Price / unit).ToString($"F{listing.Digits}") + " " + listing.Currency)</bdi> <span>@(listing.PerPerson ? "per traveler" : "per group")</span></p>
+        <p class="reserve-price"><bdi>@(Price.Amount(listing.Price / unit) + " " + listing.Currency)</bdi> <span>@(listing.PerPerson ? "per traveler" : "per group")</span></p>
         <p data-text-en="@listing.Details" data-text-ar="@(listing.DetailsArabic ?? "الوصف العربي قيد الإعداد.")" style="overflow-wrap:anywhere;white-space:pre-wrap">@listing.Details</p>
     </section>
-    @if (seats.Full)
+    @if (User.Identity?.IsAuthenticated == true && !User.IsInRole("Traveler"))
+    {
+        <section class="account-workspace__card">
+            <h2>Booking is for traveler accounts</h2>
+            <p>You see this offer the way travelers see it. To book, sign in with a traveler account.</p>
+            <div class="account-workspace__actions reservation-actions"><a class="btn btn--primary" href="@returnPath">Back to listings</a></div>
+        </section>
+    }
+    else if (seats.Full)
     {
         <section class="account-workspace__card">
             <h2 data-text-en="@seats.English" data-text-ar="@seats.Arabic">@seats.English</h2>
@@ -72,7 +80,7 @@
             else
             {
                 <h2>Choose the date and group</h2>
-                <label>Date <input class="input" type="date" name="date" required min="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")" value="@choice.Date.ToString("yyyy-MM-dd")" readonly="@(listing.FixedDate != null)"></label>
+                <label>Date <input class="input" type="date" name="date" required min="@Roamly.Web.Services.Agreements.BookingDesk.Today.AddDays(1).ToString("yyyy-MM-dd")" value="@choice.Date.ToString("yyyy-MM-dd")" readonly="@(listing.FixedDate != null)"></label>
                 @if (listing.FixedDate != null) { <p>The date is set by the offer.</p> }
                 <label>Travelers <input class="input" type="number" name="party" required min="@(listing.FixedPartySize ?? 1)" max="@(listing.FixedPartySize ?? (seats.Daily ? listing.Capacity : left))" value="@(seats.Daily ? choice.Party : Math.Min(choice.Party, (short)left))" readonly="@(listing.FixedPartySize != null)"></label>
                 @if (listing.FixedPartySize != null)

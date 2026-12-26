@@ -1378,69 +1378,6 @@ namespace Roamly.Web.Data.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
-            modelBuilder.Entity("Roamly.Web.Data.Entities.Employee", b =>
-                {
-                    b.Property<Guid>("EmployeeId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasDefaultValueSql("(newsequentialid())");
-
-                    b.Property<string>("DisplayName")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
-                    b.Property<string>("LanguageCodes")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("QualificationStorageKey")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<Guid>("SupplierId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("WorkEmail")
-                        .HasMaxLength(254)
-                        .HasColumnType("nvarchar(254)");
-
-                    b.Property<string>("WorkPhone")
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
-
-                    b.HasKey("EmployeeId")
-                        .HasName("PK__Employee__7AD04F11987FD57F");
-
-                    b.HasIndex("SupplierId");
-
-                    b.HasIndex(new[] { "EmployeeId", "SupplierId" }, "UQ__Employee__2E6E297B1D2B8CB7")
-                        .IsUnique();
-
-                    b.ToTable("Employees", "roamly");
-                });
-
-            modelBuilder.Entity("Roamly.Web.Data.Entities.EmployeeBranch", b =>
-                {
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<short>("BranchId")
-                        .HasColumnType("smallint");
-
-                    b.HasKey("EmployeeId", "BranchId")
-                        .HasName("PK__Employee__30C6CDEDCE84347D");
-
-                    b.HasIndex("BranchId");
-
-                    b.ToTable("EmployeeBranches", "roamly");
-                });
-
             modelBuilder.Entity("Roamly.Web.Data.Entities.Friendship", b =>
                 {
                     b.Property<Guid>("RequesterId")
@@ -2282,32 +2219,6 @@ namespace Roamly.Web.Data.Migrations
                     b.ToTable("ServiceBranches", "roamly");
                 });
 
-            modelBuilder.Entity("Roamly.Web.Data.Entities.ServiceEmployee", b =>
-                {
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<short>("BranchId")
-                        .HasColumnType("smallint");
-
-                    b.Property<Guid>("SupplierId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("ServiceId", "EmployeeId")
-                        .HasName("PK__ServiceE__C2B6B4FBE123F02F");
-
-                    b.HasIndex("EmployeeId", "BranchId");
-
-                    b.HasIndex("EmployeeId", "SupplierId");
-
-                    b.HasIndex("ServiceId", "BranchId", "SupplierId");
-
-                    b.ToTable("ServiceEmployees", "roamly");
-                });
-
             modelBuilder.Entity("Roamly.Web.Data.Entities.SupplierService", b =>
                 {
                     b.Property<Guid>("ServiceId")
@@ -3098,36 +3009,6 @@ namespace Roamly.Web.Data.Migrations
                     b.Navigation("Package");
                 });
 
-            modelBuilder.Entity("Roamly.Web.Data.Entities.Employee", b =>
-                {
-                    b.HasOne("Roamly.Web.Data.Entities.PartnerProfile", "Supplier")
-                        .WithMany("Employees")
-                        .HasForeignKey("SupplierId")
-                        .IsRequired()
-                        .HasConstraintName("FK__Employees__Suppl__00200768");
-
-                    b.Navigation("Supplier");
-                });
-
-            modelBuilder.Entity("Roamly.Web.Data.Entities.EmployeeBranch", b =>
-                {
-                    b.HasOne("Roamly.Web.Data.Entities.ServiceBranch", "Branch")
-                        .WithMany("EmployeeBranches")
-                        .HasForeignKey("BranchId")
-                        .IsRequired()
-                        .HasConstraintName("FK__EmployeeB__Branc__04E4BC85");
-
-                    b.HasOne("Roamly.Web.Data.Entities.Employee", "Employee")
-                        .WithMany("EmployeeBranches")
-                        .HasForeignKey("EmployeeId")
-                        .IsRequired()
-                        .HasConstraintName("FK__EmployeeB__Emplo__03F0984C");
-
-                    b.Navigation("Branch");
-
-                    b.Navigation("Employee");
-                });
-
             modelBuilder.Entity("Roamly.Web.Data.Entities.Friendship", b =>
                 {
                     b.HasOne("Roamly.Web.Data.Entities.Account", "Addressee")
@@ -3365,35 +3246,6 @@ namespace Roamly.Web.Data.Migrations
                         .HasConstraintName("FK__ServiceBr__Categ__778AC167");
 
                     b.Navigation("Category");
-                });
-
-            modelBuilder.Entity("Roamly.Web.Data.Entities.ServiceEmployee", b =>
-                {
-                    b.HasOne("Roamly.Web.Data.Entities.EmployeeBranch", "EmployeeBranch")
-                        .WithMany("ServiceEmployees")
-                        .HasForeignKey("EmployeeId", "BranchId")
-                        .IsRequired()
-                        .HasConstraintName("FK__ServiceEmployees__17F790F9");
-
-                    b.HasOne("Roamly.Web.Data.Entities.Employee", "Employee")
-                        .WithMany("ServiceEmployees")
-                        .HasForeignKey("EmployeeId", "SupplierId")
-                        .HasPrincipalKey("EmployeeId", "SupplierId")
-                        .IsRequired()
-                        .HasConstraintName("FK__ServiceEmployees__18EBB532");
-
-                    b.HasOne("Roamly.Web.Data.Entities.SupplierService", "SupplierService")
-                        .WithMany("ServiceEmployees")
-                        .HasForeignKey("ServiceId", "BranchId", "SupplierId")
-                        .HasPrincipalKey("ServiceId", "BranchId", "SupplierId")
-                        .IsRequired()
-                        .HasConstraintName("FK__ServiceEmployees__17036CC0");
-
-                    b.Navigation("Employee");
-
-                    b.Navigation("EmployeeBranch");
-
-                    b.Navigation("SupplierService");
                 });
 
             modelBuilder.Entity("Roamly.Web.Data.Entities.SupplierService", b =>
@@ -3634,18 +3486,6 @@ namespace Roamly.Web.Data.Migrations
                     b.Navigation("Bookings");
                 });
 
-            modelBuilder.Entity("Roamly.Web.Data.Entities.Employee", b =>
-                {
-                    b.Navigation("EmployeeBranches");
-
-                    b.Navigation("ServiceEmployees");
-                });
-
-            modelBuilder.Entity("Roamly.Web.Data.Entities.EmployeeBranch", b =>
-                {
-                    b.Navigation("ServiceEmployees");
-                });
-
             modelBuilder.Entity("Roamly.Web.Data.Entities.PackageDay", b =>
                 {
                     b.Navigation("CoordinationRequests");
@@ -3660,8 +3500,6 @@ namespace Roamly.Web.Data.Migrations
                     b.Navigation("CoordinationRequestAgencies");
 
                     b.Navigation("CoordinationRequestSuppliers");
-
-                    b.Navigation("Employees");
 
                     b.Navigation("SupplierServices");
                 });
@@ -3688,8 +3526,6 @@ namespace Roamly.Web.Data.Migrations
 
             modelBuilder.Entity("Roamly.Web.Data.Entities.ServiceBranch", b =>
                 {
-                    b.Navigation("EmployeeBranches");
-
                     b.Navigation("SupplierServices");
                 });
 
@@ -3702,8 +3538,6 @@ namespace Roamly.Web.Data.Migrations
                     b.Navigation("CoordinationRequests");
 
                     b.Navigation("OfferMedia");
-
-                    b.Navigation("ServiceEmployees");
                 });
 
             modelBuilder.Entity("Roamly.Web.Data.Entities.TripPlan", b =>

@@ -1,14 +1,4 @@
-.admin-table { padding: 0; overflow: hidden; overflow-wrap: break-word; }
-.admin-table table { width: 100%; border-collapse: collapse; }
-.admin-table th { background: #101b30; color: #fffdf8; text-align: start; padding: .85rem 1rem; font-size: .85rem; font-weight: 600; }
-.admin-table td { padding: .75rem 1rem; border-bottom: 1px solid #efe4cf; vertical-align: middle; }
-.admin-table td .btn, .admin-table td bdi { white-space: nowrap; }
-.admin-table td[data-label="Details"] { min-width: 9rem; overflow-wrap: anywhere; }
-.admin-table tbody tr:hover { background: #fbf6ea; }
-.admin-table tbody tr:last-child td { border-bottom: 0; }
-.admin-table__who { display: flex; align-items: center; gap: .7rem; min-width: 0; }
-.admin-table__who div { display: grid; min-width: 0; }
-.admin-table__who small { font-size: .8rem; color: #5a6272; overflow-wrap: anywhere; }
+
 .chip { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 700; background: #efe4cf; color: #5c4510; white-space: nowrap; }
 .chip--approved, .chip--active, .chip--confirmed, .chip--published, .chip--accepted, .chip--paid { background: #dcefe4; color: #12633f; }
 .chip--pending, .chip--pendingpayment, .chip--quoted { background: #fbe7bd; color: #7a5200; }
@@ -18,19 +8,7 @@
 .account-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: 1rem; align-items: start; }
 .account-decision { position: sticky; top: 1rem; }
 .account-decision textarea { width: 100%; resize: vertical; }
-.btn--danger { background: #9f3320; color: #fff; border-color: #9f3320; }
 @media (max-width: 900px) {
   .account-page { grid-template-columns: minmax(0, 1fr); }
   .account-decision { position: static; }
-  .admin-table thead { display: none; }
-  .admin-table table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; }
-  .admin-table tr { border-bottom: 1px solid #efe4cf; }
-  .admin-table td { border: 0; }
-  .admin-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: .85rem 1rem; gap: .35rem 1rem; }
-  .admin-table tbody tr:last-child { border-bottom: 0; }
-  .admin-table td { padding: 0; }
-  .admin-table td.is-blank { display: none; }
-  .admin-table td:first-child { grid-column: 1; }
-  .admin-table td:last-child { grid-column: 2; grid-row: 1 / span 5; }
-  .admin-table td:last-child:empty { display: none; }
 }

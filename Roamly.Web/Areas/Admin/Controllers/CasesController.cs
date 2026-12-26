@@ -33,9 +33,9 @@ public sealed class CasesController(RoamlyDbContext db, UserManager<RoamlyIdenti
             "Applications" => from review in db.AccountReviews
                 join account in db.Accounts on review.AccountId equals account.AccountId
                 orderby review.CreatedUtc descending
-                select new Case(review.Id, account.DisplayName, review.Status, review.Reason, "/admin/account-reviews", null),
-            "Services" => db.SupplierServices.OrderByDescending(row => row.ServiceId).Select(row => new Case(row.ServiceId, row.Title, row.Status, row.Supplier.BusinessName, null, row.TitleArabic)),
-            "Packages" => db.AgencyPackages.OrderByDescending(row => row.PackageId).Select(row => new Case(row.PackageId, row.Title, row.Status, row.Agency.BusinessName, null, row.TitleArabic)),
+                select new Case(review.Id, account.DisplayName, review.Status, review.Reason, "/admin/account-reviews/" + review.AccountId, null),
+            "Services" => db.SupplierServices.OrderByDescending(row => row.ServiceId).Select(row => new Case(row.ServiceId, row.Title, row.Status, row.Supplier.BusinessName, row.Status == "Published" ? "/jordan/reserve/service/" + row.ServiceId : null, row.TitleArabic)),
+            "Packages" => db.AgencyPackages.OrderByDescending(row => row.PackageId).Select(row => new Case(row.PackageId, row.Title, row.Status, row.Agency.BusinessName, row.Status == "Published" ? "/jordan/reserve/package/" + row.PackageId : null, row.TitleArabic)),
             "Hosting" => db.HostingRequests.OrderByDescending(row => row.StartsUtc).Select(row => new Case(row.Id, row.Dish, row.Status, row.DecisionReason, null, null)),
             "Activities" => db.CoordinationRequests.OrderByDescending(row => row.ActivityLocalTime).Select(row => new Case(row.RequestId, row.Activity, row.Status, row.Supplier.BusinessName, null, row.ActivityArabic)),
             "Payouts" => from payout in db.BookingPayouts

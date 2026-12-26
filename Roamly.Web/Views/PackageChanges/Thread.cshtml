@@ -2,7 +2,7 @@
 @using Roamly.Web.Services.Hosting
 @{
     Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
-    ViewData["Title"] = "Package conversation";
+    ViewData["Title"] = "Package change request";
     var now = DateTime.UtcNow;
     var english = System.Globalization.CultureInfo.GetCultureInfo("en-US");
     var arabic = System.Globalization.CultureInfo.GetCultureInfo("ar-JO");
@@ -10,7 +10,7 @@
 }
 <header class="workspace-page-heading"><div><h1 offer-title="@Model.Package.Title" offer-title-arabic="@Model.Package.TitleArabic"></h1>
     <p>@(Model.Agency ? "Agree on the changes in the chat, then send the traveler one offer with the final price." : "Tell the agency what you want to change. It sends you an offer with the final price.")</p></div></header>
-<nav class="page-tabs" aria-label="Package conversation" data-tabs data-tabs-start="@(waiting ? "offers" : "messages")">
+<nav class="page-tabs" aria-label="Package change request" data-tabs data-tabs-start="@(waiting ? "offers" : "messages")">
     <a href="#messages">Messages</a>
     <a href="#offers"><span>Offers</span> <b dir="ltr">@Model.Offers.Count</b></a>
     @if (Model.Agency) { <a href="#new-offer"><span aria-hidden="true">+</span> <span>Send an offer</span></a> }
@@ -44,7 +44,7 @@
     {
         var active = offer.ExpiresUtc > now;
         <article class="account-workspace__card record">
-            <div class="record__head"><h2 dir="ltr">@((offer.TotalMinor / (decimal)Math.Pow(10, offer.Digits)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " " + offer.Currency)</h2>
+            <div class="record__head"><h2 dir="ltr">@Price.Text(offer.TotalMinor, offer.Digits, offer.Currency)</h2>
                 <span class="account-workspace__status">@(!active && offer.BookingId is null && offer.Status is ("Offered" or "Accepted") ? "Expired" : offer.Status)</span></div>
             <dl class="account-workspace__request-details">
                 <div><dt>Travelers</dt><dd><bdi>@offer.PartySize</bdi></dd></div>
@@ -52,7 +52,7 @@
                 {
                     <div><dt>Dates</dt><dd><span data-text-en="@terms.Start.ToString("d MMMM", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(terms.Start.ToString("d MMMM", arabic))">@terms.Start.ToString("d MMMM", english)</span> - <span data-text-en="@terms.End.ToString("d MMMM yyyy", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(terms.End.ToString("d MMMM yyyy", arabic))">@terms.End.ToString("d MMMM yyyy", english)</span></dd></div>
                     <div><dt>Pickup point</dt><dd dir="auto" data-user-content>@terms.Pickup</dd></div>
-                    <div><dt>Accommodation</dt><dd dir="auto" data-user-content>@terms.Hotel</dd></div>
+                    @if (terms.Hotel.Length > 0) { <div><dt>Accommodation</dt><dd dir="auto" data-user-content>@terms.Hotel</dd></div> }
                     <div><dt>Transport</dt><dd dir="auto" data-user-content>@terms.Transport</dd></div>
                 }
                 @if (offer.ExpiresUtc is DateTime expiry && offer.BookingId is null)
@@ -63,22 +63,24 @@
             @if (offer.Terms is { } program) { <p class="offer-program" dir="auto" data-user-content>@program.Itinerary</p> }
             @if (!Model.Agency && offer.BookingId is Guid bookingId)
             {
-                <div class="record__actions"><a class="btn btn--primary" href="/package-changes/reservation/@bookingId">View reservation</a></div>
+                <div class="record__actions"><a class="btn btn--primary" href="/agreements/booking/@bookingId">Open booking</a></div>
             }
             else if (!Model.Agency && active && offer.Status is ("Offered" or "Accepted"))
             {
                 <form class="record__actions" method="post" action="/package-changes/@Model.Id/@(offer.Status == "Offered" ? "accept" : "book")">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="offerId" value="@offer.Id">
-                    <button class="btn btn--primary" type="submit">@(offer.Status == "Offered" ? "Accept and reserve" : "Reserve this offer")</button>
+                    <button class="btn btn--primary" type="submit" data-confirm-title="Reserve this offer?" data-confirm="Your places are held for 24 hours. You pay only after both sides sign." data-confirm-yes="Yes, reserve">@(offer.Status == "Offered" ? "Accept and reserve" : "Reserve this offer")</button>
                 </form>
             }
         </article>
     }
     </div>
 </section>
-@if (Model.Agency)
+@if (Model.Agency && Model.Limits is { } limits)
 {
+    var start = limits.Start;
+    var tomorrow = Roamly.Web.Services.Agreements.BookingDesk.Today.AddDays(1).ToString("yyyy-MM-dd");
     <section class="page-panel" id="new-offer" aria-labelledby="new-offer-title">
         <h2 id="new-offer-title">Send an offer</h2>
         <div class="account-workspace__card">
@@ -86,25 +88,31 @@
             @Html.AntiForgeryToken()
             <fieldset class="form-part hosting-form__wide">
                 <legend><span class="form-part__number" dir="ltr" data-user-content>1</span> <span>Group and price</span></legend>
-                <label>Travelers <input class="input" name="partySize" type="number" min="1" max="@(Model.Package.Capacity ?? 100)" required></label>
+                <label>Travelers <input class="input" name="partySize" type="number" min="@limits.FewestGuests" max="@limits.MostGuests" required></label>
                 <label>Where does the traveler come from? <select class="input" name="origin" required>
                     @if (Model.Package.Audience != "Inbound") { <option value="Local">From within Jordan</option> }
                     @if (Model.Package.Audience != "Local") { <option value="Inbound">Arriving from abroad</option> }
                 </select></label>
-                <label>Total price for the group (JOD) <input class="input" name="total" type="number" min="0.001" max="100000" step="0.001" required></label>
+                <label>Total price for the group (JOD) <input class="input" name="total" type="number" min="0.001" max="100000" step="0.001" required data-group-cost="@(limits.GroupMinor / 1000m)" data-traveler-cost="@(limits.TravelerMinor / 1000m)">
+                    @if (limits.DatesFixed) { <small><span>Lowest total for this group:</span> <bdi data-lowest-total>–</bdi></small> }</label>
                 <label>How long is the offer valid? <select class="input" name="validHours"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">72 hours</option><option value="168">7 days</option></select></label>
             </fieldset>
             <fieldset class="form-part hosting-form__wide">
                 <legend><span class="form-part__number" dir="ltr" data-user-content>2</span> <span>Dates and program</span></legend>
-                <label>Start date <input class="input" name="start" type="date" value="@Model.Package.Start?.ToString("yyyy-MM-dd")" required></label>
-                <label>End date <input class="input" name="end" type="date" value="@Model.Package.End?.ToString("yyyy-MM-dd")" required></label>
-                <label>Pickup point <input class="input" name="pickup" maxlength="200" dir="auto" required></label>
-                <label>Accommodation <input class="input" name="hotel" maxlength="500" dir="auto" required></label>
-                <label>Transport <input class="input" name="transport" maxlength="500" dir="auto" required></label>
-                <label class="hosting-form__wide">The new program <textarea class="input" name="itinerary" rows="4" maxlength="4000" dir="auto" required></textarea></label>
+                <label>Start date <input class="input" name="start" type="date" min="@tomorrow" value="@start?.Start.ToString("yyyy-MM-dd")" required readonly="@limits.DatesFixed"></label>
+                <label>End date <input class="input" name="end" type="date" min="@tomorrow" value="@start?.End.ToString("yyyy-MM-dd")" required readonly="@limits.DatesFixed"></label>
+                @if (limits.DatesFixed) { <p class="hosting-form__wide">The dates stay as they are, because suppliers signed for them.</p> }
+                <label>Pickup point <input class="input" name="pickup" value="@start?.Pickup" maxlength="200" dir="auto" required></label>
+                <label>Accommodation (if there is a night) <input class="input" name="hotel" value="@start?.Hotel" maxlength="500" dir="auto"></label>
+                <label>Transport <input class="input" name="transport" value="@start?.Transport" maxlength="500" dir="auto" required></label>
+                <label class="hosting-form__wide">The new program <textarea class="input" name="itinerary" rows="6" maxlength="4000" dir="auto" required>@start?.Itinerary</textarea></label>
             </fieldset>
-            <div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit">Send the offer</button></div>
+            <div class="hosting-form__wide" data-step-submit><button class="btn btn--primary" type="submit" data-confirm-title="Send this offer?" data-confirm="The traveler can accept it at once with this price." data-confirm-yes="Yes, send">Send the offer</button></div>
         </form>
         </div>
     </section>
+}
+@if (Model.Agency)
+{
+    @section Scripts { <script src="/shared/js/private-offer.js" asp-append-version="true" defer></script> }
 }

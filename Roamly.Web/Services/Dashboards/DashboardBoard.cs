@@ -2,27 +2,40 @@ using System.Globalization;
 
 namespace Roamly.Web.Services.Dashboards;
 
-/// <summary>One dashboard page. Every role fills the same parts from its own records.</summary>
+/// <summary>One dashboard page. Every role fills the same parts from its own records, and each fact appears once.</summary>
 public sealed record DashboardBoard(string Title, string? Name, string Path, DashboardPeriod Period, IReadOnlyList<DashboardBoard.Waiting> Tasks,
-    IReadOnlyList<DashboardBoard.Figure> Figures, IReadOnlyList<DashboardBoard.Timeline> Timelines, DashboardBoard.Shares Statuses,
-    IReadOnlyList<DashboardBoard.Ranking> Rankings, DashboardBoard.Agenda? Upcoming, IReadOnlyList<DashboardBoard.Summary>? Glance = null)
+    IReadOnlyList<DashboardBoard.Figure> Figures, DashboardBoard.Timeline Trend,
+    IReadOnlyList<DashboardBoard.Ranking> Rankings)
 {
-    /// <summary>Totals to date, grouped by subject.</summary>
-    public sealed record Summary(string Title, string Link, IReadOnlyList<(string Label, int Count)> Rows);
+    /// <summary>Where the work stands now, stop by stop, like a route.</summary>
+    public required Route Journey { get; init; }
+    public Calendar? Coming { get; init; }
+    /// <summary>Seats of the packages that leave next, drawn as a cabin.</summary>
+    public IReadOnlyList<Cabin>? Cabins { get; init; }
+    public IReadOnlyList<Pin>? Pins { get; init; }
+
+    public sealed record Stop(string Label, int Count, string Icon);
+    public sealed record Route(string Title, string Link, IReadOnlyList<Stop> Stops);
+    public sealed record Cabin(Name2 Name, DateOnly Date, int Booked, int Capacity, string Link);
+    /// <summary>An area on the Jordan map: how many offers it has, and what was booked there in the period.</summary>
+    public sealed record Pin(Name2 Name, double X, double Y, int Offers, decimal Booked);
+
     /// <summary>Text people wrote, with its Arabic version when there is one. Site wording is translated by the page instead.</summary>
     public sealed record Name2(string English, string? Arabic = null);
     /// <summary>Something that needs this account's action now.</summary>
     public sealed record Waiting(string Label, Name2? Subject, string? Party, int? Count, string Link, string Action);
     /// <summary>A headline number. Previous is the same length of time just before, when a comparison makes sense.</summary>
     public sealed record Figure(string Label, decimal Value, string? Unit, decimal? Previous, string Link, IReadOnlyList<(decimal Value, string Unit)>? More = null);
-    public sealed record Timeline(string Title, string Empty, string? Unit, bool Line, IReadOnlyList<decimal> Values);
-    public sealed record Share(string Label, int Count, string Color);
-    public sealed record Shares(string Title, string Empty, IReadOnlyList<Share> Parts);
-    /// <summary>Of is the full amount when the bar is a part of something, such as seats in a package.</summary>
-    public sealed record Row(Name2 Name, decimal Value, decimal? Of = null, bool SiteWording = false);
-    public sealed record Ranking(string Title, string Empty, string? Unit, IReadOnlyList<Row> Rows);
+    public sealed record Timeline(string Title, string Empty, string? Unit, IReadOnlyList<decimal> Values);
+    public sealed record Row(Name2 Name, decimal Value);
+    public sealed record Ranking(string Title, string? Unit, IReadOnlyList<Row> Rows);
     public sealed record Visit(Name2 Subject, string Party, DateOnly Date, int People, string Link);
-    public sealed record Agenda(string Title, string Empty, string AllLink, IReadOnlyList<Visit> Visits);
+    /// <summary>Five weeks from the start of this one, with the guests of each day, and the next visits by name.</summary>
+    public sealed record Calendar(string Title, string Empty, DateOnly Today, IReadOnlyList<Visit> Visits)
+    {
+        public const int Days = 35;
+        public DateOnly First { get; } = Today.AddDays(-(int)Today.DayOfWeek);
+    }
 
     /// <summary>The same board with its dinar amounts read in the currency the visitor chose.</summary>
     public DashboardBoard In(Display.ExchangeRates.Choice choice)
@@ -34,11 +47,12 @@ public sealed record DashboardBoard(string Title, string? Name, string Path, Das
         {
             Figures = Figures.Select(row => !Dinars(row.Unit) ? row
                 : row with { Value = Money(row.Value), Previous = row.Previous is decimal previous ? Money(previous) : null, Unit = choice.Code }).ToList(),
-            Timelines = Timelines.Select(row => !Dinars(row.Unit) ? row : row with { Values = row.Values.Select(Money).ToList(), Unit = choice.Code }).ToList(),
+            Trend = Dinars(Trend.Unit) ? Trend with { Values = Trend.Values.Select(Money).ToList(), Unit = choice.Code } : Trend,
             Rankings = Rankings.Select(row => !Dinars(row.Unit) ? row : row with
             {
-                Rows = row.Rows.Select(part => part with { Value = Money(part.Value), Of = part.Of is decimal whole ? Money(whole) : null }).ToList(), Unit = choice.Code
-            }).ToList()
+                Rows = row.Rows.Select(part => part with { Value = Money(part.Value) }).ToList(), Unit = choice.Code
+            }).ToList(),
+            Pins = Pins?.Select(row => row with { Booked = Money(row.Booked) }).ToList()
         };
     }
 

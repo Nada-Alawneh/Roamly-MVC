@@ -37,7 +37,6 @@ public partial class PartnerProfile
 
     public virtual ICollection<CoordinationRequest> CoordinationRequestSuppliers { get; set; } = new List<CoordinationRequest>();
 
-    public virtual ICollection<Employee> Employees { get; set; } = new List<Employee>();
 
     public virtual Account? ReviewedByNavigation { get; set; }
 

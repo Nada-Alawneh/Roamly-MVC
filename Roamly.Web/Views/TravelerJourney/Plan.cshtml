@@ -20,10 +20,10 @@
     <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true">
 }
 <div class="traveler-plan">
-<header class="traveler-plan__heading">
+<header class="workspace-page-heading"><div>
     <h1>Plan your Jordan trip</h1>
     <p>Answer three short steps and get a clear plan, day by day. It is free.</p>
-</header>
+</div></header>
 @if (Model.Unsaved is { } unsaved)
 {
     var length = ItineraryDay.DayCount(unsaved.Days);

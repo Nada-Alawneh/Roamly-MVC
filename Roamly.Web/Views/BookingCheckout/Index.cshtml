@@ -7,13 +7,13 @@
     var booking = Model.Booking;
     var digits = booking.CurrencyCodeNavigation.MinorUnitDigits;
     var isOpen = booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > DateTime.UtcNow;
-    var total = (booking.GrossMinor / (decimal)Math.Pow(10, digits)).ToString($"F{digits}") + " " + booking.CurrencyCode;
+    var total = Price.Text(booking.GrossMinor, digits, booking.CurrencyCode);
     var paid = booking.Status == "Confirmed";
     var steps = Roamly.Web.Services.Agreements.BookingDesk.Steps;
     var provider = await Db.PartnerProfiles.Where(row => row.AccountId == booking.PartnerId).Select(row => row.BusinessName).FirstOrDefaultAsync();
     var photo = await Db.OfferMedia.Where(row => row.MediaKind == "Image" && ((booking.ServiceId != null && row.ServiceId == booking.ServiceId) || (booking.PackageId != null && row.PackageId == booking.PackageId)))
         .OrderBy(row => row.SortOrder).Select(row => row.StorageKey).FirstOrDefaultAsync();
-    var each = (booking.GrossMinor / (decimal)Math.Pow(10, digits) / Math.Max((short)1, booking.PartySize)).ToString($"F{digits}") + " " + booking.CurrencyCode;
+    var each = Price.Amount(Math.Round(booking.GrossMinor / (decimal)Math.Pow(10, digits) / Math.Max((short)1, booking.PartySize), digits)) + " " + booking.CurrencyCode;
 }
 @section Styles {
     <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">

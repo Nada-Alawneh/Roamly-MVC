@@ -31,20 +31,20 @@
                     }
                 </select>
             </label>
-            <label>Service branch
+            <label>Service type
                 <select class="input" name="branchId" required>
-                    <option value="">Choose a service branch</option>
+                    <option value="">Choose a type</option>
                     @foreach (var branch in Model.Branches)
                     {
                         <option value="@branch.BranchId" data-option-en="@branch.EnglishName" data-option-ar="@branch.ArabicName">@branch.EnglishName</option>
                     }
                 </select>
             </label>
-            <label>Capacity <input class="input" name="capacity" type="number" min="1" max="100" required></label>
+            <label>Largest group <input class="input" name="capacity" type="number" min="1" max="100" required></label>
             <label>Price (JOD) <input class="input" name="price" type="number" min=".001" max="100000" step=".001" required></label>
-            <label>Pricing unit
+            <label>The price is for
                 <select class="input" name="pricingUnit" required>
-                    <option value="">Choose a pricing unit</option>
+                    <option value="">Choose</option>
                     <option value="Person">Person</option><option value="Group">Group</option><option value="Vehicle">Vehicle</option>
                 </select>
             </label>
@@ -53,4 +53,4 @@
         </form>
     </section>
 </div>
-<script src="/shared/js/supplier-service-editor.js?v=1" defer></script>
+<script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script>

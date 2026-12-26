@@ -1,6 +1,6 @@
 namespace Roamly.Web.Services;
 
-// Addresses used before the move to MVC, such as /travelerDashboard/index.html.
+// Addresses the site used before, such as /travelerDashboard/index.html, and pages that joined another page.
 // Saved links, emails and notifications may still hold them, so each one opens its page today.
 public static class OldAddresses
 {
@@ -10,7 +10,9 @@ public static class OldAddresses
         ["/travelerDashboard"] = "/",
         ["/travelerDashboard/index.html"] = "/",
         ["/travelerDashboard/about.html"] = "/about",
-        ["/travelerDashboard/booking-guide.html"] = "/booking-guide",
+        ["/travelerDashboard/booking-guide.html"] = "/jordan/journey",
+        ["/booking-guide"] = "/jordan/journey",
+        ["/earnings"] = "/billing",
         ["/travelerDashboard/community.html"] = "/community",
         ["/travelerDashboard/Contact-Us.html"] = "/contact",
         ["/travelerDashboard/jordan-narrative.html"] = "/jordan/narrative",

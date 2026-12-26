@@ -1,0 +1,3 @@
+@model (string Url, string Alt)
+@if (Roamly.Web.Services.Media.PhotoStore.IsVideo(Model.Url)) { <video src="@Model.Url" controls preload="metadata" playsinline aria-label="Video"></video> }
+else { <img src="@Model.Url" alt="@Model.Alt" loading="lazy"> }

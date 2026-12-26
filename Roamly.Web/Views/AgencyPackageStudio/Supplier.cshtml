@@ -12,7 +12,7 @@
 @if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No agency activity requests yet. When a travel agency adds your activity to a package, it appears here.", (string?)null, (string?)null)); return; }
 <div class="account-workspace__card data-table" data-table id="activity-requests">
     <table>
-        <thead><tr><th scope="col" data-sort>Activity</th><th scope="col" data-sort>Package</th><th scope="col" data-sort data-filter="month">Date and time</th><th scope="col" data-sort="number">Guests</th><th scope="col" data-sort="number">Your price</th>
+        <thead><tr><th scope="col" data-sort>Activity</th><th scope="col" data-sort data-filter>Package</th><th scope="col" data-sort data-filter="month">Date and time</th><th scope="col" data-sort="number">Guests</th><th scope="col" data-sort="number">Your price</th>
             <th scope="col" data-filter="chips" data-groups="@groups">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
             @foreach (var request in Model.OrderBy(row => Array.IndexOf(groups.Split('|'), State(row).Group)).ThenBy(row => row.ActivityLocalTime))
@@ -20,12 +20,12 @@
                 var (status, group) = State(request);
                 <tr id="request-@request.RequestId">
                     <td><div class="data-table__name"><div><strong offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></strong><small data-text-en="@request.Place.EnglishName" data-text-ar="@request.Place.ArabicName">@request.Place.EnglishName</small></div></div></td>
-                    <td><div class="data-table__name"><div><strong offer-title="@request.AgencyPackage.Title" offer-title-arabic="@request.AgencyPackage.TitleArabic"></strong><small data-user-content>@request.Agency.BusinessName</small></div></div></td>
+                    <td data-group="@request.AgencyPackage.Title"><div class="data-table__name"><div><strong offer-title="@request.AgencyPackage.Title" offer-title-arabic="@request.AgencyPackage.TitleArabic"></strong><small data-user-content>@request.Agency.BusinessName</small></div></div></td>
                     <td data-value="@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</time></td>
                     <td data-value="@request.GroupSize"><bdi>@request.GroupSize</bdi></td>
-                    <td data-value="@(request.QuotedMinor ?? 0)"><bdi class="data-table__money">@(request.QuotedMinor is long minor ? $"{minor / 1000m:F3} JOD" : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
+                    <td data-value="@(request.QuotedMinor ?? 0)"><bdi class="data-table__money">@(request.QuotedMinor is long minor ? Price.Text(minor, 3, "JOD") : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
                     <td data-group="@group"><span class="@(group == "Needs you" ? "chip chip--act" : StatusTone.Of(status))">@status</span></td>
-                    <td class="data-table__actions"><div><a class="btn @(group == "Needs you" ? "btn--primary" : "btn--soft")" href="/agency/activity/@request.RequestId">@(status == "Your price is needed" ? "Open and send a price" : "Open request")</a></div></td>
+                    <td class="data-table__actions"><div><a class="btn @(group == "Needs you" ? "btn--primary" : "btn--soft")" href="/agency/activity/@request.RequestId">@(status == "Your price is needed" ? "Send price" : group == "Needs you" ? "Sign" : "Open")</a></div></td>
                 </tr>
             }
         </tbody>

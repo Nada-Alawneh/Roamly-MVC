@@ -9,7 +9,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign In | Roamly</title>
-  <meta name="description" content="Sign in to access your saved itineraries and calendar sync settings.">
+  <meta name="description" content="Sign in to Roamly to plan, book and follow your trips in Jordan.">
   <link rel="icon" type="image/png" href="~/shared/assets/img/logo.png" asp-append-version="true">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fortawesome/fontawesome-free@@6.5.2/css/all.min.css">
   <link rel="stylesheet" href="/shared/css/base.css" asp-append-version="true">
@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="@AssetVersions.AddFileVersionToPath(Context.Request.PathBase, "/traveler/css/sign-in.css")">
   <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
   <link rel="stylesheet" href="@AssetVersions.AddFileVersionToPath(Context.Request.PathBase, "/shared/css/people.css")">
-<script src="/shared/js/platform.js" asp-append-version="true" defer></script></head>
+</head>
 <body class="auth-page auth-sign-in" data-auth-mode="login">
     @await Html.PartialAsync("_Splash", false)
   <a class="skip-link" href="#main">Skip to sign in</a>
@@ -154,7 +154,6 @@
   <script src="@AssetVersions.AddFileVersionToPath(Context.Request.PathBase, "/shared/js/main.js")" defer></script>
 <script src="@AssetVersions.AddFileVersionToPath(Context.Request.PathBase, "/shared/js/photo-upload.js")" defer></script>
 <script src="@AssetVersions.AddFileVersionToPath(Context.Request.PathBase, "/shared/js/translations-ar.js")" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
-<script src="/shared/js/roamly-features.js" asp-append-version="true" defer></script>
-<script src="/shared/js/integration.js" asp-append-version="true" defer></script><script src="/shared/js/decorative-video.js" asp-append-version="true" defer></script>
+<script src="/shared/js/decorative-video.js" asp-append-version="true" defer></script>
 </body>
 </html>

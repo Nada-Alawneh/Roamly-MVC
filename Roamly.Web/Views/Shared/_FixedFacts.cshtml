@@ -1,0 +1,12 @@
+@model (string Heading, string Why, IReadOnlyList<(string Label, string? English, string? Arabic)> Facts)
+@* What cannot change any more, shown next to what still can, so nobody has to guess. *@
+<section class="fixed-facts">
+    <h3><i class="fa-solid fa-lock" aria-hidden="true"></i> <span>@Model.Heading</span></h3>
+    <p>@Model.Why</p>
+    <dl>
+        @foreach (var (label, english, arabic) in Model.Facts.Where(fact => !string.IsNullOrWhiteSpace(fact.English)))
+        {
+            <div><dt>@label</dt><dd data-text-en="@english" data-text-ar="@(arabic ?? english)">@english</dd></div>
+        }
+    </dl>
+</section>

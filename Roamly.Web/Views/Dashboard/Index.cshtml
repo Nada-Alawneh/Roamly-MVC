@@ -1,16 +1,24 @@
 @using System.Globalization
 @using Roamly.Web.Services.Dashboards
+@using Roamly.Web.Services.Itineraries
 @model DashboardBoard
 @{
     Layout = "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = Model.Title;
     string Css(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+    // Always open and in no order: none of them waits for another.
+    var shortcuts = User.IsInRole("Supplier") ? new[] { ("/supplier/profile", "Company profile", "user"), ("/supplier#new-service", "Add service", "box"), ("/supplier/bookings", "Service bookings", "ticket") }
+        : User.IsInRole("Agency") ? new[] { ("/agency/profile", "Office profile", "user"), ("/agency/packages#new-package", "Create a package", "box"), ("/agency/bookings", "Package reservations", "ticket") }
+        : User.IsInRole("Host") ? new[] { ("/hosting/profile", "My profile", "user"), ("/hosting/profile#food-photos", "Photos of my food", "home"), ("/hosting", "My requests", "ticket") }
+        : new[] { ("/admin/account-reviews", "Accounts and approvals", "people"), ("/admin/cases", "Case overview", "file"), ("/refunds", "Refund requests", "refund") };
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/dashboard.css" asp-append-version="true"> }
-<header class="workspace-page-heading">
+<header class="workspace-page-heading board-head">
     <div><h1>@Model.Title</h1>@if (Model.Name is not null) { <p data-user-content>@Model.Name</p> }</div>
+    <nav class="account-workspace__actions" aria-label="Quick links">
+        @foreach (var (link, label, icon) in shortcuts) { <a href="@link">@Icons.Svg(icon) <span>@label</span></a> }
+    </nav>
 </header>
-@await Html.PartialAsync("_NextSteps")
 <section class="account-workspace__card board-tasks" aria-labelledby="waiting-title">
     <h2 id="waiting-title">Waiting for you</h2>
     @if (Model.Tasks.Count == 0) { <p>Nothing needs your action right now.</p> }
@@ -26,7 +34,7 @@
                             <strong offer-title="@task.Subject.English" offer-title-arabic="@task.Subject.Arabic"></strong>
                             <p><span>@task.Label</span> <span data-user-content>@task.Party</span></p>
                         }
-                        else { <strong>@task.Label</strong> <b class="board-tasks__count" dir="ltr">@task.Count</b> }
+                        else { <strong>@task.Label</strong> if (task.Count is int count) { <b class="board-tasks__count" dir="ltr">@count</b> } }
                     </div>
                     <a class="btn btn--primary" href="@task.Link">@task.Action</a>
                 </li>
@@ -34,176 +42,208 @@
         </ul>
     }
 </section>
-@if (Model.Glance is { } glance)
+@* Where the work stands now: four stops on one flight path. *@
+<section class="account-workspace__card board-chart" aria-label="@Model.Journey.Title">
+    <h2><span>@Model.Journey.Title</span> <a class="btn btn--soft" href="@Model.Journey.Link">See all</a></h2>
+    <ol class="route">
+        @foreach (var stop in Model.Journey.Stops)
+        {
+            <li class="@(stop.Count > 0 ? "is-busy" : null)"><i>@Icons.Svg(stop.Icon)</i><strong><bdi>@stop.Count</bdi></strong><span>@stop.Label</span></li>
+        }
+    </ol>
+</section>
+@if (Model.Coming is { } calendar)
 {
-    <div class="board-glance">
-        @foreach (var summary in glance)
-        {
-            <section class="account-workspace__card">
-                <h2><a href="@summary.Link">@summary.Title</a></h2>
-                <ul>
-                    @foreach (var (label, count) in summary.Rows)
-                    {
-                        <li><span>@label</span> <bdi>@count</bdi></li>
-                    }
-                </ul>
-            </section>
-        }
-    </div>
-}
-<nav class="page-tabs board-range" aria-label="Time range">
-    @foreach (var (key, label) in new[] { ("30d", "Last 30 days"), ("6m", "Last 6 months"), ("12m", "Last 12 months") })
-    {
-        <a href="@Model.Path?range=@key" aria-current="@(Model.Period.Key == key ? "page" : null)">@label</a>
-    }
-</nav>
-<div class="board-figures">
-    @foreach (var figure in Model.Figures)
-    {
-        <a class="board-figure" href="@figure.Link">
-            <span>@figure.Label</span>
-            <strong><bdi>@DashboardBoard.Number(figure.Value)</bdi>@if (figure.Unit is not null) { <small> @figure.Unit</small> }</strong>
-            @foreach (var (value, unit) in figure.More ?? []) { <b><bdi>@($"+ {DashboardBoard.Number(value)} {unit}")</bdi></b> }
-            @if (figure.Previous is decimal previous)
-            {
-                var change = figure.Value - previous;
-                <em class="@(change > 0 ? "is-up" : change < 0 ? "is-down" : null)">
-                    @if (change == 0) { <span>Same as the period before</span> }
-                    else
-                    {
-                        <bdi dir="ltr">@(change > 0 ? "▲ +" : "▼ −")@DashboardBoard.Number(Math.Abs(change))</bdi> <span>than the period before</span>
-                    }
-                </em>
-            }
-            else if (figure.Label.StartsWith("Upcoming", StringComparison.Ordinal)) { <em>From today on</em> }
-        </a>
-    }
-</div>
-<div class="board-charts">
-    @foreach (var chart in Model.Timelines)
-    {
-        var slots = Model.Period.Slots;
-        var ticks = DashboardBoard.Axis(chart.Values.Max(), chart.Unit is null);
-        var top = ticks[^1];
-        <section class="account-workspace__card board-chart" aria-label="@chart.Title">
-            <h2><span>@chart.Title</span>@if (chart.Unit is not null) { <small>@chart.Unit</small> }</h2>
-            @if (top == 0) { <p class="board-empty">@chart.Empty</p> }
-            else
-            {
-                <div class="plot @(chart.Line ? "plot--line" : null)">
-                    <div class="plot__axis" aria-hidden="true">
-                        @foreach (var tick in ticks) { <span style="inset-block-end:@Css(tick / top * 100)%"><bdi>@DashboardBoard.Number(tick)</bdi></span> }
-                    </div>
-                    <div class="plot__area">
-                        @foreach (var tick in ticks) { <i class="plot__grid" style="inset-block-end:@Css(tick / top * 100)%"></i> }
-                        @if (chart.Line)
-                        {
-                            var points = chart.Values.Select((value, index) => $"{Css((index + .5m) / slots.Count * 100)},{Css(100 - value / top * 100)}").ToList();
-                            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                                <polygon points="@Css(50m / slots.Count),100 @string.Join(' ', points) @Css(100 - 50m / slots.Count),100"></polygon>
-                                <polyline points="@string.Join(' ', points)"></polyline>
-                            </svg>
-                        }
-                        <ol>
-                            @for (var index = 0; index < slots.Count; index++)
-                            {
-                                var height = Css(chart.Values[index] / top * 100);
-                                <li tabindex="0" class="@(index < slots.Count / 3 ? "is-first" : index >= slots.Count - slots.Count / 3 ? "is-last" : null)">
-                                    <i class="plot__mark" style="@(chart.Line ? "inset-block-end" : "block-size"):@(height)%"></i>
-                                    <span class="plot__tip"><strong><bdi>@DashboardBoard.Number(chart.Values[index])</bdi>@if (chart.Unit is not null) { <span> @chart.Unit</span> }</strong>
-                                        <span data-text-en="@slots[index].FullEnglish" data-text-ar="@slots[index].FullArabic">@slots[index].FullEnglish</span></span>
-                                </li>
-                            }
-                        </ol>
-                    </div>
-                    <div class="plot__labels plot__labels--@slots.Count" aria-hidden="true">
-                        @foreach (var slot in slots) { <span><span data-text-en="@slot.English" data-text-ar="@slot.Arabic">@slot.English</span></span> }
-                    </div>
-                </div>
-                <details class="board-table"><summary>Show the numbers</summary>
-                    <table>
-                        <thead><tr><th>Period</th><th>@chart.Title@if (chart.Unit is not null) { <span> (</span><span>@chart.Unit</span><span>)</span> }</th></tr></thead>
-                        <tbody>
-                            @for (var index = 0; index < slots.Count; index++)
-                            {
-                                if (chart.Values[index] == 0 && slots.Count > 12) { continue; }
-                                <tr><td data-text-en="@slots[index].FullEnglish" data-text-ar="@slots[index].FullArabic">@slots[index].FullEnglish</td><td><bdi>@DashboardBoard.Number(chart.Values[index])</bdi></td></tr>
-                            }
-                        </tbody>
-                    </table>
-                </details>
-            }
-        </section>
-    }
-</div>
-<div class="board-panels">
-    <section class="account-workspace__card board-chart">
-        <h2>@Model.Statuses.Title</h2>
-        @{ var total = Model.Statuses.Parts.Sum(part => part.Count); }
-        @if (total == 0) { <p class="board-empty">@Model.Statuses.Empty</p> }
-        else
-        {
-            var filled = Model.Statuses.Parts.Count(part => part.Count > 0);
-            var turn = 0m;
-            <div class="ring">
-                <div class="ring__chart">
-                    <svg viewBox="0 0 42 42" aria-hidden="true">
-                        @foreach (var part in Model.Statuses.Parts.Where(part => part.Count > 0))
-                        {
-                            var share = (decimal)part.Count / total * 100;
-                            <circle cx="21" cy="21" r="15.9155" stroke="@part.Color" stroke-dasharray="@Css(Math.Max(.5m, share - (filled > 1 ? 1.4m : 0))) 100" stroke-dashoffset="@Css(-turn)"></circle>
-                            turn += share;
-                        }
-                    </svg>
-                    <p><strong><bdi>@total</bdi></strong><span>Total</span></p>
-                </div>
-                <ul>
-                    @foreach (var part in Model.Statuses.Parts)
-                    {
-                        <li><i style="background:@part.Color"></i><span>@part.Label</span><strong><bdi>@part.Count</bdi></strong></li>
-                    }
-                </ul>
+    var marked = calendar.Visits.GroupBy(visit => visit.Date).ToDictionary(day => day.Key, day => day.Sum(visit => visit.People));
+    <section class="account-workspace__card board-chart" aria-label="@calendar.Title">
+        <h2><span>@calendar.Title</span></h2>
+        <div class="coming">
+            <div class="month">
+                @foreach (var (english, arabic) in new[] { ("Sun", "أحد"), ("Mon", "إثنين"), ("Tue", "ثلاثاء"), ("Wed", "أربعاء"), ("Thu", "خميس"), ("Fri", "جمعة"), ("Sat", "سبت") })
+                {
+                    <b aria-hidden="true" data-text-en="@english" data-text-ar="@arabic">@english</b>
+                }
+                @for (var index = 0; index < DashboardBoard.Calendar.Days; index++)
+                {
+                    var day = calendar.First.AddDays(index);
+                    var guests = marked.GetValueOrDefault(day);
+                    var (name, nameArabic) = ItineraryDay.DateName(day);
+                    <span class="@(day < calendar.Today ? "is-past" : day == calendar.Today ? "is-today" : null) @(guests > 0 ? "is-marked" : null)" tabindex="@(guests > 0 ? 0 : null)">
+                        <time datetime="@day.ToString("yyyy-MM-dd")">@day.Day</time>
+                        @if (guests > 0) { <em><span data-text-en="@name" data-text-ar="@nameArabic">@name</span><br><span>Guests</span>: <bdi>@guests</bdi></em> }
+                    </span>
+                }
             </div>
-        }
-    </section>
-    @foreach (var ranking in Model.Rankings)
-    {
-        <section class="account-workspace__card board-chart">
-            <h2><span>@ranking.Title</span>@if (ranking.Unit is not null) { <small>@ranking.Unit</small> }</h2>
-            @if (ranking.Rows.Count == 0) { <p class="board-empty">@ranking.Empty</p> }
-            else
-            {
-                var largest = Math.Max(1, ranking.Rows.Max(row => row.Value));
-                <ul class="rank">
-                    @foreach (var row in ranking.Rows)
-                    {
-                        <li>
-                            @if (row.SiteWording) { <span>@row.Name.English</span> }
-                            else { <span offer-title="@row.Name.English" offer-title-arabic="@row.Name.Arabic"></span> }
-                            <strong><bdi>@DashboardBoard.Number(row.Value)</bdi>@if (row.Of is decimal of) { <small> / <bdi>@DashboardBoard.Number(of)</bdi></small> }</strong>
-                            <i class="@(row.Of is null ? null : "rank__track")"><b style="inline-size:@Css(Math.Min(100, row.Value / (row.Of ?? largest) * 100))%"></b></i>
-                        </li>
-                    }
-                </ul>
-            }
-        </section>
-    }
-    @if (Model.Upcoming is { } agenda)
-    {
-        <section class="account-workspace__card board-chart">
-            <h2><span>@agenda.Title</span>@if (agenda.Visits.Count > 0) { <a class="btn btn--soft" href="@agenda.AllLink">See all</a> }</h2>
-            @if (agenda.Visits.Count == 0) { <p class="board-empty">@agenda.Empty</p> }
+            @if (calendar.Visits.Count == 0) { <p class="board-empty">@calendar.Empty</p> }
             else
             {
                 <ul class="agenda">
-                    @foreach (var visit in agenda.Visits)
+                    @foreach (var visit in calendar.Visits.Take(4))
                     {
-                        var (day, dayArabic) = Roamly.Web.Services.Itineraries.ItineraryDay.DateName(visit.Date);
+                        var (day, dayArabic) = ItineraryDay.DateName(visit.Date);
                         <li><a href="@visit.Link">
                             <time datetime="@visit.Date.ToString("yyyy-MM-dd")" data-text-en="@day" data-text-ar="@dayArabic">@day</time>
                             <strong offer-title="@visit.Subject.English" offer-title-arabic="@visit.Subject.Arabic"></strong>
                             <span><span data-user-content>@visit.Party</span> · <span>Guests</span>: <bdi>@visit.People</bdi></span>
                         </a></li>
+                    }
+                </ul>
+            }
+        </div>
+    </section>
+}
+@if (Model.Cabins is { } cabins)
+{
+    <section class="account-workspace__card board-chart" aria-label="Seats in your next packages">
+        <h2><span>Seats in your next packages</span>
+            @if (cabins.Count > 0) { <small class="cabin-key"><i class="is-taken"></i> <span>Booked</span> <i></i> <span data-text-en="Free" data-text-ar="فاضي">Free</span></small> }</h2>
+        @if (cabins.Count == 0) { <p class="board-empty">Published packages with a coming date appear here.</p> }
+        else
+        {
+            <ul class="cabins">
+                @foreach (var cabin in cabins)
+                {
+                    var (day, dayArabic) = ItineraryDay.DateName(cabin.Date);
+                    <li><a href="@cabin.Link">
+                        <span><strong offer-title="@cabin.Name.English" offer-title-arabic="@cabin.Name.Arabic"></strong><time datetime="@cabin.Date.ToString("yyyy-MM-dd")" data-text-en="@day" data-text-ar="@dayArabic">@day</time></span>
+                        @if (cabin.Capacity <= 30)
+                        {
+                            <span class="cabin" aria-hidden="true">@for (var seat = 0; seat < cabin.Capacity; seat++) { <i class="@(seat < cabin.Booked ? "is-taken" : null)"></i> }</span>
+                        }
+                        else { <span class="cabin cabin--bar" aria-hidden="true"><b style="inline-size:@Css(cabin.Booked * 100m / cabin.Capacity)%"></b></span> }
+                        <strong><bdi>@cabin.Booked</bdi> <small>/ <bdi>@cabin.Capacity</bdi></small></strong>
+                    </a></li>
+                }
+            </ul>
+        }
+    </section>
+}
+<div class="board-period">
+    <h2>Your numbers</h2>
+    <nav class="page-tabs board-range" aria-label="Time range">
+        @foreach (var (key, label) in new[] { ("30d", "Last 30 days"), ("6m", "Last 6 months"), ("12m", "Last 12 months") })
+        {
+            <a href="@Model.Path?range=@key" aria-current="@(Model.Period.Key == key ? "page" : null)">@label</a>
+        }
+    </nav>
+</div>
+@* The headline numbers, printed like the stubs of one boarding pass. *@
+<div class="board-pass">
+    @foreach (var figure in Model.Figures)
+    {
+        <a href="@figure.Link">
+            <span>@figure.Label</span>
+            <strong><bdi>@DashboardBoard.Number(figure.Value)</bdi>@if (figure.Unit is not null) { <small> @figure.Unit</small> }</strong>
+            @foreach (var (value, unit) in figure.More ?? []) { <b><bdi>@($"+ {DashboardBoard.Number(value)} {unit}")</bdi></b> }
+            @if (figure.Previous is decimal previous && (previous != 0 || figure.Value != 0))
+            {
+                var change = figure.Value - previous;
+                <em class="@(change > 0 ? "is-up" : change < 0 ? "is-down" : null)">
+                    @if (change == 0) { <span>Same as the period before</span> }
+                    else { <bdi dir="ltr">@(change > 0 ? "▲ +" : "▼ −")@DashboardBoard.Number(Math.Abs(change))</bdi> <span>vs the period before</span> }
+                </em>
+            }
+        </a>
+    }
+</div>
+@{
+    var chart = Model.Trend;
+    var slots = Model.Period.Slots;
+    var ticks = DashboardBoard.Axis(chart.Values.Max(), chart.Unit is null);
+    var top = ticks[^1];
+    var line = string.Join(" ", chart.Values.Select((value, index) => $"{Css(index + .5m)},{Css(top == 0 ? 100 : 100 - value / top * 100)}"));
+}
+<div class="board-panels">
+    <section class="account-workspace__card board-chart board-chart--main" aria-label="@chart.Title">
+        <h2><span>@chart.Title</span>@if (chart.Unit is not null) { <small>@chart.Unit</small> }</h2>
+        @if (top == 0) { <p class="board-empty board-empty--flight">@Icons.Svg("plane") <span>@chart.Empty</span></p> }
+        else
+        {
+            <div class="plot">
+                <div class="plot__axis" aria-hidden="true">
+                    @foreach (var tick in ticks) { <span style="inset-block-end:@Css(tick / top * 100)%"><bdi>@DashboardBoard.Number(tick)</bdi></span> }
+                </div>
+                <div class="plot__area">
+                    @foreach (var tick in ticks) { <i class="plot__grid" style="inset-block-end:@Css(tick / top * 100)%"></i> }
+                    <svg class="plot__line" viewBox="0 0 @slots.Count 100" preserveAspectRatio="none" aria-hidden="true">
+                        <defs><linearGradient id="plot-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a441" stop-opacity=".42" /><stop offset="1" stop-color="#d9a441" stop-opacity=".04" /></linearGradient></defs>
+                        <polygon points="0.5,100 @line @Css(slots.Count - .5m),100" fill="url(#plot-fill)" />
+                        <polyline points="@line" />
+                    </svg>
+                    <ol>
+                        @for (var index = 0; index < slots.Count; index++)
+                        {
+                            <li tabindex="0" class="@(index < slots.Count / 3 ? "is-first" : index >= slots.Count - slots.Count / 3 ? "is-last" : null)">
+                                @if (chart.Values[index] > 0 || slots.Count <= 12) { <i class="plot__mark @(index == slots.Count - 1 ? "is-now" : null)" style="inset-block-end:@(Css(chart.Values[index] / top * 100))%"></i> }
+                                <span class="plot__tip"><strong><bdi>@DashboardBoard.Number(chart.Values[index])</bdi>@if (chart.Unit is not null) { <span> @chart.Unit</span> }</strong>
+                                    <span data-text-en="@slots[index].FullEnglish" data-text-ar="@slots[index].FullArabic">@slots[index].FullEnglish</span></span>
+                            </li>
+                        }
+                    </ol>
+                </div>
+                <div class="plot__labels plot__labels--@slots.Count" aria-hidden="true">
+                    @foreach (var slot in slots) { <span><span data-text-en="@slot.English" data-text-ar="@slot.Arabic">@slot.English</span></span> }
+                </div>
+            </div>
+            <details class="board-table"><summary>Show the numbers</summary>
+                <table>
+                    <thead><tr><th>Period</th><th>@chart.Title@if (chart.Unit is not null) { <span> (</span><span>@chart.Unit</span><span>)</span> }</th></tr></thead>
+                    <tbody>
+                        @for (var index = 0; index < slots.Count; index++)
+                        {
+                            if (chart.Values[index] == 0 && slots.Count > 12) { continue; }
+                            <tr><td data-text-en="@slots[index].FullEnglish" data-text-ar="@slots[index].FullArabic">@slots[index].FullEnglish</td><td><bdi>@DashboardBoard.Number(chart.Values[index])</bdi></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        }
+    </section>
+    @if (Model.Pins is { } pins)
+    {
+        var most = Math.Max(1, pins.Max(pin => pin.Booked));
+        <section class="account-workspace__card board-chart" aria-label="Offers and bookings on the map">
+            <h2><span>Offers and bookings on the map</span></h2>
+            <div class="jordan-map">
+                <div class="jordan-map__land">
+                    <img src="/shared/assets/img/jordan/concierge-map.svg" alt="" width="146" height="164">
+                    @foreach (var pin in pins.Where(pin => pin.Offers > 0 || pin.Booked > 0))
+                    {
+                        <span class="@(pin.Booked > 0 ? "is-booked" : null)" tabindex="0" style="--x:@Css((decimal)pin.X / 146 * 100)%;--y:@Css((decimal)pin.Y / 164 * 100)%;--size:@Css(pin.Booked > 0 ? 11 + 11 * (decimal)Math.Sqrt((double)(pin.Booked / most)) : 9)px">
+                            <em><strong data-text-en="@pin.Name.English" data-text-ar="@pin.Name.Arabic">@pin.Name.English</strong><br><span>Offers</span>: <bdi>@pin.Offers</bdi>@if (pin.Booked > 0) { <br><span>Booked</span><text>: </text><bdi>@DashboardBoard.Number(pin.Booked)</bdi> <span>@chart.Unit</span> }</em>
+                        </span>
+                    }
+                </div>
+                <div>
+                    <p class="cabin-key"><i class="is-dot"></i> <span>Has offers</span> <i class="is-dot is-taken"></i> <span>Has bookings</span></p>
+                    @if (pins.All(pin => pin.Booked == 0)) { <p class="board-empty">Booked areas light up after a traveler pays.</p> }
+                    else
+                    {
+                        <ul class="rank">
+                            @foreach (var pin in pins.Where(pin => pin.Booked > 0).OrderByDescending(pin => pin.Booked).Take(5))
+                            {
+                                <li><span data-text-en="@pin.Name.English" data-text-ar="@pin.Name.Arabic">@pin.Name.English</span><strong><bdi>@DashboardBoard.Number(pin.Booked)</bdi></strong><i><b style="inline-size:@Css(pin.Booked / most * 100)%"></b></i></li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+    @foreach (var ranking in Model.Rankings.Where(ranking => ranking.Rows.Count > 0))
+    {
+        <section class="account-workspace__card board-chart">
+            <h2><span>@ranking.Title</span>@if (ranking.Unit is not null) { <small>@ranking.Unit</small> }</h2>
+            @{
+                var largest = Math.Max(1, ranking.Rows.Max(row => row.Value));
+                <ul class="rank">
+                    @foreach (var row in ranking.Rows)
+                    {
+                        <li>
+                            <span offer-title="@row.Name.English" offer-title-arabic="@row.Name.Arabic"></span>
+                            <strong><bdi>@DashboardBoard.Number(row.Value)</bdi></strong>
+                            <i><b style="inline-size:@Css(row.Value / largest * 100)%"></b></i>
+                        </li>
                     }
                 </ul>
             }

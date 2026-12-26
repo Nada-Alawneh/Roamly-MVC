@@ -1,69 +1,86 @@
 @model (Roamly.Web.Controllers.SupplierCatalogController.Workspace Workspace, Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem? Offer)
 @{
     var offer = Model.Offer;
-    var pending = ViewData["SupplierOfferDraft"] as Roamly.Web.Controllers.SupplierCatalogController.OfferInput;
-    if (pending?.Id != offer?.Id) pending = null;
+    var published = offer?.Status == "Published";
+    var fromHost = offer?.RequestId is not null;
+    // A host's dish: her fee is fixed, and the rest of the price is the supplier's profit.
+    long? fee = offer?.Capacity is not null && ViewData["HostFees"] is Dictionary<Guid, long> fees && fees.TryGetValue(offer.Id, out var agreed) ? agreed : null;
+    var lowest = fee is long due ? (Roamly.Web.Controllers.SupplierCatalogController.LowestPrice(due, offer!.Capacity!.Value) / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : ".001";
+    var facts = offer is null ? [] : new List<(string, string?, string?)>();
+    if (published) { facts.Add(("Service name", offer!.Title, offer.TitleArabic)); facts.Add(("Public area", offer.Place, offer.ArabicPlace)); }
+    if (offer is not null) { facts.Add(("Service type", offer.Branch, offer.ArabicBranch)); }
+    if (offer?.StartsUtc is DateTime starts)
+    {
+        var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(starts, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
+        facts.Add(("Date and time in Jordan", date.ToString("yyyy-MM-dd HH:mm"), null));
+    }
+    if (offer is not null && (published || fromHost)) { facts.Add(("Largest group", offer.Capacity?.ToString(), null)); facts.Add(("The price is for", offer.PricingUnit, offer.PricingUnit switch { "Person" => "للشخص", "Group" => "للمجموعة", "Vehicle" => "للمركبة", _ => null })); }
 }
-<form method="post" action="/supplier/service" class="account-workspace__review hosting-form" data-service-editor data-step-form="@(offer is null ? "new" : "edit")">
+<form method="post" action="/supplier/service" enctype="multipart/form-data" class="account-workspace__review hosting-form" data-service-editor data-step-form="@(offer is null ? "new" : "edit")">
     @Html.AntiForgeryToken()
-    @if (offer is not null) { <input type="hidden" name="id" value="@offer.Id"> }
+    @if (offer is not null) { <input type="hidden" name="id" value="@offer.Id">}
+    @if (published)
+    {
+        <p class="hosting-form__wide edit-note"><strong>You can change these now.</strong> <span>A new price applies to new bookings only.</span></p>
+        <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" data-service-ar="@offer!.DescriptionArabic" required rows="4" maxlength="2000">@offer.Description</textarea></label>
+        <p class="hosting-form__wide">Write in Arabic or English. Roamly prepares the other language for you.</p>
+        <label>Price (JOD) <input name="price" class="input" type="number" min="@lowest" max="100000" step=".001" value="@((offer.PriceMinor / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" required></label>
+        @if (fee is long hostFee) { @await Html.PartialAsync("_DishProfit", (hostFee, offer.Capacity!.Value)) }
+        @await Html.PartialAsync("_MediaPicker", ("media", offer.MediaUrl, "Photo or video", true, true))
+        @if (!string.IsNullOrWhiteSpace(offer.Availability)) { <label class="hosting-form__wide">Availability notes <textarea name="availability" class="input" dir="auto" data-service-ar="@offer.AvailabilityArabic" rows="2" maxlength="500">@offer.Availability</textarea></label> }
+        <div class="hosting-form__wide">@await Html.PartialAsync("_FixedFacts", ("Fixed while it is published", fromHost ? "Travelers book on these, and you agreed on the date and group with the host. To change the name or area, unpublish it first." : "Travelers book on these. To change them, unpublish the service first.", (IReadOnlyList<(string, string?, string?)>)facts))</div>
+        <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Save changes</button></div>
+        @:</form>
+        return;
+    }
     <fieldset class="form-part hosting-form__wide">
         <legend><span class="form-part__number" dir="ltr" data-user-content>1</span> <span>What you offer</span></legend>
-        <label class="hosting-form__wide">Service branch
-            @if (offer is not null) { <input type="hidden" name="branchId" value="@offer.BranchId"> }
-            <select name="branchId" class="input" disabled="@(offer is not null)" required>
-                <option value="">Choose a service branch</option>
-                @foreach (var branch in Model.Workspace.Branches)
-                {
-                    <option value="@branch.BranchId" selected="@((pending?.BranchId ?? offer?.BranchId) == branch.BranchId)" data-option-en="@branch.Category.EnglishName · @branch.EnglishName"
-                            data-option-ar="@branch.Category.ArabicName · @branch.ArabicName">@branch.Category.EnglishName · @branch.EnglishName</option>
-                }
-            </select>
-        </label>
-        <label class="hosting-form__wide">Service name <input name="title" class="input" dir="auto" value="@(pending?.Title ?? offer?.Title)" data-service-ar="@(pending is null ? offer?.TitleArabic : null)" required maxlength="160"></label>
-        <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" data-service-ar="@(pending is null ? offer?.DescriptionArabic : null)" required rows="4" maxlength="2000">@(pending?.Description ?? offer?.Description)</textarea></label>
+        <label class="hosting-form__wide">Service name <input name="title" class="input" dir="auto" value="@offer?.Title" data-service-ar="@offer?.TitleArabic" required maxlength="160"></label>
+        <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" data-service-ar="@offer?.DescriptionArabic" required rows="4" maxlength="2000">@offer?.Description</textarea></label>
         <p class="hosting-form__wide">Write in Arabic or English. Roamly prepares the other language for you.</p>
-        <details class="hosting-form__wide">
-            <summary>Write the Arabic text yourself (optional)</summary>
-            <p>If you wrote the service in English, you can add your own Arabic text instead of the automatic translation.</p>
-            <div class="account-workspace__review">
-                <label>Service name in Arabic <input name="titleArabic" class="input" lang="ar" dir="rtl" maxlength="160"></label>
-                <label>Service description in Arabic <textarea name="descriptionArabic" class="input" lang="ar" dir="rtl" maxlength="2000" rows="3"></textarea></label>
-                <label>Availability notes in Arabic <textarea name="availabilityArabic" class="input" lang="ar" dir="rtl" maxlength="500" rows="2"></textarea></label>
-            </div>
-        </details>
+        @if (offer is null)
+        {
+            <label class="hosting-form__wide">Service type
+                <select name="branchId" class="input" required>
+                    <option value="">Choose a type</option>
+                    @foreach (var branch in Model.Workspace.Branches)
+                    {
+                        <option value="@branch.BranchId" data-option-en="@branch.Category.EnglishName · @branch.EnglishName"
+                                data-option-ar="@branch.Category.ArabicName · @branch.ArabicName">@branch.Category.EnglishName · @branch.EnglishName</option>
+                    }
+                </select>
+            </label>
+        }
     </fieldset>
     <fieldset class="form-part hosting-form__wide">
-        <legend><span class="form-part__number" dir="ltr" data-user-content>2</span> <span>Where and when</span></legend>
+        <legend><span class="form-part__number" dir="ltr" data-user-content>2</span> <span>Place and price</span></legend>
         <label>Public area
             <select name="placeId" class="input" required>
                 <option value="">Choose an area</option>
                 @foreach (var place in Model.Workspace.Places)
                 {
-                    <option value="@place.PlaceId" selected="@((pending?.PlaceId ?? offer?.PlaceId) == place.PlaceId)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
+                    <option value="@place.PlaceId" selected="@(offer?.PlaceId == place.PlaceId)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option>
                 }
             </select>
         </label>
-        <label>Largest group <input name="capacity" class="input" type="number" min="1" max="100" value="@(pending?.Capacity ?? offer?.Capacity)" required></label>
-        <label class="hosting-form__wide">Availability notes <textarea name="availability" class="input" dir="auto" data-service-ar="@(pending is null ? offer?.AvailabilityArabic : null)" rows="2" maxlength="500">@(pending?.Availability ?? offer?.Availability)</textarea></label>
-    </fieldset>
-    <fieldset class="form-part hosting-form__wide">
-        <legend><span class="form-part__number" dir="ltr" data-user-content>3</span> <span>Price</span></legend>
-        <label>Price (JOD) <input name="price" class="input" type="number" min=".001" max="100000" step=".001"
-            value="@(pending?.Price ?? (offer is null ? null : (offer.PriceMinor / 1000m).ToString(System.Globalization.CultureInfo.InvariantCulture)))" required></label>
-        <label>Pricing unit
+        @if (!fromHost) { <label>Largest group <input name="capacity" class="input" type="number" min="1" max="100" value="@offer?.Capacity" required></label> }
+        <label>Price (JOD) <input name="price" class="input" type="number" min="@lowest" max="100000" step=".001"
+            value="@(offer is null ? null : (offer.PriceMinor / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" required></label>
+        @if (fee is long hostShare) { @await Html.PartialAsync("_DishProfit", (hostShare, offer!.Capacity!.Value)) }
+        @if (!fromHost)
+        {
+        <label>The price is for
             <select class="input" name="pricingUnit">
                 @foreach (var unit in new[] { "Person", "Group", "Vehicle" })
                 {
-                    <option value="@unit" selected="@((pending?.PricingUnit ?? offer?.PricingUnit) == unit)">@unit</option>
+                    <option value="@unit" selected="@(offer?.PricingUnit == unit)">@unit</option>
                 }
             </select>
         </label>
+        }
+        @if (!string.IsNullOrWhiteSpace(offer?.Availability)) { <label class="hosting-form__wide">Availability notes <textarea name="availability" class="input" dir="auto" data-service-ar="@offer.AvailabilityArabic" rows="2" maxlength="500">@offer.Availability</textarea></label> }
+        @await Html.PartialAsync("_MediaPicker", ("media", offer?.MediaUrl, offer is null ? "Photo or video (optional)" : "Photo or video", true, true))
     </fieldset>
-    <fieldset class="form-part hosting-form__wide">
-        <legend><span class="form-part__number" dir="ltr" data-user-content>4</span> <span>Photo or video (optional)</span></legend>
-        <label>Media link <input name="mediaUrl" class="input" type="url" value="@(pending?.MediaUrl ?? offer?.MediaUrl)" maxlength="450"></label>
-        <label>Media type <select name="mediaKind" class="input"><option value="Image">Photo</option><option value="Video" selected="@((pending?.MediaKind ?? offer?.MediaKind) == "Video")">Video</option></select></label>
-    </fieldset>
+    @if (offer is not null) { <div class="hosting-form__wide">@await Html.PartialAsync("_FixedFacts", (fromHost ? "Agreed with the host" : "Always fixed", fromHost ? "The date, group and dish are in your signed agreement, so they stay." : "For another type, add a new service.", (IReadOnlyList<(string, string?, string?)>)facts))</div> }
     <div class="hosting-form__wide" data-step-submit><button type="submit" class="btn btn--primary">@(offer is null ? "Save as draft" : "Save changes")</button></div>
 </form>

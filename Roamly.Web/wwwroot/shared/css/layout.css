@@ -56,8 +56,6 @@ html:has(.site-header) { scrollbar-gutter: stable; }
 .nav-pill__link[aria-current],
 .nav-pill__link[aria-current]:hover { background: #101b30; color: #ffe2a2; transform: none; }
 
-.nav-pill__icon { color: var(--phone-yellow); font-size: 14px; }
-
 .header-actions {
   display: flex;
   align-items: center;
@@ -210,13 +208,6 @@ html:has(.site-header) { scrollbar-gutter: stable; }
 
 .section-title--light { color: var(--white); }
 
-.section-head__aside {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--slate-400);
-}
-
 @media (max-width: 640px) {
   .section-title { font-size: 24px; line-height: 30px; }
 }
@@ -245,43 +236,6 @@ html:has(.site-header) { scrollbar-gutter: stable; }
   border-radius: var(--radius-xl);
 }
 
-.newsletter__title {
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 900;
-  color: var(--white);
-}
-
-.newsletter__text {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--slate-400);
-}
-
-.newsletter__form {
-  display: flex;
-  gap: 8px;
-  flex: none;
-}
-
-.newsletter__input {
-  min-width: 240px;
-  padding: 12px 16px;
-  background: var(--roamly-navy-mid);
-  border: 1px solid var(--slate-700);
-  border-radius: var(--radius-md);
-  color: var(--white);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-}
-
-.newsletter__input::placeholder { color: var(--gray-400); }
-.newsletter__input:focus { outline: none; border-color: var(--brand); }
-
-.newsletter__form .btn { padding: 12px 24px; font-size: 12px; line-height: 16px; box-shadow: none; }
-
 .footer-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -300,25 +254,6 @@ html:has(.site-header) { scrollbar-gutter: stable; }
   align-items: flex-start;
   flex-direction: column;
   overflow: visible;
-}
-
-.socials {
-  display: flex;
-  gap: 12px;
-  padding-top: 8px;
-}
-
-.socials a {
-  padding-block: 3px;
-  color: var(--slate-400);
-  font-size: 14px;
-  line-height: 14px;
-  transition: color 0.2s ease, transform 0.2s ease;
-}
-
-.socials a:hover {
-  color: var(--amber-500);
-  transform: translateY(-2px);
 }
 
 .footer-col {
@@ -365,8 +300,6 @@ html:has(.site-header) { scrollbar-gutter: stable; }
 
 @media (max-width: 900px) {
   .newsletter { flex-direction: column; align-items: stretch; padding: 28px; }
-  .newsletter__form { flex-wrap: wrap; }
-  .newsletter__input { flex: 1; min-width: 0; }
   .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .footer-brand { grid-column: 1 / -1; }
 }
@@ -409,19 +342,6 @@ html:has(.site-header) { scrollbar-gutter: stable; }
 .user-menu-trigger:hover {
   border-color: #c49a49;
   box-shadow: 0 6px 16px rgba(196, 154, 73, 0.25);
-}
-
-.user-avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #c49a49 0%, #b98a36 100%);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 900;
 }
 
 .user-name {
@@ -475,19 +395,6 @@ html:has(.site-header) { scrollbar-gutter: stable; }
   transform: translateY(0) scale(1);
 }
 
-.user-dropdown__header {
-  padding: 10px 12px;
-  border-bottom: 1px solid #f4eee1;
-  margin-bottom: 4px;
-}
-
-.user-dropdown__title {
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: #94a3b8;
-}
-
 .user-dropdown__email {
   font-size: 12px;
   font-weight: 700;
@@ -496,69 +403,6 @@ html:has(.site-header) { scrollbar-gutter: stable; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.user-dropdown__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.user-dropdown__list a,
-.user-dropdown__list button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: transparent;
-  border: none;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #334155;
-  text-align: left;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.user-dropdown__list a:hover,
-.user-dropdown__list button:hover {
-  background: #fbf8f1;
-  color: #8a6424;
-}
-
-.user-dropdown__list i {
-  width: 16px;
-  color: #64748b;
-  text-align: center;
-}
-
-.user-dropdown__divider {
-  height: 1px;
-  background: #f4eee1;
-  margin: 4px 0;
-}
-
-.logout-link {
-  color: #ef4444 !important;
-}
-
-.logout-link:hover {
-  background: rgba(239, 68, 68, 0.08) !important;
-  color: #dc2626 !important;
-}
-
-.traveler-page-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-block-end: 16px;
 }
 
 /* The logo keeps its size beside the navigation, and the language switch has its own place in the bar. */

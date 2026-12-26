@@ -48,7 +48,6 @@ public partial class SupplierService
 
     public virtual Place Place { get; set; } = null!;
 
-    public virtual ICollection<ServiceEmployee> ServiceEmployees { get; set; } = new List<ServiceEmployee>();
 
     public virtual PartnerProfile Supplier { get; set; } = null!;
 }

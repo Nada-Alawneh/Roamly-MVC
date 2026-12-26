@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/shared/css/components.css" asp-append-version="true">
   <link rel="stylesheet" href="/traveler/css/terms.css" asp-append-version="true">
   <link rel="stylesheet" href="/shared/css/features.css" asp-append-version="true">
-<script src="/shared/js/platform.js" asp-append-version="true" defer></script></head>
+</head>
 <body>
     @await Html.PartialAsync("_Splash", false)
   @await Html.PartialAsync("_TravelerHeader")
@@ -39,11 +39,11 @@
 
         <section id="security"><span class="terms-section__num">06</span><div><h2>Security</h2><p>Passwords are stored in a protected form that nobody can read, and each account opens only its own records. Use a unique password and sign out on shared devices.</p></div></section>
 
-        <section id="choices"><span class="terms-section__num">07</span><div><h2>Your choices and privacy rights</h2><p>You can choose what information to enter, browse without an account, and edit your details from Account settings.</p><p>Where applicable under Jordanian law, individuals may have rights that include being informed about and accessing their data, obtaining a copy, correcting or updating it, withdrawing prior consent, limiting processing, requesting erasure or concealment, and objecting to certain processing. These rights are subject to the law and its exceptions.</p><p>For a privacy question or request, email <a href="mailto:info@@roamly.com?subject=Privacy%20request">info@@roamly.com</a>. You may also consult the <a href="https://modee.gov.jo/EN/Pages/Services" target="_blank" rel="noopener noreferrer">Jordan Personal Data Protection Directorate’s complaint and inquiry information</a>.</p></div></section>
+        <section id="choices"><span class="terms-section__num">07</span><div><h2>Your choices and privacy rights</h2><p>You can choose what information to enter, browse without an account, and edit your details from Account settings.</p><p>Where applicable under Jordanian law, individuals may have rights that include being informed about and accessing their data, obtaining a copy, correcting or updating it, withdrawing prior consent, limiting processing, requesting erasure or concealment, and objecting to certain processing. These rights are subject to the law and its exceptions.</p><p>For a privacy question or request, write to us from the <a href="/contact">Contact Us</a> page. You may also consult the <a href="https://modee.gov.jo/EN/Pages/Services" target="_blank" rel="noopener noreferrer">Jordan Personal Data Protection Directorate’s complaint and inquiry information</a>.</p></div></section>
 
         <section id="children"><span class="terms-section__num">08</span><div><h2>Children’s information</h2><p>Roamly is a general travel-planning service and is not designed to collect personal information from children. If you believe a child has entered personal information into the site, please contact us so we can remove it.</p></div></section>
 
-        <section id="updates"><span class="terms-section__num">09</span><div><h2>Changes and contact</h2><p>We may revise this notice when the site or its data practices change. The effective date at the top identifies the current version. Please review this page periodically for updates.</p><p>For privacy questions, contact <a href="mailto:info@@roamly.com?subject=Privacy%20request">info@@roamly.com</a> or visit our <a href="/contact">Contact Us</a> page. Please do not include passwords, payment details, identity documents, or other sensitive information in a message.</p></div></section>
+        <section id="updates"><span class="terms-section__num">09</span><div><h2>Changes and contact</h2><p>We may revise this notice when the site or its data practices change. The effective date at the top identifies the current version. Please review this page periodically for updates.</p><p>For privacy questions, write to us from the <a href="/contact">Contact Us</a> page. Please do not include passwords, payment details, identity documents, or other sensitive information in a message.</p></div></section>
 
         <section id="jordan-law"><span class="terms-section__num">10</span><div><h2>Jordanian data-protection framework</h2><p>This notice is written with reference to Jordan’s Personal Data Protection Law No. 24 of 2023, which entered into force on 17 March 2024. Applicable rights and obligations depend on the circumstances and any mandatory rules that apply.</p><p>For the official law and related guidance, see the <a href="https://modee.gov.jo/EN/List/The_law_regulations_and_instructions" target="_blank" rel="noopener noreferrer">Ministry of Digital Economy and Entrepreneurship’s legislation and instructions</a> and its <a href="https://modee.gov.jo/EN/Pages/FAQs" target="_blank" rel="noopener noreferrer">Personal Data Protection FAQs</a>.</p></div></section>
       </article>
@@ -53,8 +53,6 @@
   @await Html.PartialAsync("_TravelerFooter")
   <script src="/shared/js/main.js" asp-append-version="true" defer></script>
 <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script><script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
-<script src="/shared/js/roamly-features.js" asp-append-version="true" defer></script>
-<script src="/shared/js/integration.js" asp-append-version="true" defer></script>
 @if (User.Identity?.IsAuthenticated == true)
 {
     <div id="roamly-session-token" hidden>@Html.AntiForgeryToken()</div>

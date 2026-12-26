@@ -31,20 +31,21 @@
     <h2 id="food-photos-title">Photos</h2>
     @await Html.PartialAsync("_MyPhoto")
     <div class="account-workspace__card host-form">
-        <h2>Photos of my food</h2>
+        <h2>Photos and videos of my food</h2>
         <ul class="photo-strip">
             @foreach (var photo in Model.Photos)
             {
-                <li><img src="@photo" alt="Food photo" loading="lazy">
-                    <form method="post" action="/hosting/profile/photos/remove">@Html.AntiForgeryToken()<input type="hidden" name="name" value="@System.IO.Path.GetFileName(photo)"><button type="submit" aria-label="Remove photo">×</button></form></li>
+                <li>@await Html.PartialAsync("_Media", (photo, "Food photo"))
+                    <form method="post" action="/hosting/profile/photos/remove">@Html.AntiForgeryToken()<input type="hidden" name="name" value="@System.IO.Path.GetFileName(photo)"><button type="submit" aria-label="Remove photo" data-confirm-title="Remove this photo?" data-confirm="Suppliers no longer see it on your page." data-confirm-yes="Yes, remove" data-confirm-danger>×</button></form></li>
             }
         </ul>
         @if (Model.Photos.Count < Roamly.Web.Services.Media.PhotoStore.MaxFoodPhotos)
         {
             <form method="post" action="/hosting/profile/photos" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
-                <label class="photo-drop"><span>Add photos of your food</span><small>Up to 6 photos in all.</small>
-                    <input class="sr-only" type="file" name="foodPhotos" multiple required accept="image/jpeg,image/png,image/webp" data-photo-input data-photo-submit data-photo-limit="@(Roamly.Web.Services.Media.PhotoStore.MaxFoodPhotos - Model.Photos.Count)"></label>
+                <label class="photo-drop"><span>Add photos or videos of your food</span><small>Up to 6 in all. A photo up to 5 MB, a video up to 20 MB.</small>
+                    <input class="sr-only" type="file" name="foodPhotos" multiple required accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" data-photo-input data-photo-submit data-photo-limit="@(Roamly.Web.Services.Media.PhotoStore.MaxFoodPhotos - Model.Photos.Count)"></label>
+                <p class="media-picker__error" role="alert" data-photo-error hidden>This file is too large or not supported. Choose another one.</p>
                 <noscript><button class="btn btn--primary" type="submit">Save</button></noscript>
             </form>
         }

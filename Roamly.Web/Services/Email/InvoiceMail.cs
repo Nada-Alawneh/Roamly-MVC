@@ -18,8 +18,7 @@ public static class InvoiceMail
         var money = await db.Currencies.FindAsync([currency], ct);
         if (account is null || money is null) return;
         var arabic = account.PreferredLanguage == "ar";
-        var amount = (amountMinor / (decimal)Math.Pow(10, money.MinorUnitDigits))
-            .ToString($"F{money.MinorUnitDigits}", CultureInfo.InvariantCulture) + " " + (!arabic ? currency : currency switch { "JOD" => "د.أ.", "USD" => "دولار أمريكي", _ => currency });
+        var amount = Roamly.Web.Services.Display.Price.Amount(amountMinor / (decimal)Math.Pow(10, money.MinorUnitDigits)) + " " + (!arabic ? currency : currency switch { "JOD" => "د.أ.", "USD" => "دولار أمريكي", _ => currency });
         if (arabic && booking is not null)
             title = (await BookingContent.ArabicTitlesAsync(db, [booking.BookingId], ct)).GetValueOrDefault(booking.BookingId, title);
         else if (type == "subscription")

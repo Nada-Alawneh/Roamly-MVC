@@ -34,12 +34,13 @@ Real trips have detours. Roamly has a path for each one:
 
 | 🚧 When this happens | 🧭 Roamly does this |
 |---|---|
+| She wants to go today | The first day is tomorrow, so both sides have time to sign |
 | The day she wants is full | It suggests the next free day |
 | The whole offer is full | The offer stays in the list, paused and marked "Sold out" |
 | The partners have not signed with each other yet | Travelers see "Available soon" and cannot book |
-| Nobody signs or pays within 24 hours | The reservation ends and the seats are free again |
+| Nobody signs or pays in time (24 hours, and before 8 in the morning of the trip) | The reservation ends and the seats are free again |
 | She wants the package a little different | The agency sends a private offer, made for her |
-| A confirmed trip cannot go ahead | One refund request, the admin decides, and a yes returns the full amount |
+| A confirmed trip cannot go ahead | One refund request, up to a week after the trip. The admin decides, and a yes returns the full amount |
 
 ## 🤝 One agreement, two signatures
 
@@ -59,7 +60,7 @@ Both sides sign the same words, and Roamly keeps a copy of exactly what they sig
 </picture>
 </p>
 
-Roamly keeps 20%. The traveler pays the listed price, and the host gets her full fee.
+Roamly keeps 20%. The traveler pays the listed price, and the host gets her full fee. The supplier sees the profit from a dish before publishing it.
 
 > [!NOTE]
 > **Payment is a simulation.** The checkout uses the JoPACC name, but it is not connected to a bank and no money moves.
@@ -95,6 +96,8 @@ First, the departures board. Every offer tells you if there is room, so nobody h
   <img src="docs/readme/board-light.svg" alt="A departures board with four examples: seats left, only 2 seats left, sold out and available soon." width="100%">
 </picture>
 </p>
+
+Partners and the admin start with a dashboard: what is waiting for them, where every booking is, the coming days on a calendar, the seats in each package and, for the admin, a map of Jordan. Every number comes from a saved record.
 
 And these are the screens behind it:
 
@@ -175,7 +178,7 @@ No. It suggests and points to the right page. **You** press the button.
 | 🧭 [Controllers](Roamly.Web/Controllers/) | Requests: planning, bookings, hosting, refunds and more |
 | ⚙️ [Services](Roamly.Web/Services/) | The rules: seats, agreements, payments, AI and email |
 | 🖼️ [Views](Roamly.Web/Views/) and [Areas](Roamly.Web/Areas/) | The pages for the five accounts |
-| 🗄️ [Data](Roamly.Web/Data/) | 46 tables, 126 places and the database migrations |
+| 🗄️ [Data](Roamly.Web/Data/) | 43 tables, 126 places and the database migrations |
 | 🎨 [wwwroot](Roamly.Web/wwwroot/) | Styles, scripts and pictures |
 | 📚 [docs](docs/) | The documentation, the presentation and the drawings on this page |
 
@@ -244,7 +247,7 @@ Keep private values in [user secrets](https://learn.microsoft.com/aspnet/core/se
 
 ## 🚧 Still on the runway
 
-The full journey was tested with the five accounts, in Arabic and English, at desktop and phone sizes. Roamly runs on a local computer today. It has no public address yet, payment is a simulation, and it has not been tried on a real phone, in Safari or in Firefox.
+The full journey was tested with the five accounts, in Arabic and English, at desktop and phone sizes, from registration and plans to bookings, refunds and their emails. Roamly runs on a local computer today. It has no public address yet, payment is a simulation, and it has not been tried on a real phone, in Safari or in Firefox.
 
 <p align="center">💭 ➜ 🗺️ ➜ 🤝 ➜ 🍲<br><sub>From the whole world to Jordan.</sub></p>
 

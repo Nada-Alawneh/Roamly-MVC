@@ -4,26 +4,19 @@
    ========================================================================== */
 
 /* ---------- Card grids ---------- */
-.grid-3,
-.grid-4 {
+.grid-3 {
   display: grid;
   gap: 24px;
 }
 
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
-@media (max-width: 1100px) {
-  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 @media (max-width: 900px) {
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
-  .grid-3,
-  .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .grid-3 { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Shared photo frame: image fills and crops to the box like the design */
@@ -51,25 +44,9 @@
   box-shadow: var(--shadow-card);
 }
 
-.dest-card:hover .media > img,
-.deal-card:hover .media > img { transform: scale(1.04); }
+.dest-card:hover .media > img { transform: scale(1.04); }
 
 .dest-card__media { height: 192px; }
-
-.dest-card__rating {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 900;
-  color: var(--slate-900);
-}
 
 .dest-card__tag {
   position: absolute;
@@ -122,166 +99,10 @@
 }
 
 /* ---------- Deal card ---------- */
-.deal-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
-  background: var(--white);
-  border: 1px solid rgba(217, 200, 171, 0.8);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-card);
-}
-
-.deal-card__media { height: 176px; }
-
-.deal-card__badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 4px 12px;
-  border-radius: var(--radius-full);
-  background: var(--rose-500);
-  box-shadow: var(--shadow-md);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 900;
-  text-transform: uppercase;
-  color: var(--white);
-}
-
-.deal-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-}
-
-.deal-card__title {
-  font-size: 18px;
-  line-height: 28px;
-  font-weight: 900;
-  color: var(--slate-900);
-}
-
-.deal-card__meta {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  color: var(--slate-500);
-}
-
-.deal-card__footer {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-  padding: 0 20px 20px;
-  border-top: 1px solid var(--slate-100);
-}
-
-.deal-card__price {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding-top: 5px;
-}
-
-.deal-card__price s {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--slate-400);
-}
-
-.deal-card__price strong {
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 900;
-  color: var(--rose-600);
-}
-
-.deal-card__footer .btn { font-weight: 700; }
 
 /* ---------- Modal dialog ----------
    <dialog class="modal"> fills the viewport so a click on the dim area
    (the dialog itself, outside .modal__card) can close it. */
-.modal {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  padding: 16px;
-  border: 0;
-  background: transparent;
-  overflow-y: auto;
-}
-
-.modal[open] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal::backdrop {
-  background: rgba(8, 13, 26, 0.8);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.modal--dense::backdrop { background: rgba(8, 13, 26, 0.9); }
-
-.modal[open] .modal__card { animation: modal-in 0.2s ease-out; }
-
-@keyframes modal-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-
-.modal__card {
-  position: relative;
-  width: 100%;
-  max-width: 448px;
-  margin: auto;
-  padding: 56px 32px 32px;
-  background: var(--white);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-card);
-}
-
-.modal__close {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  margin: -32px -8px -32px auto;
-  background: #fff8e6;
-  border: 1px solid #d8b45f;
-  box-shadow: 0 3px 12px rgba(23,36,60,.16);
-}
-
-.modal__card {
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.modal__title {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 900;
-  color: var(--slate-900);
-}
-
-.modal__text {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--slate-500);
-}
-
-@media (max-width: 480px) {
-  .modal__card { padding: 56px 20px 24px; }
-}
 
 /* ---------- Toggle switch ---------- */
 .switch {
@@ -297,34 +118,6 @@
   opacity: 0;
   cursor: pointer;
 }
-
-.switch__track {
-  width: 44px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--slate-300);
-  transition: background-color 0.2s ease;
-}
-
-.switch__track::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-full);
-  background: var(--white);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15);
-  transition: transform 0.2s ease;
-}
-
-.switch input:checked + .switch__track { background: var(--brand); }
-.switch input:checked + .switch__track::after { transform: translateX(20px); }
-.switch input:focus-visible + .switch__track { outline: 2px solid var(--amber-500); outline-offset: 2px; }
-
-
-
 
 /* ==========================================================================
    Roamly Floating Draggable AI Captain Bot (Global Pop-up Concierge)
@@ -385,28 +178,8 @@
 }
 
 /* حركة رمش العيون للبوت */
-.roamly-bot-eye {
-  transform-origin: center;
-  animation: roamlyBotBlink 4.5s infinite;
-}
-
-@keyframes roamlyBotBlink {
-  0%, 92%, 96%, 100% { transform: scaleY(1); }
-  94% { transform: scaleY(0.1); }
-}
 
 /* النقطة الخضراء (Online Status) */
-.roamly-ai-status-dot {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #10b981;
-  border: 2.5px solid #0f172a;
-  box-shadow: 0 0 10px #10b981;
-}
 
 /* شارة الترحيب الصغيرة بجانب المجسم */
 .roamly-ai-tooltip {
@@ -607,32 +380,6 @@
 }
 
 /* أزرار الأسئلة السريعة */
-.roamly-ai-chips {
-  display: flex;
-  gap: 6px;
-  padding: 8px 14px;
-  background: #fbf8f1;
-  border-top: 1px solid #f4eee1;
-  overflow-x: auto;
-}
-
-.roamly-ai-chip {
-  flex: none;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(196, 154, 73, 0.3);
-  background: rgba(196, 154, 73, 0.1);
-  color: #76571f;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.roamly-ai-chip:hover {
-  background: #c49a49;
-  color: #ffffff;
-}
 
 /* فورم الإرسال */
 .roamly-ai-form {
@@ -690,7 +437,6 @@
 }
 
 /* Shared newsletter envelope icon */
-.site-footer .newsletter__title i { display: inline-block; margin-right: 7px; color: #ecd495; font-size: .8em; vertical-align: .06em; }
 
 .roamly-ai-bubble {
   overflow-wrap: anywhere;

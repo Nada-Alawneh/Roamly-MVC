@@ -1,9 +1,7 @@
 @model (Guid Booking, bool Decline)
-<details class="cancel-reservation">
-    <summary class="btn btn--soft">@(Model.Decline ? "Decline request" : "Cancel reservation")</summary>
-    <form method="post" action="/reservations/@Model.Booking/cancel">
-        @Html.AntiForgeryToken()
-        <p>@(Model.Decline ? "The traveler will be told that you cannot take this booking." : "Your places are released. Nothing has been charged.")</p>
-        <button type="submit" class="btn btn--soft cancel-reservation__confirm">@(Model.Decline ? "Yes, decline" : "Yes, cancel")</button>
-    </form>
-</details>
+<form method="post" action="/reservations/@Model.Booking/cancel">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn--quiet-danger" data-confirm-title="@(Model.Decline ? "Decline this booking?" : "Cancel this reservation?")"
+            data-confirm="@(Model.Decline ? "The traveler will be told that you cannot take this booking." : "Your places are released. Nothing has been charged.")"
+            data-confirm-yes="@(Model.Decline ? "Yes, decline" : "Yes, cancel")" data-confirm-danger>@(Model.Decline ? "Decline request" : "Cancel reservation")</button>
+</form>

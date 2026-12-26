@@ -46,8 +46,10 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
     public Task<List<CatalogItem>> PublicAsync(CancellationToken ct, Guid[]? ids = null)
     {
         var now = DateTime.UtcNow;
+        // Signing and payment come first, so a dish of one day closes the evening before it.
+        var tomorrow = TimeZoneInfo.ConvertTimeToUtc(TimeZoneInfo.ConvertTimeFromUtc(now, Roamly.Web.Services.Hosting.HostingService.JordanTime).Date.AddDays(1), Roamly.Web.Services.Hosting.HostingService.JordanTime);
         var services = EligibleForPublic(now).Where(service => service.Status == "Published" &&
-            !db.HostingRequests.Any(row => row.ServiceId == service.ServiceId && (row.Status != "Accepted" || row.StartsUtc <= now)))
+            !db.HostingRequests.Any(row => row.ServiceId == service.ServiceId && (row.Status != "Accepted" || row.StartsUtc < tomorrow)))
             .AsNoTracking();
         if (ids is not null) services = services.Where(service => ids.Contains(service.ServiceId));
         return Project(services).ToListAsync(ct);
@@ -70,7 +72,7 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
     }
 
     public async Task<Guid?> DraftFromHostingAsync(Guid supplierId, Guid requestId, int placeId,
-        string description, long priceMinor, string? imageUrl, CancellationToken ct, string? titleArabic = null,
+        string description, long priceMinor, string? media, CancellationToken ct, string? titleArabic = null,
         string? descriptionArabic = null, string? title = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -90,8 +92,8 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
             HeritageDish = request.Dish[..Math.Min(request.Dish.Length, 120)]
         };
         db.SupplierServices.Add(service);
-        if (imageUrl is not null)
-            db.OfferMedia.Add(new OfferMedium { ServiceId = service.ServiceId, MediaKind = "Image", StorageKey = imageUrl });
+        if (media is not null)
+            db.OfferMedia.Add(new OfferMedium { ServiceId = service.ServiceId, MediaKind = Roamly.Web.Services.Media.PhotoStore.IsVideo(media) ? "Video" : "Image", StorageKey = media });
         await db.SaveChangesAsync(ct);
         var changed = await db.HostingRequests.Where(row => row.Id == requestId && row.SupplierId == supplierId &&
                 row.Status == "Accepted" && row.ServiceId == null)

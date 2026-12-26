@@ -1,8 +1,6 @@
 /* Trip form, trip days, saved trips and the offers that fit them. */
 .traveler-plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; color: #101b30; }
 .traveler-plan [hidden], .trip-cards [hidden] { display: none; }
-.traveler-plan__heading h1 { margin: 0; font-size: clamp(1.5rem, 3.4vw, 2rem); line-height: 1.2; }
-.traveler-plan__heading p { margin: .5rem 0 0; }
 
 /* Form */
 .traveler-plan__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
@@ -42,7 +40,6 @@
 .choice:has(:checked) { background: #101b30; border-color: #101b30; color: #fff; }
 .choice:has(:checked) :is(i, small) { color: #ffe2a2; }
 
-
 /* Trip summary */
 .trip-details, .trip-result { scroll-margin-block-start: 7rem; }
 .trip-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
@@ -65,10 +62,8 @@ html[lang="ar"] .trip-day__about[lang="en"], html[lang="en"] .trip-day__about[la
 .ai-wait i { color: #8a6424; animation: ai-wait 1.1s linear infinite; }
 @keyframes ai-wait { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .ai-wait i { animation: none; } }
-.trip-back { justify-self: start; display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; color: #101b30; font-weight: 700; }
-[dir="rtl"] .trip-back i { transform: scaleX(-1); }
 .trip-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-.trip-toolbar__remove { margin-inline-start: auto; display: inline-flex; align-items: center; min-block-size: 44px; color: #9b2c20; text-decoration: none; text-underline-offset: .2em; }
+.trip-toolbar__form { margin: 0; margin-inline-start: auto; }
 .trip-tip { margin: 0; padding: .85rem 1.1rem; border-radius: .75rem; background: #fbf0d9; }
 .trip-tip i { color: #8a6424; }
 
@@ -167,16 +162,9 @@ select.trip-stop__time { align-self: start; inline-size: 100%; min-block-size: 4
     .trip-save p { display: none; }
 }
 
-/* Deleting a saved itinerary: one quiet button on its card, then one clear question. */
+/* Deleting a saved itinerary: one quiet button on its card; the question opens in a window. */
 .trip-card__body > .btn { margin-block-start: auto; }
-.trip-card__delete { align-self: stretch; margin-block-start: .35rem; }
-.trip-card__delete > summary, .trip-card__delete button, .trip-toolbar .trip-toolbar__remove { display: flex; align-items: center; justify-content: center; gap: .5rem; min-block-size: 44px; padding: .4rem 1.1rem; border: 1px solid #e5b9b3; border-radius: .75rem; background: #fff6f4; color: #a5281d; font: inherit; font-weight: 700; text-decoration: none; list-style: none; cursor: pointer; }
-.trip-card__delete > summary::-webkit-details-marker { display: none; }
-.trip-card__delete > summary:hover, .trip-toolbar .trip-toolbar__remove:hover { background: #fde5e1; }
-.trip-card__delete[open] > summary { display: none; }
-.trip-card__delete form { display: grid; gap: .6rem; margin: 0; padding: .9rem; border: 1px solid #e5b9b3; border-radius: .75rem; background: #fff6f4; }
-.trip-card__delete button { inline-size: 100%; border-color: #a5281d; background: #a5281d; color: #fff; }
-.trip-card__delete button:hover { background: #861d14; }
-.trip-card__choice { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.trip-card__delete button.is-quiet { border-color: #ddcfb1; background: #fff; color: #101b30; }
-.trip-card__delete button.is-quiet:hover { background: #f5e8cb; }
+.trip-card__delete { align-self: stretch; margin: .35rem 0 0; }
+.trip-card__delete button { inline-size: 100%; }
+.trip-card__delete button, .trip-toolbar__remove { display: flex; align-items: center; justify-content: center; gap: .5rem; min-block-size: 44px; padding: .4rem 1.1rem; border: 1px solid #e5b9b3; border-radius: .75rem; background: #fff6f4; color: #a5281d; font: inherit; font-weight: 700; cursor: pointer; }
+:is(.trip-card__delete button, .trip-toolbar__remove):hover { background: #fde5e1; }

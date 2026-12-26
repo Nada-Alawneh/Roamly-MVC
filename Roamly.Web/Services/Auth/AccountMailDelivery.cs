@@ -84,6 +84,12 @@ public sealed class AccountMailDelivery(IServiceScopeFactory scopes, IConfigurat
             var claimed = await row.Where(notice => notice.Status != "Sent" && notice.NextAttemptUtc <= now)
                 .ExecuteUpdateAsync(set => set.SetProperty(notice => notice.NextAttemptUtc, reservedUntil), stoppingToken);
             if (claimed == 0) continue;
+            // The transfer statement already tells the partner about the money: one email for one payment.
+            if (item.EventKey.StartsWith("payout:", StringComparison.Ordinal) && item.EventKey.EndsWith(":Settled", StringComparison.Ordinal))
+            {
+                await row.ExecuteUpdateAsync(set => set.SetProperty(notice => notice.Status, "Sent").SetProperty(notice => notice.NextAttemptUtc, (DateTime?)null), stoppingToken);
+                continue;
+            }
 
             var reserved = row.Where(notice => notice.NextAttemptUtc == reservedUntil);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);

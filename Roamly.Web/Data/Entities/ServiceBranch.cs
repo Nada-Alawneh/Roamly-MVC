@@ -17,7 +17,6 @@ public partial class ServiceBranch
 
     public virtual Category Category { get; set; } = null!;
 
-    public virtual ICollection<EmployeeBranch> EmployeeBranches { get; set; } = new List<EmployeeBranch>();
 
     public virtual ICollection<SupplierService> SupplierServices { get; set; } = new List<SupplierService>();
 }

@@ -19,7 +19,7 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
     /// <summary>Text people wrote stays as it is; site wording is translated by the page.</summary>
     public sealed record Party(string Name, string? Detail, string? Email);
     public sealed record Line(string Label, string Value, bool Written = false);
-    public sealed record Page(bool Admin, string Filter, List<Entry> Entries, Guid? ApplicationId);
+    public sealed record Page(bool Admin, string Filter, List<Entry> Entries);
 
     [HttpGet("")]
     public async Task<IActionResult> Index(string? type, CancellationToken ct)
@@ -32,10 +32,8 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
         // The table holds every record and filters on the page; the address only picks the filter it opens with.
         type = type is "payment" or "subscription" or "transfer" or "refund" || (type == "commission" && admin) ? type : "all";
         var entries = await Entries(account, "all", ct);
-        var applicationId = await db.AccountReviews.Where(row => row.AccountId == account.AccountId && row.Status == "Approved" && row.ReviewerId != null)
-            .OrderByDescending(row => row.CreatedUtc).Select(row => (Guid?)row.Id).FirstOrDefaultAsync(ct);
         await this.ShowArabicTitles(db, entries.Where(row => row.BookingId != null).Select(row => row.BookingId!.Value), ct);
-        return View(new Page(admin, type, entries.OrderByDescending(row => row.Date).ToList(), applicationId));
+        return View(new Page(admin, type, entries.OrderByDescending(row => row.Date).ToList()));
     }
 
     // Only records the signed-in account may list can be opened as an invoice.
@@ -60,7 +58,7 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
         async Task<Party> Of(Guid id) => await db.Accounts.AsNoTracking().Where(row => row.AccountId == id)
             .Select(row => new Party(row.PartnerProfileAccount != null ? row.PartnerProfileAccount.BusinessName : row.DisplayName,
                 row.RoleCode == "Agency" ? "Travel agency" : row.RoleCode == "Host" ? "Local host" : row.RoleCode, row.Email)).SingleAsync(ct);
-        string Money(long minor) => (minor / (decimal)Math.Pow(10, entry.Digits)).ToString("F" + entry.Digits, System.Globalization.CultureInfo.InvariantCulture) + " " + entry.Currency;
+        string Money(long minor) => Roamly.Web.Services.Display.Price.Text(minor, entry.Digits, entry.Currency);
         List<Line> lines = [], breakdown = [];
 
         if (entry.Type == "subscription")

@@ -1,0 +1,17 @@
+@model (string Name, string? Url, string Label, bool Photo, bool Video)
+@* A photo or video from the device: what is saved shows itself, and the new choice shows before it is saved. *@
+@{
+    var accept = string.Join(",", new[] { Model.Photo ? "image/jpeg,image/png,image/webp" : null, Model.Video ? "video/mp4,video/webm" : null }.Where(part => part is not null));
+}
+<div class="media-picker hosting-form__wide" data-media-picker>
+    <strong>@Model.Label</strong>
+    <div class="media-picker__view" data-media-view hidden="@(Model.Url is null)">@if (Model.Url is not null) { @await Html.PartialAsync("_Media", (Model.Url, "")) }</div>
+    <div class="media-picker__actions">
+        <label class="btn btn--soft"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i> <span data-media-choose data-change="Change it">@(Model.Url is null ? "Choose from your device" : "Change it")</span>
+            <input class="sr-only" type="file" name="@Model.Name" accept="@accept" aria-label="@Model.Label"></label>
+        <button type="button" class="btn btn--quiet-danger" data-media-remove hidden="@(Model.Url is null)">Remove</button>
+        <small>@(Model.Photo && Model.Video ? "A photo up to 5 MB, or a video up to 20 MB." : Model.Video ? "MP4 or WebM, up to 20 MB." : "JPG, PNG or WebP, up to 5 MB.")</small>
+    </div>
+    <p class="media-picker__error" role="alert" data-media-error hidden>This file is too large or not supported. Choose another one.</p>
+    <input type="hidden" name="@($"remove{char.ToUpperInvariant(Model.Name[0])}{Model.Name[1..]}")" value="false" data-media-removed>
+</div>

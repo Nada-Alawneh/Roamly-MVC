@@ -1,4 +1,4 @@
-.terms-page { --terms-ink:#1b2940; --terms-muted:#6c7a91; --terms-gold:#d8b96f; --terms-navy:#10182f; color:var(--terms-ink); overflow:clip; }
+.terms-page { --terms-ink:#1b2940; color:var(--terms-ink); overflow:clip; }
 .terms-page a { text-decoration:none; }
 .terms-hero { min-height:390px;position:relative;display:flex;align-items:center;overflow:hidden;isolation:isolate;color:white;background:radial-gradient(ellipse at 82% 42%,rgba(72,100,139,.22),transparent 37%),radial-gradient(ellipse at 8% 100%,rgba(215,185,111,.08),transparent 40%),linear-gradient(115deg,var(--roamly-navy) 0%,var(--roamly-navy-mid) 62%,var(--roamly-navy-light) 100%); }
 .terms-hero::before,.terms-hero::after { position:absolute;z-index:-1;content:"";border:1px solid rgba(237,215,162,.12);border-radius:50%; }

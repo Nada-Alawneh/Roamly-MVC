@@ -41,7 +41,7 @@
                     <option value="12">One year</option>
                 </select>
             </label>
-            <button class="btn btn--soft" type="submit">Grant access without payment</button>
+            <button class="btn btn--soft" type="submit" data-confirm-title="Grant access without payment?" data-confirm="The account works for the period you chose without paying." data-confirm-yes="Yes, grant">Grant access without payment</button>
         </form>
     }
     @if (!string.IsNullOrWhiteSpace(row.Reason) && row.Reason != "Owner-provisioned account.")
@@ -59,7 +59,7 @@
         </dl>
         @await Html.PartialAsync("_DishList", details.Dishes)
         @if (details.About.Length > 0) { <p dir="auto" data-user-content>@details.About</p> }
-        @if (pictures.Count > 0) { <ul class="photo-strip">@foreach (var picture in pictures) { <li><a href="@picture" target="_blank" rel="noopener"><img src="@picture" alt="Food photo" loading="lazy"></a></li> }</ul> }
+        @if (pictures.Count > 0) { <ul class="photo-strip">@foreach (var picture in pictures) { <li>@await Html.PartialAsync("_Media", (picture, "Food photo"))</li> }</ul> }
     }
     else if (row.Details is not null) { <p data-user-content>@row.Details</p> }
     @if (row.ReviewId is Guid applicationId && row.Status != "Unconfirmed")
@@ -70,25 +70,25 @@
                 <button class="btn" type="submit">Application messages</button>
             </form>
             <a class="btn" href="/assistant?recordId=@applicationId">Summarize application with AI</a>
-            @if (row.Status == "Approved") { <a class="btn" href="/agreements/application/@applicationId">Review approval acknowledgment</a> }
         </div>
     }
 </section>
+@if (row.Role != "Admin")
+{
 <aside class="account-workspace__card account-decision">
     <h2>Decision</h2>
-    @if (row.Role == "Admin") { <p>The administrator account cannot be suspended.</p> }
-    else if (row.Status == "Unconfirmed") { <p>You can decide after the applicant confirms their email.</p> }
+    @if (row.Status == "Unconfirmed") { <p>You can decide after the applicant confirms their email.</p> }
     else if (row.Status == "Pending" && row.ReviewId is not null)
     {
         <form class="account-workspace__review" method="post" action="/admin/account-reviews/decision">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" value="@row.ReviewId">
             <p>Approve, ask for more information, or reject. The last two need a reason, and the applicant receives it by email.</p>
-            <label>Reason or clarification <textarea class="input" name="reason" rows="3" maxlength="500"></textarea></label>
+            <label>Reason or clarification <textarea class="input" name="reason" rows="3" maxlength="500" required></textarea></label>
             <div class="account-workspace__actions">
-                <button class="btn btn--primary" name="decision" value="Approved">Approve</button>
+                <button class="btn btn--primary" name="decision" value="Approved" formnovalidate data-confirm-title="Approve this account?" data-confirm="The applicant receives an email and can sign in." data-confirm-yes="Yes, approve">Approve</button>
                 <button class="btn btn--soft" name="decision" value="Clarify">Request clarification</button>
-                <button class="btn btn--danger" name="decision" value="Rejected">Reject</button>
+                <button class="btn btn--danger" name="decision" value="Rejected" data-confirm-title="Reject this application?" data-confirm="The applicant receives your reason by email. This cannot be undone." data-confirm-yes="Yes, reject" data-confirm-danger>Reject</button>
             </div>
         </form>
     }
@@ -99,7 +99,7 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="accountId" value="@row.AccountId">
             <input type="hidden" name="suspend" value="false">
-            <button class="btn btn--primary" type="submit">Reactivate account</button>
+            <button class="btn btn--primary" type="submit" data-confirm-title="Reactivate this account?" data-confirm="It can sign in again, and its offers return." data-confirm-yes="Yes, reactivate">Reactivate account</button>
         </form>
     }
     else if (row.Status == "Rejected") { <p>This application was rejected. No further action is needed.</p> }
@@ -111,8 +111,9 @@
             <input type="hidden" name="suspend" value="true">
             <p>Suspending stops sign-in and hides the offers until you reactivate the account.</p>
             <label>Reason <textarea class="input" name="reason" rows="3" maxlength="500" required></textarea></label>
-            <button class="btn btn--danger" type="submit">Suspend account</button>
+            <button class="btn btn--danger" type="submit" data-confirm-title="Suspend this account?" data-confirm="It cannot sign in, and its offers are hidden until you reactivate it." data-confirm-yes="Yes, suspend" data-confirm-danger>Suspend account</button>
         </form>
     }
 </aside>
+}
 </div>

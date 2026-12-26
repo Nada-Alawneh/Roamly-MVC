@@ -28,7 +28,7 @@ internal static class WorkflowEmail
             ("booking", "Cancelled") => ("Booking cancelled", "تم إلغاء الحجز"),
             ("offer", "Offered") => ("A private package offer is ready", "وصلك عرض خاص للباقة"),
             ("offer", "Accepted") => ("Private package offer accepted", "تم قبول العرض الخاص للباقة"),
-            ("payout", _) => ("Payout status updated", "تغيّرت حالة المستحقات"),
+            ("payout", _) => ("Your share of a booking was taken back", "انسحبت حصتك من حجز"),
             _ => ("Roamly workflow update", "تحديث على أحد طلبات روملي")
         };
 
@@ -43,13 +43,13 @@ internal static class WorkflowEmail
             ("activity", "Pending") => ("Check the activity and its date, then send your price.", "شوف النشاط وموعده، وبعدها ابعت سعرك."),
             ("activity", "NeedsDetails") => ("Open it and answer the supplier's question.", "افتحه ورد على سؤال المزوّد."),
             ("activity", "Quoted") => ("Review the price, then agree to it.", "راجع السعر، وبعدها وافق عليه."),
-            ("booking", "PendingPayment") => ("Both sides sign first, then the traveler pays. The seat is held for 24 hours.", "الطرفين بيوقّعوا أول، وبعدها المسافر بيدفع. المقعد محجوز لمدة 24 ساعة."),
-            ("service-agreement", "ready") => ("Open your booking and pay to confirm it. The seat is held for 24 hours from the time you booked.", "افتح حجزك وادفع عشان يتأكد. المقعد محجوز لمدة 24 ساعة من وقت الحجز."),
+            ("booking", "PendingPayment") => ("Both sides sign first, then the traveler pays. The seat is held for up to 24 hours.", "الطرفين بيوقّعوا أول، وبعدها المسافر بيدفع. المقعد محجوز لمدة 24 ساعة."),
+            ("service-agreement", "ready") => ("Open your booking and pay to confirm it. The seat is held for up to 24 hours from the time you booked.", "افتح حجزك وادفع عشان يتأكد. المقعد محجوز لمدة 24 ساعة من وقت الحجز."),
             ("booking", "Confirmed") => ("Signed and paid. The invoice is in Billing and receipts.", "الاتفاق موقّع والدفع وصل. الفاتورة موجودة بالفواتير والإيصالات."),
-            ("booking", "Expired") => ("Signing or payment was not finished within 24 hours. You can book again.", "التوقيع أو الدفع ما خلص خلال 24 ساعة. بتقدر تحجز من جديد."),
+            ("booking", "Expired") => ("Signing or payment was not finished in time. You can book again.", "التوقيع أو الدفع ما خلص بالوقت المحدد. بتقدر تحجز من جديد."),
             ("booking", "Cancelled") => ("This booking will not go ahead. Any amount paid is shown in Billing and receipts.", "هالحجز ما رح يكمل. وأي مبلغ اندفع بتلاقيه بالفواتير والإيصالات."),
             ("offer", "Offered") => ("Review the details and the price, then accept and book.", "راجع التفاصيل والسعر، وبعدها اقبل واحجز."),
-            ("payout", "Settled") => ("Your share of a paid booking was transferred. The statement is in Billing and receipts.", "تحوّلت حصتك من حجز مدفوع. الكشف موجود بالفواتير والإيصالات."),
+            ("payout", _) => ("The booking was refunded to the traveler. The details are in Billing and receipts.", "الحجز انلغى ورجع المبلغ للمسافر. التفاصيل بالفواتير والإيصالات."),
             _ => ("Open your Roamly notifications to see the details.", "افتح إشعاراتك في روملي لتشوف التفاصيل.")
         };
         return arabic ? (translated, stepArabic) : (english, step);

@@ -7,7 +7,7 @@
         ? Model.ManualAccessUntilUtc : Model.ActiveUntil;
 }
 @functions {
-    static string Money(long minor, byte digits, string? currency) => (minor / (decimal)Math.Pow(10, digits)).ToString("F" + digits) + " " + currency;
+    static string Money(long minor, byte digits, string? currency) => Price.Text(minor, digits, currency);
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true"> }
 <h1>Manage subscription</h1>
@@ -32,7 +32,7 @@
         @if (Model.Simulation) { <div><dt>Registration</dt><dd>@(Model.Registered ? "Paid" : "Awaiting first payment")</dd></div> }
         <div><dt>Subscription</dt><dd>@(activeUntil is null ? "Inactive" : "Active")</dd></div>
         @if (activeUntil is DateTime active) { <div><dt>Active period ends</dt><dd>@active.ToString("yyyy-MM-dd")</dd></div> }
-        @if (Model.Simulation && Model.ScheduledUntil is DateTime scheduled) { <div><dt>Paid through</dt><dd>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(scheduled, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</dd></div> }
+        @if (Model.Simulation && Model.ScheduledUntil is DateTime scheduled && scheduled > activeUntil) { <div><dt>Paid through</dt><dd>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(scheduled, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</dd></div> }
     </dl>
     @if (activeUntil is not null)
     {
@@ -70,7 +70,10 @@
 }
 else if (Model.Simulation)
 {
-    <h2>@(activeUntil is null ? "Choose a plan" : "Renew your plan")</h2>
+    // Nothing is due while the plan runs, so renewing early stays closed until the last two weeks.
+    <details class="plan-renew" open="@(activeUntil is null || activeUntil < DateTime.UtcNow.AddDays(14))">
+    <summary>@(activeUntil is null ? "Choose a plan" : "Renew early")</summary>
+    @if (activeUntil is not null) { <p>The new period starts when the current one ends, so you lose no days.</p> }
     <div class="plan-choices">
         @foreach (var plan in Model.Plans)
         {
@@ -93,5 +96,6 @@ else if (Model.Simulation)
             </section>
         }
     </div>
+    </details>
     @await Html.PartialAsync("_PayDialog")
 }

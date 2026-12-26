@@ -7,7 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using Roamly.Web.Data;
 using Roamly.Web.Data.Entities;
 using Roamly.Web.Services.Agreements;
+using Roamly.Web.Services.AI;
 using Roamly.Web.Services.Catalog;
+using Roamly.Web.Services.Media;
 using Roamly.Web.Services.Hosting;
 using Roamly.Web.Services.Itineraries;
 
@@ -17,13 +19,13 @@ namespace Roamly.Web.Controllers;
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("agency")]
-public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users) : Controller
+public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users, ServiceOfferTranslator translator, PhotoStore photos) : Controller
 {
+    private const string OneLanguage = "Saved in your language. Save it again later to add the other language.";
     public sealed record Studio(PartnerProfile? Profile, List<Place> Places, List<AgencyPackage> Packages, List<PartnerBookings.Row> Bookings);
     public sealed record Editor(AgencyPackage Package, List<Place> Places, List<PartnerProfile> Suppliers);
     public sealed record DayInput(short Number, int DestinationId, string? Title, string? Details,
-        string? Transport, string? Meals, string? Hotel, string? Reference, short? Rooms,
-        string? TitleArabic, string? DetailsArabic, string? TransportArabic, string? MealsArabic);
+        string? Transport, string? Meals, string? Hotel, string? Reference, short? Rooms);
     public sealed record ActivityThread(CoordinationRequest Request, bool IsAgency, List<ConversationAccess.ChatLine> Messages);
 
     private DateOnly TodayInJordan => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime));
@@ -49,7 +51,7 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         if (actor is null) return Forbid();
         await this.ShowArabicTitles(db, await db.Bookings.Where(row => row.PartnerId == actor.AccountId).Select(row => row.BookingId).ToListAsync(ct), ct);
         return View(view, new Studio(await Partners("Agency").AsNoTracking().SingleOrDefaultAsync(row => row.AccountId == actor.AccountId, ct),
-            await NarrativePlaceOptions.Load(db, ct), await db.AgencyPackages.AsNoTracking().Include(row => row.OfferMedia).Where(row => row.AgencyId == actor.AccountId)
+            await NarrativePlaceOptions.Load(db, ct), await db.AgencyPackages.AsNoTracking().Include(row => row.OfferMedia).Include(row => row.Place).Where(row => row.AgencyId == actor.AccountId)
                 .OrderByDescending(row => row.UpdatedUtc).ToListAsync(ct),
             await PartnerBookings.ListAsync(db, actor.AccountId, ct)));
     }
@@ -81,25 +83,23 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     [Authorize(Roles = "Agency")]
     [HttpPost("new")]
     public async Task<IActionResult> Create(string? title, string? description, int placeId, DateOnly start, DateOnly end,
-        short capacity, string? audience, string? price, string? pickup, string? dropoff, CancellationToken ct,
-        string? titleArabic, string? descriptionArabic, string? pickupArabic, string? dropoffArabic)
+        short capacity, string? audience, string? price, string? pickup, string? dropoff, CancellationToken ct)
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
         if (!await Partners("Agency").AnyAsync(row => row.AccountId == actor.AccountId, ct)) return Notice("Save your agency profile first.", page: nameof(ProfilePage));
-        if (!ModelState.IsValid || !Valid(title,160) || !Valid(description,2000) || start < TodayInJordan ||
+        if (!ModelState.IsValid || !Valid(title,160) || !Valid(description,2000) || start <= TodayInJordan ||
             end < start || end.DayNumber - start.DayNumber >= 30 || capacity is < 1 or > 100 ||
             audience is not ("Local" or "Inbound" or "Both") || !Valid(pickup,200) || !Valid(dropoff,200) ||
-            !Valid(titleArabic,160) || !Valid(descriptionArabic,2000) || !Valid(pickupArabic,200) || !Valid(dropoffArabic,200) ||
             !Money(price, out var minor) || !await db.Places.AnyAsync(place => place.PlaceId == placeId && place.IsActive, ct))
             return Notice("Check the package details, future dates, pickup and price.", page: nameof(Packages));
-        var package = new AgencyPackage { PackageId = Guid.NewGuid(), AgencyId = actor.AccountId, Title = title!.Trim(),
-            Description = description!.Trim(), PlaceId = placeId, StartDate = start, EndDate = end, Capacity = capacity,
-            TitleArabic = titleArabic?.Trim(), DescriptionArabic = descriptionArabic?.Trim(),
-            PickupArabic = pickupArabic?.Trim(), DropoffArabic = dropoffArabic?.Trim(),
-            Audience = audience, MeetingPoint = pickup!.Trim(), EndPoint = dropoff!.Trim(), CurrencyCode = "JOD", PriceMinor = minor, Status = "Draft" };
+        var (texts, complete) = await DetailTexts(null, title, description, pickup, dropoff, ct);
+        var package = new AgencyPackage { PackageId = Guid.NewGuid(), AgencyId = actor.AccountId, PlaceId = placeId, StartDate = start, EndDate = end,
+            Capacity = capacity, Audience = audience, CurrencyCode = "JOD", PriceMinor = minor, Status = "Draft" };
+        Write(package, texts);
         db.AgencyPackages.Add(package);
         await db.SaveChangesAsync(ct);
+        if (!complete) return Notice(OneLanguage, package.PackageId);
         return RedirectToAction(nameof(Edit), new { id = package.PackageId });
     }
 
@@ -126,25 +126,70 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     [Authorize(Roles = "Agency")]
     [HttpPost("{id:guid}/details")]
     public async Task<IActionResult> Details(Guid id, string? title, string? description, string? audience, string? price, string? pickup,
-        string? dropoff, string? titleArabic, string? descriptionArabic, string? pickupArabic, string? dropoffArabic, CancellationToken ct)
+        string? dropoff, CancellationToken ct)
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
+        if (!Valid(title,160) || !Valid(description,2000) || audience is not ("Local" or "Inbound" or "Both") ||
+            !Valid(pickup,200) || !Valid(dropoff,200) || !Money(price, out var minor))
+            return Notice("Check the package details, pickup and price.", id);
+        // Translation can take a while, so it finishes before the package is locked for saving.
+        var saved = await db.AgencyPackages.AsNoTracking().SingleOrDefaultAsync(row => row.PackageId == id && row.AgencyId == actor.AccountId && row.Status == "Draft", ct);
+        if (saved is null) return NotFound();
+        var (texts, complete) = await DetailTexts(saved, title, description, pickup, dropoff, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var package = await Draft(id, actor.AccountId, ct);
         if (package is null) return NotFound();
-        if (!Valid(title,160) || !Valid(description,2000) || audience is not ("Local" or "Inbound" or "Both") ||
-            !Valid(pickup,200) || !Valid(dropoff,200) || !Valid(titleArabic,160) || !Valid(descriptionArabic,2000) ||
-            !Valid(pickupArabic,200) || !Valid(dropoffArabic,200) || !Money(price, out var minor))
-            return Notice("Check the package details, pickup and price.", id);
-        package.Title = title!.Trim(); package.Description = description!.Trim(); package.Audience = audience; package.PriceMinor = minor;
-        package.MeetingPoint = pickup!.Trim(); package.EndPoint = dropoff!.Trim();
-        package.TitleArabic = titleArabic!.Trim(); package.DescriptionArabic = descriptionArabic!.Trim();
-        package.PickupArabic = pickupArabic!.Trim(); package.DropoffArabic = dropoffArabic!.Trim();
+        Write(package, texts);
+        package.Audience = audience; package.PriceMinor = minor;
         package.UpdatedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return Notice("Package details saved.", id);
+        return Notice(complete ? "Package details saved." : OneLanguage, id);
+    }
+
+    /// <summary>One rule for every offer: once it is published, only its description, price and photos change.</summary>
+    [Authorize(Roles = "Agency")]
+    [HttpPost("{id:guid}/published")]
+    public async Task<IActionResult> PublishedDetails(Guid id, string? description, string? price, CancellationToken ct)
+    {
+        var actor = await Actor(ct);
+        if (actor is null) return Forbid();
+        if (!Valid(description, 2000) || !Money(price, out var minor)) return Notice("Check the description and price.", id);
+        var saved = await db.AgencyPackages.AsNoTracking().SingleOrDefaultAsync(row => row.PackageId == id && row.AgencyId == actor.AccountId && row.Status == "Published", ct);
+        if (saved is null) return NotFound();
+        if (!await PriceCovers(id, minor, ct)) return Notice(LowPrice, id);
+        var (texts, complete) = await translator.BothAsync(ct, new ServiceOfferTranslator.Field("description", description, 2000, saved.Description, saved.DescriptionArabic));
+        await db.AgencyPackages.Where(row => row.PackageId == id && row.AgencyId == actor.AccountId && row.Status == "Published")
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Description, texts["description"].English)
+                .SetProperty(row => row.DescriptionArabic, texts["description"].Arabic).SetProperty(row => row.PriceMinor, minor)
+                .SetProperty(row => row.UpdatedUtc, DateTime.UtcNow), ct);
+        return Notice(complete ? "Package details saved." : OneLanguage, id);
+    }
+
+    private const string LowPrice = "The package price does not cover its activities and Roamly's 20% commission. Raise the price per person.";
+
+    /// <summary>The package price must pay every agreed activity after Roamly's 20%, or travelers could sign and then fail to pay.</summary>
+    private async Task<bool> PriceCovers(Guid id, long price, CancellationToken ct)
+    {
+        var activities = await db.CoordinationRequests.Where(row => row.PackageId == id && row.Status == "Confirmed")
+            .Select(row => new { row.QuotedMinor, row.GroupSize, row.PerPerson }).ToListAsync(ct);
+        // One group price fixes the size of the whole booking. Otherwise every price is compared for a single traveler.
+        var travelers = activities.Where(row => !row.PerPerson).Select(row => (long)row.GroupSize).DefaultIfEmpty(1).Min();
+        return activities.Sum(row => (row.QuotedMinor ?? 0) * (row.PerPerson ? travelers : 1)) <= price * travelers * 8 / 10;
+    }
+
+    private Task<(IReadOnlyDictionary<string, ServiceOfferTranslator.Both> Texts, bool Complete)> DetailTexts(AgencyPackage? saved,
+        string? title, string? description, string? pickup, string? dropoff, CancellationToken ct) => translator.BothAsync(ct,
+            new("title", title, 160, saved?.Title, saved?.TitleArabic), new("description", description, 2000, saved?.Description, saved?.DescriptionArabic),
+            new("pickup", pickup, 200, saved?.MeetingPoint, saved?.PickupArabic), new("dropoff", dropoff, 200, saved?.EndPoint, saved?.DropoffArabic));
+
+    private static void Write(AgencyPackage package, IReadOnlyDictionary<string, ServiceOfferTranslator.Both> texts)
+    {
+        (package.Title, package.TitleArabic) = (texts["title"].English!, texts["title"].Arabic);
+        (package.Description, package.DescriptionArabic) = (texts["description"].English!, texts["description"].Arabic);
+        (package.MeetingPoint, package.PickupArabic) = (texts["pickup"].English!, texts["pickup"].Arabic);
+        (package.EndPoint, package.DropoffArabic) = (texts["dropoff"].English!, texts["dropoff"].Arabic);
     }
 
     [Authorize(Roles = "Agency")]
@@ -153,15 +198,16 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
+        var saved = await db.PackageDays.AsNoTracking().SingleOrDefaultAsync(row => row.PackageId == id && row.DayNumber == input.Number && row.Package.AgencyId == actor.AccountId, ct);
+        var (texts, complete) = await translator.BothAsync(ct,
+            new("title", Within(input.Title,160), 160, saved?.Title, saved?.TitleArabic), new("details", Within(input.Details,2000), 2000, saved?.Details, saved?.DetailsArabic),
+            new("transport", Within(input.Transport,500), 500, saved?.TransportDetails, saved?.TransportArabic), new("meals", Within(input.Meals,250), 250, saved?.Meals, saved?.MealsArabic));
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var package = await Draft(id, actor.AccountId, ct);
         if (package?.StartDate is not DateOnly start || package.EndDate is not DateOnly end) return NotFound();
         if (!ModelState.IsValid || input.Number < 1 || input.Number > end.DayNumber - start.DayNumber + 1 ||
             !Valid(input.Title,160) || !Valid(input.Details,2000) || !Valid(input.Transport,500) ||
             input.Meals?.Length > 250 || input.Hotel?.Length > 180 || input.Reference?.Length > 160 ||
-            !Valid(input.TitleArabic,160) || !Valid(input.DetailsArabic,2000) ||
-            !Valid(input.TransportArabic,500) || input.MealsArabic?.Trim().Length > 250 ||
-            (!string.IsNullOrWhiteSpace(input.Meals) && !Valid(input.MealsArabic,250)) ||
             (Any(input.Hotel, input.Reference, input.Rooms) &&
              (!Valid(input.Hotel,180) || !Valid(input.Reference,160) || input.Rooms is not (>= 1 and <= 100))) ||
             !await db.Places.AnyAsync(row => row.PlaceId == input.DestinationId && row.IsActive, ct))
@@ -175,36 +221,36 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
             return Notice("The activity request fixes this day's destination.", id);
         if (day is null) { day = new PackageDay { PackageId = id, DayNumber = input.Number }; db.PackageDays.Add(day); }
         day.DestinationId = input.DestinationId;
-        day.Title = input.Title!.Trim(); day.Details = input.Details!.Trim(); day.TransportDetails = input.Transport!.Trim();
-        day.Meals = input.Meals?.Trim(); day.HotelName = input.Hotel?.Trim();
-        day.TitleArabic = input.TitleArabic?.Trim() ?? day.TitleArabic;
-        day.DetailsArabic = input.DetailsArabic?.Trim() ?? day.DetailsArabic;
-        day.TransportArabic = input.TransportArabic?.Trim() ?? day.TransportArabic;
-        day.MealsArabic = input.MealsArabic?.Trim() ?? day.MealsArabic;
+        (day.Title, day.TitleArabic) = (texts["title"].English!, texts["title"].Arabic);
+        (day.Details, day.DetailsArabic) = (texts["details"].English!, texts["details"].Arabic);
+        (day.TransportDetails, day.TransportArabic) = (texts["transport"].English!, texts["transport"].Arabic);
+        (day.Meals, day.MealsArabic) = (texts["meals"].English, texts["meals"].Arabic);
+        day.HotelName = input.Hotel?.Trim();
         day.HotelReference = input.Reference?.Trim(); day.Rooms = input.Rooms;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return Notice("Itinerary day saved.", id);
+        return Notice(complete ? "Itinerary day saved." : OneLanguage, id);
     }
 
     [Authorize(Roles = "Agency")]
     [HttpPost("{id:guid}/request")]
     public async Task<IActionResult> RequestActivity(Guid id, Guid supplierId, short day, string? activity, TimeOnly time,
-        string? details, string? activityArabic, CancellationToken ct, bool perPerson = true)
+        string? details, CancellationToken ct, bool perPerson = true)
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
+        var (texts, _) = await translator.BothAsync(ct, new ServiceOfferTranslator.Field("activity", Within(activity,160), 160));
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var package = await Draft(id, actor.AccountId, ct);
         if (package?.StartDate is not DateOnly start || package.Capacity is not short guests) return NotFound();
         var savedDay = await db.PackageDays.SingleOrDefaultAsync(row => row.PackageId == id && row.DayNumber == day, ct);
         if (!ModelState.IsValid || day < 1 || savedDay?.DestinationId is not int placeId ||
-            !Valid(activity,160) || !Valid(activityArabic,160) || details?.Length > 1500 ||
+            !Valid(activity,160) || details?.Length > 1500 ||
             !await Partners("Supplier").AnyAsync(row => row.AccountId == supplierId, ct))
             return Notice("Choose a saved day and an available supplier.", id);
         var request = new CoordinationRequest { RequestId = Guid.NewGuid(), PackageId = id, AgencyId = actor.AccountId,
-            SupplierId = supplierId, PlaceId = placeId, Activity = activity!.Trim(), RequestDetails = details?.Trim(),
-            ActivityArabic = activityArabic?.Trim(),
+            SupplierId = supplierId, PlaceId = placeId, Activity = texts["activity"].English!, RequestDetails = details?.Trim(),
+            ActivityArabic = texts["activity"].Arabic,
             ActivityLocalTime = start.AddDays(day - 1).ToDateTime(time), GroupSize = guests, PerPerson = perPerson, CurrencyCode = "JOD", Status = "Pending" };
         db.CoordinationRequests.Add(request);
         await db.SaveChangesAsync(ct);
@@ -314,7 +360,8 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         if (package?.StartDate is not DateOnly start || package.EndDate is not DateOnly end) return NotFound();
         var days = await db.PackageDays.AsNoTracking().Where(row => row.PackageId == id).OrderBy(row => row.DayNumber).ToListAsync(ct);
         var nights = end.DayNumber - start.DayNumber;
-        if (start < TodayInJordan || days.Count != nights + 1 || days.Where((day, index) =>
+        if (start <= TodayInJordan) return Notice("The start date has come. Travelers need at least one day to sign and pay.", id);
+        if (days.Count != nights + 1 || days.Where((day, index) =>
                 day.DayNumber != index + 1 || !Valid(day.TransportDetails,500) ||
                 (index < nights && (!Valid(day.HotelName,180) || !Valid(day.HotelReference,160) || day.Rooms is not > 0))).Any())
             return Notice("Complete every day, including transport and confirmed hotels for overnight stays.", id);
@@ -323,13 +370,7 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         // The supplier's price is a promise from both sides, so travelers cannot buy the package before both have signed it.
         if (await PartnerSignatures.Missing(db, "package", id, ct))
             return Notice("You and the supplier must both sign every activity agreement before publishing.", id);
-        // The package price must pay every agreed activity after Roamly's 20%, or travelers could sign and then fail to pay.
-        var activities = await db.CoordinationRequests.Where(row => row.PackageId == id && row.Status == "Confirmed")
-            .Select(row => new { row.QuotedMinor, row.GroupSize, row.PerPerson }).ToListAsync(ct);
-        // One group price fixes the size of the whole booking. Otherwise every price is compared for a single traveler.
-        var travelers = activities.Where(row => !row.PerPerson).Select(row => (long)row.GroupSize).DefaultIfEmpty(1).Min();
-        if (activities.Count > 0 && activities.Sum(row => (row.QuotedMinor ?? 0) * (row.PerPerson ? travelers : 1)) > package.PriceMinor * travelers * 8 / 10)
-            return Notice("The package price does not cover its activities and Roamly's 20% commission. Raise the price per person.", id);
+        if (!await PriceCovers(id, package.PriceMinor, ct)) return Notice(LowPrice, id);
         if (!await AgencyPackageAvailability.ActiveAgencies(db, DateTime.UtcNow).AnyAsync(row => row.AccountId == actor.AccountId, ct))
             return Notice("Publishing requires an active agency subscription.", id);
         package.Status = "Published"; package.UpdatedUtc = DateTime.UtcNow;
@@ -424,47 +465,40 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
 
     [Authorize(Roles = "Agency")]
     [HttpPost("{id:guid}/presentation")]
-    public async Task<IActionResult> Presentation(Guid id, string? hotelCost, string? image, string? video, CancellationToken ct)
+    [RequestSizeLimit(PhotoStore.MaxOfferRequest)]
+    public async Task<IActionResult> Presentation(Guid id, IFormFile? image, IFormFile? video, bool removeImage, bool removeVideo, CancellationToken ct)
     {
         var actor = await Actor(ct);
         if (actor is null) return Forbid();
-        image = image?.Trim();
-        video = video?.Trim();
-        var amount = 0L;
-        if ((!string.IsNullOrWhiteSpace(hotelCost) && hotelCost != "0" && !Money(hotelCost, out amount)) ||
-            !SafeMedia(image) || !SafeMedia(video))
-            return Notice("Enter a valid hotel cost and HTTPS media links.", id);
-
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var package = await Draft(id, actor.AccountId, ct);
-        if (package is null) return NotFound();
-        package.HotelCostMinor = string.IsNullOrWhiteSpace(hotelCost) ? null : amount;
+        if (!await db.AgencyPackages.AnyAsync(row => row.PackageId == id && row.AgencyId == actor.AccountId && (row.Status == "Draft" || row.Status == "Published"), ct)) return NotFound();
+        var newImage = image is null ? null : await photos.SaveOfferAsync(image, ct, video: false);
+        var newVideo = video is null ? null : await photos.SaveOfferAsync(video, ct);
+        if ((image is not null && newImage is null) || (video is not null && (newVideo is null || !PhotoStore.IsVideo(newVideo))))
+        {
+            photos.DeleteOffer(newImage);
+            photos.DeleteOffer(newVideo);
+            return Notice("Choose a JPG, PNG or WebP photo under 5 MB, or an MP4 or WebM video under 20 MB.", id);
+        }
+        var replaced = new List<string>();
         var media = await db.OfferMedia.Where(row => row.PackageId == id && (row.SortOrder == 0 || row.SortOrder == 1)).ToListAsync(ct);
-        foreach (var (kind, url, slot) in new[] { ("Image", image, (short)0), ("Video", video, (short)1) })
+        foreach (var (kind, address, remove, slot) in new[] { ("Image", newImage, removeImage, (short)0), ("Video", newVideo, removeVideo, (short)1) })
         {
             var existing = media.SingleOrDefault(row => row.SortOrder == slot);
-            if (string.IsNullOrEmpty(url))
+            if (address is null && !remove) continue;
+            if (existing is not null) replaced.Add(existing.StorageKey);
+            if (address is null)
             {
                 if (existing is not null) db.Remove(existing);
                 continue;
             }
-            if (existing is null)
-            {
-                existing = new OfferMedium { PackageId = id, SortOrder = slot };
-                db.Add(existing);
-            }
+            if (existing is null) db.Add(existing = new OfferMedium { PackageId = id, SortOrder = slot });
             existing.MediaKind = kind;
-            existing.StorageKey = url;
+            existing.StorageKey = address;
         }
         await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-        return Notice("Package media and hotel cost saved.", id);
+        foreach (var address in replaced) photos.DeleteOffer(address);
+        return Notice("Photos saved.", id);
     }
-
-    private static bool SafeMedia(string? url) => string.IsNullOrEmpty(url) ||
-        (url.StartsWith("/shared/assets/img/", StringComparison.Ordinal) && !url.Contains("..")) ||
-        (url.Length <= 450 && Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-         uri.Scheme == "https" && string.IsNullOrEmpty(uri.UserInfo));
 
     [AllowAnonymous]
     [HttpGet("/jordan/packages")]
@@ -554,6 +588,8 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     }
 
     private static bool Valid(string? text, int limit) => text?.Trim() is { Length: > 0 } value && value.Length <= limit;
+    /// <summary>A text over its limit is refused by the checks, so it is not sent for translation.</summary>
+    private static string? Within(string? text, int limit) => Valid(text, limit) ? text : null;
     private static bool Any(string? hotel, string? reference, short? rooms) =>
         !string.IsNullOrWhiteSpace(hotel) || !string.IsNullOrWhiteSpace(reference) || rooms is not null;
 

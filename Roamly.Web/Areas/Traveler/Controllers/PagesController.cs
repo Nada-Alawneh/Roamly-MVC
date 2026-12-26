@@ -13,9 +13,6 @@ public sealed class PagesController : Controller
     [HttpGet("/about")]
     public IActionResult About() => View();
 
-    [HttpGet("/booking-guide")]
-    public IActionResult BookingGuide() => View();
-
     [HttpGet("/contact")]
     public IActionResult ContactUs() => View();
 

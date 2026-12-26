@@ -29,7 +29,7 @@
         heads.forEach((head, column) => {
             if (head.dataset.chosen && !(column in state.chosen) && records.some(record => record.groups[column] === head.dataset.chosen)) state.chosen[column] = head.dataset.chosen;
         });
-        const bar = make("div", "table-tools");
+        const bar = make("div", "table-tools"), top = make("div", "table-top");
         const controls = [];
 
         // One column can be shown as buttons with a count: the quickest way to what needs attention.
@@ -53,7 +53,7 @@
             });
             if (!(column in state.chosen) && names.includes(frame.dataset.tableStart)) state.chosen[column] = frame.dataset.tableStart;
             controls.push(() => buttons.forEach(([name, chip]) => chip.setAttribute("aria-pressed", String((state.chosen[column] || "") === name))));
-            frame.before(nav);
+            top.append(nav);
         });
 
         const searchLabel = make("label", "table-tools__search");
@@ -71,6 +71,8 @@
             const mode = head.dataset.filter;
             if (mode === undefined || mode === "chips") return;
             const month = mode === "month";
+            // A column kept for its filter alone leaves the table easier to read.
+            if (mode === "only") { head.hidden = true; rows.forEach(row => { row.cells[column].hidden = true; }); }
             const read = record => month ? record.values[column].slice(0, 7) : record.groups[column];
             const found = new Map();
             records.forEach(record => { if (read(record) && !found.has(read(record))) found.set(read(record), record.row.cells[column]); });
@@ -83,9 +85,16 @@
             [...found].sort(([one], [two]) => month ? two.localeCompare(one) : 0).forEach(([value, cell]) => {
                 const option = make("option", "", value);
                 option.value = value;
+                if (month && /^\d{4}-\d{2}$/.test(value)) {
+                    const name = locale => new Date(`${value}-01T12:00:00`).toLocaleDateString(locale, { month: "long", year: "numeric" });
+                    option.dataset.optionEn = name("en-GB");
+                    option.dataset.optionAr = name("ar-JO");
+                    select.append(option);
+                    return;
+                }
                 const both = cell.querySelector("[data-text-en][data-text-ar]");
-                if (both && !month) { option.dataset.optionEn = both.dataset.textEn; option.dataset.optionAr = both.dataset.textAr; }
-                else if (month || cell.querySelector("[data-user-content]")) option.dataset.userContent = "";
+                if (both) { option.dataset.optionEn = both.dataset.textEn; option.dataset.optionAr = both.dataset.textAr; }
+                else if (cell.querySelector("[data-user-content]")) option.dataset.userContent = "";
                 select.append(option);
             });
             select.addEventListener("change", () => choose(column, select.value));
@@ -98,7 +107,7 @@
         clear.type = "button";
         clear.addEventListener("click", () => { state.query = ""; state.chosen = {}; state.page = 0; show(); });
         bar.append(clear);
-        if (!short) frame.before(bar);
+        if (!short) { top.append(bar); frame.prepend(top); }
 
         // Column names, for phones where each row becomes a small card, and a button on each sortable column.
         heads.forEach((head, column) => {
@@ -204,5 +213,4 @@
         if (opener) { document.getElementById(opener.dataset.openDialog)?.showModal(); return; }
         if (event.target.closest("[data-close-dialog]") || event.target.matches("dialog.record-dialog")) event.target.closest("dialog").close();
     });
-    document.querySelectorAll('dialog.record-dialog[data-open="true"]').forEach(dialog => dialog.showModal());
 })();

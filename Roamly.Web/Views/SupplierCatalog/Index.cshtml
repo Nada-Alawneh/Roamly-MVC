@@ -25,7 +25,7 @@
     {
     <div class="account-workspace__card data-table" data-table id="service-list">
         <table>
-            <thead><tr><th scope="col" data-sort>Service</th><th scope="col" data-filter>Area</th><th scope="col" data-filter>Branch</th><th scope="col" data-sort="number">Price</th><th scope="col" data-filter="chips" data-groups="Draft|Published">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col" data-sort>Service</th><th scope="col" data-filter>Area</th><th scope="col" data-filter="only">Service type</th><th scope="col" data-sort="number">Price</th><th scope="col" data-filter="chips" data-groups="Draft|Published">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
                 @foreach (var service in Model.Services.OrderBy(row => row.Status == "Draft" ? 0 : row.Status == "Published" ? 1 : 2))
                 {
@@ -43,12 +43,11 @@
                             <form method="post" action="/supplier/publication">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="serviceId" value="@service.Id">
-                                <button type="submit" class="btn @(published ? "btn--soft" : "btn--primary")" name="publish" value="@(published ? "false" : "true")">@(published ? "Unpublish" : "Publish")</button>
+                                <button type="submit" class="btn @(published ? "btn--soft" : "btn--primary")" name="publish" value="@(published ? "false" : "true")" data-confirm-title="@(published ? "Unpublish this service?" : "Publish this service?")" data-confirm="@(published ? "Travelers no longer see it. Bookings you already have stay." : "Travelers can book it. After that, only the description, price and photo can change.")" data-confirm-yes="@(published ? "Yes, unpublish" : "Yes, publish")">@(published ? "Unpublish" : "Publish")</button>
                             </form>
                             }
-                            @if (service.RequestId is Guid requestId) { <a class="btn @(waits ? "btn--primary" : "btn--soft")" href="/hosting/@requestId">@(waits ? "Open the agreement" : "Hosting request")</a> }
-                            else if (service.Currency == "JOD") { <button type="button" class="btn btn--soft" data-open-dialog="edit-@service.Id">Edit</button> }
-                            @if (Model.Team.Any(member => member.Active && member.Branches.Contains(service.BranchId))) { <button type="button" class="btn btn--soft" data-open-dialog="team-@service.Id">Team</button> }
+                            @if (waits && service.RequestId is Guid requestId) { <a class="btn btn--primary" href="/hosting/@requestId">Sign</a> }
+                            @if (service.Currency == "JOD") { <button type="button" class="btn btn--soft" data-open-dialog="edit-@service.Id">Edit</button> }
                         </div></td>
                     </tr>
                 }
@@ -60,47 +59,29 @@
 </section>
 <section class="page-panel" id="new-service" aria-labelledby="new-service-title">
 <h2 id="new-service-title">Add service</h2>
+@if (Model.AcceptedRequests.Count > 0)
+{
+    <div class="account-workspace__card dish-queue">
+        <h3>From your local hosts</h3>
+        <ul>
+        @foreach (var request in Model.AcceptedRequests)
+        {
+            var dish = Roamly.Web.Services.Hosting.HostDetails.Find(request.Dish);
+            var sign = unsigned.Contains(request.Id);
+            <li>
+                @if (dish is not null) { <span class="dish-plate" aria-hidden="true" style="--column:@(dish.Slot % 4);--row:@(dish.Slot / 4)"></span> }
+                <div><strong offer-title="@(dish?.English ?? request.Dish)" offer-title-arabic="@dish?.Arabic"></strong>
+                    <small>@(sign ? "Sign the agreement with the host first." : "Agreed and signed. Ready to become a service.")</small></div>
+                <a class="btn @(sign ? "btn--soft" : "btn--primary")" href="@(sign ? $"/hosting/{request.Id}" : $"/supplier/dish/{request.Id}")">@(sign ? "Open the agreement" : "Turn into a service")</a>
+            </li>
+        }
+        </ul>
+    </div>
+    <h3>A new service of your own</h3>
+}
 <div class="account-workspace__card">
     @await Html.PartialAsync("_ServiceForm", (Model, (Roamly.Web.Services.Catalog.SupplierCatalogService.CatalogItem?)null))
 </div>
 <p>Prefer to describe it in your own words? <a class="btn btn--soft" href="/supplier/service-assistant">Draft a service with AI</a></p>
-@foreach (var request in Model.AcceptedRequests)
-{
-    if (unsigned.Contains(request.Id))
-    {
-        <section class="account-workspace__card">
-            <h3 data-user-content>@request.Dish</h3>
-            <p>The host accepted. You both sign the agreement, then you can turn it into a service.</p>
-            <div class="account-workspace__actions"><a class="btn btn--primary" href="/hosting/@request.Id">Open the agreement</a></div>
-        </section>
-        continue;
-    }
-    <details class="account-workspace__card">
-        <summary>Link accepted cooking request <strong data-user-content>@request.Dish</strong></summary>
-        <form method="post" action="/supplier/hosting-draft" class="account-workspace__review hosting-form">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="requestId" value="@request.Id">
-            <label>Public area
-                <select name="placeId" class="input" required>
-                    <option value="">Choose an area</option>
-                    @foreach (var place in Model.Places) { <option value="@place.PlaceId" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
-                </select>
-            </label>
-            <label>Price per person (JOD) <input name="price" class="input" type="number" min=".001" max="100000" step=".001" required></label>
-            <label>Service name <input name="title" class="input" dir="auto" required maxlength="160"></label>
-            <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" required maxlength="2000" rows="3"></textarea></label>
-            <details class="hosting-form__wide">
-                <summary>Optional translation</summary>
-                <p>Fill in the other language if you want to provide your own translation.</p>
-                <label>Service name in English <input name="titleEnglish" class="input" lang="en" dir="ltr" maxlength="160"></label>
-                <label>Service description in English <textarea name="descriptionEnglish" class="input" lang="en" dir="ltr" maxlength="2000" rows="2"></textarea></label>
-                <label>Service name in Arabic <input name="titleArabic" class="input" lang="ar" dir="rtl" maxlength="160"></label>
-                <label>Service description in Arabic <textarea name="descriptionArabic" class="input" lang="ar" dir="rtl" maxlength="2000" rows="2"></textarea></label>
-            </details>
-            <label class="hosting-form__wide">Photo link <input name="imageUrl" class="input" type="url" maxlength="450"></label>
-            <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Create linked cooking draft</button></div>
-        </form>
-    </details>
-}
 </section>
-@section Scripts { <script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script> }
+@section Scripts { <script src="/shared/js/photo-upload.js" asp-append-version="true" defer></script><script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script> }

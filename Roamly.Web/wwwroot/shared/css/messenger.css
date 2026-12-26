@@ -56,7 +56,6 @@
 .messenger__confirm { margin: auto; max-inline-size: 24rem; padding: 1.4rem; border: 1px solid #c49a49; border-radius: 1.1rem; background: #fffdf8; color: #101b30; text-align: start; }
 .messenger__confirm::backdrop { background: rgb(16 27 48 / .55); }
 .messenger__confirm :is(h2, p) { margin: 0 0 .7rem; }
-.messenger__confirm .btn--danger { background: #9b2c20; color: #fff; }
 .messenger__confirm div { display: flex; flex-wrap: wrap; gap: .6rem; }
 body:has(.messenger) :is(.workspace-footer, .site-footer, .roamly-ai-widget) { display: none !important; }
 @media (max-width: 52rem) {

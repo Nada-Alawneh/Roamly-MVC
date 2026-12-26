@@ -91,15 +91,14 @@ public sealed class HostingService(RoamlyDbContext db, PhotoStore photos)
         Cards(actorId, id).SingleOrDefaultAsync(ct);
 
     public async Task<Guid?> CreateAsync(Guid supplierId, Guid hostId, string dish, DateTime startsUtc,
-        short partySize, long feeMinor, string? notes, string? privateMeetingDetails, CancellationToken ct)
+        short partySize, long feeMinor, string? notes, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (!await ApprovedHosts().AnyAsync(host => host.AccountId == hostId, ct)) return null;
         var request = new HostingRequest
         {
             Id = Guid.NewGuid(), SupplierId = supplierId, HostId = hostId, StartsUtc = startsUtc, PartySize = partySize,
-            Dish = dish, FeeMinor = feeMinor, CurrencyCode = "JOD", Status = "Pending", DietaryNotes = notes,
-            PrivateMeetingDetails = privateMeetingDetails
+            Dish = dish, FeeMinor = feeMinor, CurrencyCode = "JOD", Status = "Pending", DietaryNotes = notes
         };
         db.HostingRequests.Add(request);
         await db.SaveChangesAsync(ct);

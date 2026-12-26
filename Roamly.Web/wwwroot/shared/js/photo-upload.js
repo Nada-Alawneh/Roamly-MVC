@@ -16,6 +16,42 @@
             return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : null;
         } catch { return null; }
     }
+    const isVideo = file => file.type.startsWith("video/");
+    // A video is sent as it is; a photo is made smaller first.
+    const prepare = file => isVideo(file) ? file : shrink(file);
+    const fits = file => file.size <= (isVideo(file) ? 20e6 : 5e6);
+
+    // One photo or video of an offer: what is chosen shows itself before it is saved.
+    document.querySelectorAll("[data-media-picker]").forEach(picker => {
+        const find = name => picker.querySelector(`[data-media-${name}]`);
+        const input = picker.querySelector("input[type=file]"), view = find("view"), remove = find("remove"), removed = find("removed"), error = find("error"), choose = find("choose");
+        input.addEventListener("change", async () => {
+            const chosen = input.files[0];
+            if (!chosen) return;
+            const known = input.accept.split(",").includes(chosen.type);
+            const file = known ? await prepare(chosen) : null;
+            error.hidden = Boolean(file && fits(file));
+            if (!error.hidden) { input.value = ""; return; }
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            input.files = transfer.files;
+            const shown = document.createElement(isVideo(file) ? "video" : "img");
+            shown.src = URL.createObjectURL(file);
+            if (isVideo(file)) shown.controls = true; else shown.alt = "";
+            view.replaceChildren(shown);
+            view.hidden = remove.hidden = false;
+            removed.value = "false";
+            choose.textContent = choose.dataset.change;
+        });
+        remove.addEventListener("click", () => {
+            input.value = "";
+            view.replaceChildren();
+            view.hidden = remove.hidden = true;
+            removed.value = "true";
+            input.focus();
+        });
+    });
+
     document.querySelectorAll("[data-photo-input]").forEach(input => {
         const list = input.dataset.photoList && document.getElementById(input.dataset.photoList);
         const limit = Number(input.dataset.photoLimit) || 1;
@@ -41,7 +77,12 @@
             }));
         }
         input.addEventListener("change", async () => {
-            const chosen = (await Promise.all([...input.files].map(shrink))).filter(Boolean);
+            const chosen = (await Promise.all([...input.files].map(prepare))).filter(Boolean);
+            const error = input.form.querySelector("[data-photo-error]");
+            if (error) {
+                error.hidden = chosen.length > 0 && chosen.every(fits) && chosen.reduce((sum, file) => sum + file.size, 0) < 34e6;
+                if (!error.hidden) { input.value = ""; return; }
+            }
             // A file this browser cannot open as a photo is left to the server, which explains what to choose.
             if (chosen.length === 0 && input.hasAttribute("data-photo-submit")) { if (input.files.length) input.form.submit(); return; }
             photos = limit === 1 ? chosen.slice(-1) : [...photos, ...chosen].slice(0, limit);

@@ -6,8 +6,8 @@ public static class RoamlyHelp
     {
         ("Supplier", false) => "Open Services to add a service as a draft and publish it. Sign new requests in Service bookings, and send your price to travel agencies in Agency activity requests. Choose a host by her dishes in Local hosts and send her a request, then follow her answer in Hosting requests.",
         ("Supplier", true) => "من «الخدمات» أضف خدمة كمسودة وانشرها. من «حجوزات الخدمات» وقّع الطلبات الجديدة، ومن «طلبات الأنشطة من المكاتب» ابعث سعرك للمكتب. واختار مضيفة من «المضيفات المحليات» حسب أكلاتها وابعثلها طلب، وتابع الرد من «طلبات الاستضافة».",
-        ("Agency", false) => "Open Packages to create a package, fill in its days with transport and hotels, agree activity prices with suppliers, then publish. Sign new bookings in Package reservations, and Package conversations holds traveler questions.",
-        ("Agency", true) => "من «الباقات» أنشئ باقة وعبّي أيامها مع النقل والفنادق، واتفق مع المزوّدين على أسعار الأنشطة، وبعدها انشرها. وقّع الحجوزات الجديدة من «حجوزات الباقات»، واستفسارات المسافرين بمحادثات الباقات.",
+        ("Agency", false) => "Open Packages to create a package, fill in its days with transport and hotels, agree activity prices with suppliers, then publish. Sign new bookings in Package reservations, and answer travelers in Package change requests.",
+        ("Agency", true) => "من «الباقات» أنشئ باقة وعبّي أيامها مع النقل والفنادق، واتفق مع المزوّدين على أسعار الأنشطة، وبعدها انشرها. وقّع الحجوزات الجديدة من «حجوزات الباقات»، ورد على المسافرين من «طلبات تعديل الباقات».",
         ("Host", false) => "Open My requests to see the dish, date, guests and your fee. Accept it, decline it, or ask the supplier a question on the same page.",
         ("Host", true) => "افتحي «طلباتي» لتشوفي الطبخة والموعد وعدد الضيوف وأجرك. من نفس الصفحة بتوافقي أو بتعتذري أو بتسألي المزوّد.",
         ("Admin", false) => "Open Accounts and approvals to review applications, or Refund requests to decide on refunds for confirmed bookings. Use Billing and receipts for payment records.",

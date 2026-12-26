@@ -55,7 +55,6 @@
 .pay-dialog h2 { margin: 0; font-size: 1.2rem; }
 .pay-dialog__actions { display: grid; gap: .5rem; margin-block-start: 1rem; }
 
-.next-steps h2 { margin-block-start: 0; }
 
 
 /* The card on the payment screen */
@@ -100,8 +99,8 @@
 @media (max-width: 44rem) { .booking-head { grid-template-columns: minmax(0, 1fr); } .booking-head > img { inline-size: 100%; block-size: 9rem; min-block-size: 0; } .booking-head > div { grid-column: 1; } .pay-card__face { max-inline-size: none; } }
 @media (prefers-reduced-motion: reduce) { .pay-wait__route .ico { animation: none; } }
 .booking-head__link { color: #f5ce76; font-weight: 700; }
-/* The next step and its button sit on one line. */
-.next-steps { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem 1rem; }
-.next-steps h2 { grid-column: 1 / -1; margin: 0; }
-.next-steps .checkout-steps, .next-steps .account-workspace__actions { margin: 0; }
-@media (max-width: 60rem) { .next-steps { grid-template-columns: minmax(0, 1fr); } }
+.plan-renew { margin-block: 1rem; }
+.plan-renew > summary { display: inline-flex; align-items: center; min-block-size: 44px; padding: .5rem 1.1rem; border: 1px solid #c49a49; border-radius: 10px; background: #fff6e2; color: #101b30; font-weight: 700; cursor: pointer; list-style: none; }
+.plan-renew > summary::-webkit-details-marker { display: none; }
+.plan-renew > summary:hover { background: #f5ce76; }
+.booking-deadline { margin: 0 0 .75rem; color: #74490c; font-weight: 700; }

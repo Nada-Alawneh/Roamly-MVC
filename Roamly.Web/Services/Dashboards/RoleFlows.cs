@@ -83,13 +83,13 @@ public static class RoleFlows
             "Agency" => (T("Package reservations", "حجوزات الباقات"), "/agency/bookings"),
             _ => (T("My Trips", "رحلاتي"), "/jordan/my-trips")
         };
-        return new("booking", T("A booking", "الحجز"), T("Signing and payment must finish within 24 hours.", "التوقيع والدفع لازم يخلصوا خلال 24 ساعة."),
+        return new("booking", T("A booking", "الحجز"), T("Signing and payment must finish within 24 hours, and before 8 in the morning of the visit day.", "التوقيع والدفع لازم يخلصوا خلال 24 ساعة، وقبل الساعة 8 الصبح بيوم الزيارة."),
         [
-            new("Traveler", T("Reserve", "الحجز"), T("See the seats left, choose the date and number of guests, then review the total.", "معرفة المقاعد المتاحة واختيار التاريخ وعدد الأشخاص ومراجعة المبلغ."),
+            new("Traveler", T("Reserve", "الحجز"), T("See the seats left, choose a date from tomorrow on and the number of guests, then review the total.", "معرفة المقاعد المتاحة واختيار تاريخ من بكرا وطالع وعدد الأشخاص ومراجعة المبلغ."),
                 Status: T("Payment pending", "بانتظار الدفع")),
             new("Traveler", T("The traveler signs the agreement", "توقيع المسافر على الاتفاقية"), T("Read the terms and sign on screen.", "قراءة الشروط والتوقيع على الشاشة.")),
             new(seller, sellerName, T("The same agreement, signed by the other side.", "نفس الاتفاقية، بيوقعها الطرف التاني."), role == "Traveler" ? null : page.Item1, role == "Traveler" ? null : page.Item2,
-                Otherwise: T("Not finished in 24 hours: the reservation expires. The traveler can also cancel before paying.", "إذا ما خلصت خلال 24 ساعة: بينتهي الحجز. والمسافر بيقدر يلغي قبل الدفع.")),
+                Otherwise: T("Not finished in time: the reservation expires. The traveler can also cancel before paying.", "إذا ما خلصت بالوقت: بينتهي الحجز. والمسافر بيقدر يلغي قبل الدفع.")),
             new("Traveler", T("Pay the total", "دفع المبلغ"), T("One payment for the whole booking.", "دفعة وحدة لكل الحجز."), Status: T("Confirmed", "مؤكّد")),
             new("Roamly", T("Invoices and transfer", "الفواتير والتحويل"), T("The traveler gets an invoice. 80% is recorded for the provider and 20% is Roamly's commission.", "المسافر بتوصله فاتورة. 80% بتتسجل لمقدّم الخدمة و20% عمولة روملي."),
                 T("Billing and receipts", "الفواتير والإيصالات"), "/billing", T("Transferred", "تم التحويل"))
@@ -114,7 +114,7 @@ public static class RoleFlows
             T("Rejected: the host writes the reason.", "إذا انرفض: المضيفة بتكتب السبب.")),
         new(role, T("Both sign the agreement", "توقيع الطرفين على الاتفاقية"), T("The supplier and the host each sign. The dish is sold only after that.", "المزوّد والمضيفة كل واحد بيوقّع، والأكلة ما بتنباع إلا بعدها."),
             role == "Host" ? T("My requests", "طلباتي") : T("Hosting requests", "طلبات الاستضافة"), "/hosting"),
-        new("Supplier", T("Publish the cooking experience", "نشر تجربة الطبخ"), T("The supplier sells it as a service, or gives it to a travel agency inside a package. The host pays nothing and receives the full fee.", "المزوّد بيعرضها كخدمة لحالها، أو بيعطيها لمكتب ضمن باقة. المضيفة ما بتدفع إشي وأجرها كامل."),
+        new("Supplier", T("Publish the cooking experience", "نشر تجربة الطبخ"), T("The supplier sets a price above the host's fee. After Roamly's 20%, the rest is the supplier's profit. It is sold as a service, or given to a travel agency inside a package. The host pays nothing and receives the full fee.", "المزوّد بيحط سعر أعلى من أجر المضيفة، وبعد نسبة روملي 20% الباقي ربحه. بيعرضها كخدمة لحالها، أو بيعطيها لمكتب ضمن باقة. المضيفة ما بتدفع إشي وأجرها كامل."),
             role == "Supplier" ? T("Services", "الخدمات") : null, role == "Supplier" ? "/supplier" : null, T("Published", "منشورة"))
     ]);
 
@@ -130,14 +130,14 @@ public static class RoleFlows
     private static Flow PackageChange(string role) => new("change", T("Changing a package", "تعديل باقة"), T("Before booking, when the traveler wants something different.", "قبل الحجز، لما المسافر بده إشي مختلف."),
     [
         new("Traveler", T("Ask for a change", "طلب تعديل"), T("From the package card, write what you want.", "من بطاقة الباقة، اكتب شو بدك."), Status: T("Waiting for the agency", "بانتظار المكتب")),
-        new("Agency", T("Send an offer", "إرسال عرض"), T("The new arrangements and price.", "الترتيب الجديد والسعر."), T("Package conversations", "محادثات الباقات"), "/package-changes", T("Offer sent", "تم إرسال العرض")),
+        new("Agency", T("Send an offer", "إرسال عرض"), T("The new arrangements and price.", "الترتيب الجديد والسعر."), T("Package change requests", "طلبات تعديل الباقات"), "/package-changes", T("Offer sent", "تم إرسال العرض")),
         new("Traveler", T("Accept the offer and book it", "قبول العرض وحجزه"), T("Then signing and payment as in any booking.", "بعدها التوقيع والدفع زي أي حجز."),
-            role == "Traveler" ? T("Package conversations", "محادثات الباقات") : null, role == "Traveler" ? "/package-changes" : null, T("Accepted", "مقبول"))
+            role == "Traveler" ? T("Package change requests", "طلبات تعديل الباقات") : null, role == "Traveler" ? "/package-changes" : null, T("Accepted", "مقبول"))
     ]);
 
     private static Flow Refund(string role) => new("refund", T("A refund", "استرداد المبلغ"), T("When a confirmed and paid booking cannot go ahead.", "إذا تعذّر تنفيذ حجز مؤكد ومدفوع."),
     [
-        new(role == "Admin" ? "Traveler" : role, T("Request the refund", "طلب الاسترداد"), T("The traveler or the provider writes the reason.", "المسافر أو مقدّم الخدمة بيكتب السبب."), Status: T("Refund requested", "طلب استرداد")),
+        new(role == "Admin" ? "Traveler" : role, T("Request the refund", "طلب الاسترداد"), T("The traveler or the provider writes the reason, until one week after the trip.", "المسافر أو مقدّم الخدمة بيكتب السبب، لحد أسبوع بعد الرحلة."), Status: T("Refund requested", "طلب استرداد")),
         new("Admin", T("Decide", "القرار"), T("The admin approves or declines the request.", "الأدمن بيوافق أو بيرفض الطلب."), role == "Admin" ? T("Refund requests", "طلبات الاسترداد") : null, role == "Admin" ? "/refunds" : null,
             T("Refunded", "تم الاسترداد"), T("Declined: the booking stays confirmed.", "إذا انرفض: الحجز بيضل مؤكد.")),
         new("Roamly", T("Cancel and record", "الإلغاء والتسجيل"), T("The booking is cancelled, the full amount is refunded, the transfers are reversed and a refund receipt is issued.", "الحجز بينلغي، المبلغ كامل بيرجع، التحويلات بتنعكس، وبيطلع إيصال استرداد."), Status: T("Cancelled", "ملغي"))

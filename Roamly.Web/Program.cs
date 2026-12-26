@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Roamly.Web.Services.Agreements;
 using Roamly.Web.Services.Payments;
 using Roamly.Web.Services.AI;
@@ -40,7 +41,6 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) }));
 });
 builder.Services.AddMemoryCache();
-builder.Services.AddScoped<JordanLocationService>();
 builder.Services.AddScoped<HostingService>();
 builder.Services.AddSingleton<Roamly.Web.Services.Media.PhotoStore>();
 builder.Services.AddScoped<SupplierCatalogService>();
@@ -94,6 +94,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/sign-in";
     options.Cookie.HttpOnly = true;
+    // An approved partner who has not paid yet is already signed in: their workspace opens from the subscription page.
+    var toSignIn = options.Events.OnRedirectToLogin;
+    options.Events.OnRedirectToLogin = async context =>
+    {
+        if (HttpMethods.IsGet(context.Request.Method) && (await context.HttpContext.AuthenticateAsync("Roamly.Applicant")).Succeeded)
+            context.Response.Redirect("/subscriptions");
+        else await toSignIn(context);
+    };
 });
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddTransient<SmtpIdentityEmailSender>();

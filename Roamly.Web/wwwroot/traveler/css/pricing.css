@@ -30,12 +30,6 @@
 
 .plan-card__name { font-size: 24px; line-height: 32px; font-weight: 900; }
 
-.plan-card__desc {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--slate-500);
-}
-
 .plan-card__price {
   display: flex;
   align-items: baseline;
@@ -65,9 +59,6 @@
 
 .plan-card__features i { color: var(--emerald-500); font-size: 12px; }
 
-.plan-card__features .is-off { color: var(--slate-600); }
-.plan-card__features .is-off i { color: var(--slate-600); }
-
 .plan-card__cta { margin-top: 24px; padding: 14px; font-size: 14px; line-height: 20px; }
 
 /* Highlighted Pro plan */
@@ -80,37 +71,13 @@
 }
 
 .plan-card--featured .plan-card__name { color: var(--white); }
-.plan-card--featured .plan-card__desc { color: var(--slate-300); }
 .plan-card--featured .plan-card__price { border-color: var(--slate-800); }
 .plan-card--featured .plan-card__amount { color: var(--amber-500); }
 .plan-card--featured .plan-card__unit { color: var(--slate-300); }
 .plan-card--featured .plan-card__features li { color: var(--slate-200); }
 .plan-card--featured .plan-card__features i { color: var(--amber-500); }
 
-.plan-card__ribbon {
-  position: absolute;
-  top: -15px;
-  right: 33px;
-  padding: 6px 16px;
-  border-radius: var(--radius-full);
-  background: var(--brand);
-  box-shadow: var(--shadow-md);
-  color: var(--slate-900);
-  font-size: 12px;
-  line-height: 15px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-
 /* Comparison table */
-
-
-
-
-
-
-
 
 @media (max-width: 1000px) {
   .plans { grid-template-columns: minmax(0, 1fr); max-width: 480px; margin-inline: auto; width: 100%; }

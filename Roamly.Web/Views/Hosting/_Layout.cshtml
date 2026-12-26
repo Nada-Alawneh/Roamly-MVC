@@ -14,21 +14,21 @@
     {
         groups.Add((null, [(home, "My dashboard")]));
         groups.Add(("My work", [("/supplier", "Services"), ("/supplier/bookings", "Service bookings"),
-            ("/agency/supplier", "Agency activity requests"), ("/supplier/team", "Service team")]));
+            ("/agency/supplier", "Agency activity requests")]));
         groups.Add(("Local hosting", [("/hosting/hosts", "Local hosts"), ("/hosting", "Hosting requests")]));
     }
     else if (agency)
     {
         groups.Add((null, [(home, "My dashboard")]));
         groups.Add(("My work", [("/agency/packages", "Packages"), ("/agency/bookings", "Package reservations"),
-            ("/package-changes", "Package conversations")]));
+            ("/package-changes", "Package change requests")]));
     }
     else if (admin)
     {
         groups.Add((null, [(home, "My dashboard")]));
         groups.Add(("Accounts and records", [("/admin/account-reviews", "Accounts and approvals"), ("/admin/cases", "Case overview")]));
     }
-    else if (host) groups.Add((null, [(home, "My dashboard"), ("/hosting", "My requests"), ("/inbox", "My messages"), ("/earnings", "My earnings"), ("/hosting/profile", "My profile"), ("/assistant", "Roamly helper")]));
+    else if (host) groups.Add((null, [(home, "My dashboard"), ("/hosting", "My requests"), ("/inbox", "My messages"), ("/billing", "My earnings"), ("/hosting/profile", "My profile"), ("/assistant", "Roamly helper")]));
     else if (!applicant) groups.Add((null, [("/jordan/my-trips", "My trips")]));
     // Every working account can read its own steps right under its first page.
     if (!applicant && groups.Count > 0) groups[0].Links.Insert(1, ("/flow-chart", "Flow chart"));
@@ -40,7 +40,6 @@
         // Working accounts open their messages from the account menu, so the sidebar does not repeat them.
         if (!grouped) messages.Add(("/inbox", "Messages"));
         if (!applicant) messages.Add(("/assistant", "AI assistant"));
-        if (partner) money.Add(("/earnings", "My transfers"));
         if (admin) money.Add(("/refunds", "Refund requests"));
         if (!applicant) money.Add(("/billing", "Billing and receipts"));
         if (partner) money.Add(("/subscriptions", "Manage subscription"));
@@ -50,8 +49,8 @@
     string IconOf(string link) => link switch
     {
         "/flow-chart" => "steps", "/supplier" or "/agency/packages" => "box", "/supplier/bookings" or "/agency/bookings" or "/jordan/my-trips" => "ticket",
-        "/agency/supplier" => "handshake", "/supplier/team" or "/hosting/hosts" or "/admin/account-reviews" => "people", "/hosting" => "home",
-        "/package-changes" or "/inbox" => "message", "/admin/cases" => "file", "/earnings" => "money", "/billing" => "file", "/subscriptions" => "card",
+        "/agency/supplier" => "handshake", "/hosting/hosts" or "/admin/account-reviews" => "people", "/hosting" => "home",
+        "/package-changes" or "/inbox" => "message", "/admin/cases" => "file", "/billing" => host ? "money" : "file", "/subscriptions" => "card",
         "/refunds" => "refund", "/hosting/profile" => "user", "/assistant" => "spark", _ => "chart"
     };
     var path = Context.Request.Path;
@@ -87,6 +86,7 @@
     @await RenderSectionAsync("Styles", required: false)
     <script src="/shared/js/identity-session.js" defer></script>
     <script src="/shared/js/page-flow.js" asp-append-version="true" defer></script>
+    <script src="/shared/js/confirm-action.js" asp-append-version="true" defer></script>
     <script src="/shared/js/data-table.js" asp-append-version="true" defer></script>
     <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script>
     <script src="/shared/js/i18n.js" asp-append-version="true" defer></script>
@@ -99,7 +99,7 @@
     <aside id="workspace-sidebar" class="role-workspace__rail" data-workspace-rail>
         <header class="role-workspace__brand">
             <a href="@home" aria-label="Roamly">
-                <img src="~/shared/assets/img/logo-motion.svg" asp-append-version="true" width="190" height="62" alt="Roamly">
+                <img class="roamly-mark--dark" src="~/shared/assets/img/logo-motion.svg" asp-append-version="true" width="190" height="62" alt="Roamly">
             </a>
             <strong>@roleTitle</strong>
         </header>

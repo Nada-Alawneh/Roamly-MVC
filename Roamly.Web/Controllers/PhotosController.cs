@@ -16,6 +16,10 @@ public sealed class PhotosController(PhotoStore photos, RoamlyDbContext db, User
     [HttpGet("avatars/{name}")]
     public IActionResult Avatar(string name) => Photo(photos.AvatarPath(name));
 
+    // The photo or video of an offer is public, like the offer itself.
+    [HttpGet("offers/{name}")]
+    public IActionResult Offer(string name) => Photo(photos.OfferPath(name));
+
     // Food photos are for the suppliers who choose a host, the team that reviews her, and the host herself.
     [HttpGet("food/{host:guid}/{name}")]
     public async Task<IActionResult> Food(Guid host, string name)
@@ -50,6 +54,6 @@ public sealed class PhotosController(PhotoStore photos, RoamlyDbContext db, User
         if (path is null) return NotFound();
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers.CacheControl = "private, max-age=86400";
-        return PhysicalFile(path, PhotoStore.ContentType(path));
+        return PhysicalFile(path, PhotoStore.ContentType(path), enableRangeProcessing: true);
     }
 }

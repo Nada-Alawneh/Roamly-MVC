@@ -15,14 +15,14 @@
             @foreach (var item in package.Media.Take(1))
             {
                 if (item.Kind == "Image") { <img src="@item.Url" alt="" loading="lazy" referrerpolicy="no-referrer"> }
-                if (item.Kind == "Video") { <video src="@item.Url" aria-label="Offer video" controls preload="none"></video> }
+                if (item.Kind == "Video") { <video src="@item.Url" aria-label="Offer video" controls playsinline preload="metadata"></video> }
             }
         </div>
         <h2 data-text-en="@package.Title" data-text-ar="@(package.TitleArabic ?? "باقة سياحية")">@package.Title</h2>
         <p><span data-text-en="@package.Place" data-text-ar="@package.ArabicPlace">@package.Place</span> · <span dir="auto" data-user-content>@package.Agency</span></p>
         <p><time datetime="@package.Start.ToString("yyyy-MM-dd")">@package.Start.ToString("yyyy-MM-dd")</time> – <time datetime="@package.End.ToString("yyyy-MM-dd")">@package.End.ToString("yyyy-MM-dd")</time></p>
         <dl class="account-workspace__request-details">
-            <div><dt>Price per person</dt><dd>@price.ToString($"F{package.Digits}") @package.Currency</dd></div>
+            <div><dt>Price per person</dt><dd>@Price.Amount(price) @package.Currency</dd></div>
             @if (seats is not null) { <div><dt>Available seats</dt><dd data-text-en="@seats.English" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(seats.Arabic)">@seats.English</dd></div> }
         </dl>
         @if (selection is not null) { @await Html.PartialAsync("_PlanOfferTerms", selection) }
@@ -35,7 +35,7 @@
                 @foreach (var item in package.Media.Skip(1))
                 {
                     if (item.Kind == "Image") { <img src="@item.Url" alt="" loading="lazy" referrerpolicy="no-referrer"> }
-                    if (item.Kind == "Video") { <video src="@item.Url" aria-label="Offer video" controls preload="none"></video> }
+                    if (item.Kind == "Video") { <video src="@item.Url" aria-label="Offer video" controls playsinline preload="metadata"></video> }
                 }
                 </div>
             }
@@ -66,7 +66,7 @@
             <button type="button" class="btn btn--primary" disabled data-text-en="@seats!.English" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(seats.Arabic)">@seats.English</button>
                 @if (seats.Mine) { <a class="btn btn--soft" href="/jordan/my-trips">Open my booking</a> }
         }
-        else
+        else if (User.Identity?.IsAuthenticated != true || User.IsInRole("Traveler"))
         {
         <a class="btn btn--primary" href="@(selection?.BookingPath ?? Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString($"/jordan/reserve/package/{package.Id}", "returnTo", Context.Request.Path + Context.Request.QueryString))">Book package</a>
         }

@@ -15,7 +15,7 @@
         }
         else if (item.MediaUrl is not null && item.MediaKind == "Video")
         {
-            <video src="@item.MediaUrl" controls preload="none" aria-label="Offer video"></video>
+            <video src="@item.MediaUrl" controls playsinline preload="metadata" aria-label="Offer video"></video>
         }
         else if (Roamly.Web.Services.Itineraries.JordanStops.AreaOf(item.Place, item.Governorate)?.Image is string areaImage)
         {
@@ -38,7 +38,7 @@
             </details>
             <dl class="account-workspace__request-details">
                 @if (seats is not null) { <div><dt>Available seats</dt><dd data-text-en="@seats.English" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(seats.Arabic)">@seats.English</dd></div> }
-                <div><dt>Price</dt><dd>@amount.ToString($"F{item.Digits}") @item.Currency / <span>@item.PricingUnit</span></dd></div>
+                <div><dt>Price</dt><dd>@Price.Amount(amount) @item.Currency / <span>@item.PricingUnit</span></dd></div>
             </dl>
             @if (selection is not null) { @await Html.PartialAsync("_PlanOfferTerms", selection) }
             <div class="account-workspace__actions catalog-actions">
@@ -47,7 +47,7 @@
                 <button type="button" class="btn btn--primary" disabled data-text-en="@seats!.English" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(seats.Arabic)">@seats.English</button>
                 @if (seats.Mine) { <a class="btn btn--soft" href="/jordan/my-trips">Open my booking</a> }
             }
-            else if (item.Capacity > 0 && item.PriceMinor > 0)
+            else if (item.Capacity > 0 && item.PriceMinor > 0 && (User.Identity?.IsAuthenticated != true || User.IsInRole("Traveler")))
             {
                 <a class="btn btn--primary" href="@(selection?.BookingPath ?? Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString($"/jordan/reserve/service/{item.Id}", "returnTo", Context.Request.Path + Context.Request.QueryString))">Book experience</a>
             }

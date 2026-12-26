@@ -33,19 +33,13 @@
   box-shadow: -6px 6px currentColor, 6px -6px currentColor;
   transform: rotate(45deg);
 }
-.account-workspace__brand .roamly-stitch,
-.sidebar-top .roamly-stitch { margin-inline: auto; margin-block-start: 3px; }
-.account-workspace__brand img { object-fit: contain; }
-.account-workspace__heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-body.sidebar-collapsed .sidebar-top .roamly-stitch { display: none; }
 
 /* Anything the visitor presses looks like a button. No underlined links anywhere on the site. */
 :root:root a, :root:root a:hover, :root:root button, :root:root button:hover,
 :root:root a strong, :root:root a:hover strong { text-decoration: none; }
-:root:root :is(.text-link, .moments__all, .trip-toolbar__remove, .community-mention, .rx-link, .jordan-next, .roamly-film-dialog__source,
-  .auth-switch button, .auth-options > a, .auth-recovery__card a:not(.btn, .auth-submit), #application-inbox-link a, .missing-list a),
+:root:root :is(.text-link, .moments__all, .community-mention, .roamly-film-dialog__source, .auth-switch button, .auth-options > a, .auth-recovery__card a:not(.btn, .auth-submit), #application-inbox-link a, .missing-list a),
 :root:root :is(.account-workspace__content > p, .account-workspace__card, .account-workspace__card p) > a:not([class]),
-:root:root .workspace-footer a, :root:root .board-card > h2 > a {
+:root:root .workspace-footer a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -60,11 +54,9 @@ body.sidebar-collapsed .sidebar-top .roamly-stitch { display: none; }
   font-weight: 700;
   line-height: 1.3;
 }
-:root:root :is(.text-link, .moments__all, .community-mention, .rx-link, .jordan-next, .roamly-film-dialog__source,
-  .auth-switch button, .auth-options > a, .auth-recovery__card a:not(.btn, .auth-submit), #application-inbox-link a, .missing-list a):hover,
+:root:root :is(.text-link, .moments__all, .community-mention, .roamly-film-dialog__source, .auth-switch button, .auth-options > a, .auth-recovery__card a:not(.btn, .auth-submit), #application-inbox-link a, .missing-list a):hover,
 :root:root :is(.account-workspace__content > p, .account-workspace__card, .account-workspace__card p) > a:not([class]):hover,
-:root:root .workspace-footer a:hover, :root:root .board-card > h2 > a:hover { border-color: #c49a49; background: #f5dfb4; }
-:root:root .trip-toolbar__remove { margin-inline-start: auto; border-color: #e7c3bd; background: #fdf3f1; color: #9b2c20; }
+:root:root .workspace-footer a:hover { border-color: #c49a49; background: #f5dfb4; }
 :root:root .booking-head__link {
   display: inline-flex;
   align-items: center;

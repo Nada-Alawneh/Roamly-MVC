@@ -13,7 +13,7 @@ using Roamly.Web.Services.Catalog;
 
 namespace Roamly.Web.Controllers;
 
-[Authorize(Roles = "Traveler,Supplier,Agency,Host,Admin")]
+[Authorize(Roles = "Traveler,Supplier,Agency,Host")]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("agreements")]
