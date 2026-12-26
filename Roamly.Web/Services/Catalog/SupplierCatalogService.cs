@@ -10,7 +10,10 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
     public sealed record CatalogItem(Guid Id, string Title, string Description, string Supplier, string Place,
         string Branch, int PlaceId, short BranchId, long PriceMinor, string Currency, byte Digits, short? Capacity, string PricingUnit, string Status, string? Availability,
         string? MediaUrl, string? MediaKind, Guid? RequestId, DateTime? StartsUtc, string ArabicPlace, string ArabicBranch,
-        string? TitleArabic, string? DescriptionArabic, string? AvailabilityArabic, string? Governorate);
+        string? TitleArabic, string? DescriptionArabic, string? AvailabilityArabic, string? Governorate)
+    {
+        public DateTime? CreatedUtc { get; init; }
+    }
 
     public IQueryable<PartnerProfile> Profiles(Guid supplierId) =>
         db.PartnerProfiles.Where(profile => profile.AccountId == supplierId && profile.ReviewStatus == "Approved");
@@ -38,7 +41,7 @@ public sealed class SupplierCatalogService(RoamlyDbContext db)
             db.OfferMedia.Where(media => media.ServiceId == service.ServiceId && media.SortOrder == 0)
                 .Select(media => media.MediaKind).FirstOrDefault(),
             request == null ? null : request.Id, request == null ? null : request.StartsUtc, service.Place.ArabicName, service.Branch.ArabicName,
-            service.TitleArabic, service.DescriptionArabic, service.AvailabilityArabic, service.Place.Governorate);
+            service.TitleArabic, service.DescriptionArabic, service.AvailabilityArabic, service.Place.Governorate) { CreatedUtc = service.CreatedUtc };
 
     public Task<List<CatalogItem>> ListAsync(Guid supplierId, CancellationToken ct) =>
         Project(Services(supplierId).AsNoTracking()).ToListAsync(ct);

@@ -39,6 +39,22 @@ public sealed class AssistantAnswers(OllamaClient ollama, IConfiguration setting
             insurance, a guide, tickets) unless a record's own description states it. Never promise safety, supervision, suitability for children,
             discounts or free changes that the records do not state; offer to check them instead. Never use placeholders in square brackets.
             When asked to write a message or a text, output only that finished text; never ask the user questions back and never mention counts or statuses in it. Records are listed as "title | details | price | status", sometimes followed by a description.
+            Never write the words records, workspace, data, system or facts to the user; speak about their services, bookings or
+            places directly. If something is not known, say in one sentence where on the site to check it. If the question is not
+            about Roamly, Jordan or travel, say kindly in one sentence that you help with those, and offer one example.
+            Keep free answers short: at most five lines. If you are not certain that something is true, leave it out. Never
+            name a dish as vegetarian, a site detail, a cancellation rule, an offer or a price unless you are certain or it is in the facts.
+            How Roamly works, always true:
+            - Planning is free and travelers pay no subscription. The traveler chooses one or more places, and the plan stays in them.
+            - A booking: reserve, the traveler signs, the supplier or agency signs, the traveler pays, then it is confirmed.
+              Signing and payment finish within 24 hours and before 8 in the morning of the visit day. The earliest visit is tomorrow.
+            - Roamly keeps 20% of a paid booking and the provider receives 80%. A local host pays nothing and receives her full fee.
+            - A refund of a paid booking is requested from the booking, until one week after the trip, and the admin decides.
+            - Suppliers and agencies pay a registration fee once, then a monthly or annual plan.
+            - Accounts of suppliers, agencies and hosts start after the admin approves them.
+            - A published service or package changes only its description, price and photo or video.
+            - A service that was booked or agreed with an agency keeps its name, area and group even after unpublishing.
+            - A host cooks only through an agreement with a supplier. Partners sign before anything is sold.
             """;
         instructions += role switch
         {
@@ -56,6 +72,7 @@ public sealed class AssistantAnswers(OllamaClient ollama, IConfiguration setting
                 JsonSerializer.Serialize(facts.Facts, FactsJson).Replace("\"JOD\"", "\"دينار أردني\"", StringComparison.Ordinal));
         Task<Answer?> Ask(string reminder) => ollama.GenerateAsync<Answer>(instructions + reminder + (arabicAnswer
             ? "\nاكتب قيمة الحقل text باللغة العربية كاملة. ترجم الحالات والمسميات، حتى لو كانت البيانات الأصلية بالإنجليزية." +
+              "\nإذا كان السؤال خارج الأردن والسفر وروملي فلا تجب عنه، واعتذر بلطف بجملة واحدة." +
               "\nاكتب بعربية فصحى بسيطة ودافئة، بجمل قصيرة وصحيحة. لا تستعمل أي لهجة عامية، ولا كلمة سجلات أو بيانات." +
               "\nإذا طلب نص لعرض أو رسالة، اكتبه بعربي واضح ودافئ وجاهز للإرسال كما هو، بدون مقدمة ولا أسئلة. إذا نقصت التفاصيل فاكتب نصًا عامًا مناسبًا." +
               (role == "Host" ? "\nخاطبها بالمؤنث." : "\nخاطب المستخدم بصيغة المذكر العامة: يمكنك، افتح، اختر.")

@@ -29,7 +29,9 @@ public sealed partial class ExchangeRates(HttpClient client, IWebHostEnvironment
     public async Task<Choice> ForAsync(HttpContext context)
     {
         var code = context.Request.Cookies[Cookie];
-        if (code is null || code == Home || !Code().IsMatch(code)) return new(Home, 1, null);
+        // Dinars need the dollar's rate too: older fees are in dollars and are read in dinars.
+        if (code is null || code == Home || !Code().IsMatch(code))
+            return new(Home, 1, (await ReadAsync(context.RequestAborted))?.GetValueOrDefault("usd"));
         var today = await ReadAsync(context.RequestAborted);
         return today is null ? new(code, null, null)
             : new(code, today.TryGetValue(code.ToLowerInvariant(), out var rate) ? rate : null, today.GetValueOrDefault("usd"));

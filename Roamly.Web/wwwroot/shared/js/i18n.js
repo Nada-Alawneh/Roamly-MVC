@@ -174,8 +174,10 @@
   // Prices are stored and paid in Jordanian dinars. In another currency they are worked out from the day's rate, for reading.
   const currencyMenu = document.querySelector("[data-currency]");
   const currency = { code: currencyMenu?.dataset.code || "JOD", rate: Number(currencyMenu?.dataset.rate), dollar: Number(currencyMenu?.dataset.dollar) };
-  currency.active = currency.code !== "JOD" && currency.rate > 0;
-  currency.digits = currency.active ? new Intl.NumberFormat("en", { style: "currency", currency: currency.code }).resolvedOptions().maximumFractionDigits : 3;
+  // In dinars only dollar amounts change; in another currency both do.
+  const home = currency.code === "JOD";
+  currency.active = currency.rate > 0 && (!home || currency.dollar > 0);
+  currency.digits = home ? 2 : currency.active ? new Intl.NumberFormat("en", { style: "currency", currency: currency.code }).resolvedOptions().maximumFractionDigits : 3;
   function currencyName(code, language) {
     try { return new Intl.DisplayNames([language === "ar" ? "ar" : "en"], { type: "currency" }).of(code); } catch { return code; }
   }
@@ -185,13 +187,16 @@
       if (code === currency.code) return match;
       const rate = code === "JOD" ? currency.rate : currency.dollar > 0 ? currency.rate / currency.dollar : 0;
       if (!rate) return match;
-      const amount = (Number(number.replace(/,/g, "")) * rate).toLocaleString("en-US", { minimumFractionDigits: currency.digits, maximumFractionDigits: currency.digits });
-      const shown = amount + " " + (lang === "ar" ? currencyName(currency.code, "ar") : currency.code);
+      const value = Number(number.replace(/,/g, "")) * rate;
+      // Whole dinars are written without decimals, like the other prices on the site.
+      const digits = home && Math.round(value * 100) % 100 === 0 ? 0 : currency.digits;
+      const amount = value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      const shown = amount + " " + (lang === "ar" && !home ? currencyName(currency.code, "ar") : currency.code);
       // Where money is paid or was paid, the dinar amount stays and the other currency follows it.
       return exact ? match + " (≈ " + shown + ")" : shown;
     });
   }
-  // The assistant answers in dinars; the chosen currency follows each amount.
+  // The chosen currency follows each amount the assistant names: dinars, or a fee in dollars when dinars are chosen.
   const answered = new WeakMap();
   function priceAnswers() {
     if (!currency.active) return;
@@ -200,9 +205,10 @@
       while (walker.nextNode()) {
         const node = walker.currentNode;
         if (answered.get(node) === node.nodeValue || node.nodeValue.includes("≈")) continue;
-        const priced = node.nodeValue.replace(/(\d[\d,]*(?:\.\d+)?)\s*(?:JOD|د\.أ\.?|دينار(?: أردني)?)/g, (match, number) => {
-          const amount = (Number(number.replace(/,/g, "")) * currency.rate).toLocaleString("en-US", { maximumFractionDigits: currency.digits });
-          return match + " (≈ " + amount + " " + (/[A-Z]/.test(match) ? currency.code : currencyName(currency.code, "ar")) + ")";
+        const named = home ? /(\d[\d,]*(?:\.\d+)?)\s*(?:USD|دولار(?: أمريكي)?)/g : /(\d[\d,]*(?:\.\d+)?)\s*(?:JOD|د\.أ\.?|دينار(?: أردني)?)/g;
+        const priced = node.nodeValue.replace(named, (match, number) => {
+          const amount = (Number(number.replace(/,/g, "")) * (home ? 1 / currency.dollar : currency.rate)).toLocaleString("en-US", { maximumFractionDigits: currency.digits });
+          return match + " (≈ " + amount + " " + (/[A-Z]/.test(match) ? currency.code : home ? "د.أ." : currencyName(currency.code, "ar")) + ")";
         });
         answered.set(node, priced);
         if (priced !== node.nodeValue) node.nodeValue = priced;
@@ -516,7 +522,7 @@
       localeMenu.querySelector("summary").focus();
     });
   }
-  if (currency.active) document.querySelectorAll("[data-currency-note]").forEach(note => { note.hidden = false; });
+  if (currency.active && !home) document.querySelectorAll("[data-currency-note]").forEach(note => { note.hidden = false; });
   apply();
 })();
 

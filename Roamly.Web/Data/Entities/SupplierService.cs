@@ -50,4 +50,7 @@ public partial class SupplierService
 
 
     public virtual PartnerProfile Supplier { get; set; } = null!;
+
+    /// <summary>When the record was added, so lists show the newest first. Empty for records made before it was kept.</summary>
+    public DateTime? CreatedUtc { get; set; }
 }

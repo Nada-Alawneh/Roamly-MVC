@@ -1,0 +1,25 @@
+@model Roamly.Web.Services.Catalog.ChatOffers.Form
+@using Roamly.Web.Services.Agreements
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Send an offer";
+    ViewData.SetBack($"/inbox/{Model.ConversationId}", "Back to the chat");
+    var tomorrow = BookingDesk.Today.AddDays(1).ToString("yyyy-MM-dd");
+    var listed = Model.Service.PriceMinor / 1000m;
+}
+<header class="workspace-page-heading"><div><h1>Send an offer</h1>
+    <p><span>For</span> <bdi data-user-content>@Model.TravelerName</bdi> · <span data-text-en="@Model.Service.Title" data-text-ar="@(Model.Service.TitleArabic ?? Model.Service.Title)">@Model.Service.Title</span></p></div></header>
+<div class="account-workspace__card">
+<form method="post" action="/offers/new/@Model.ConversationId" class="account-workspace__review hosting-form">
+    @Html.AntiForgeryToken()
+    <label>Date <input class="input" type="date" name="date" min="@tomorrow" value="@Model.FixedDate?.ToString("yyyy-MM-dd")" required readonly="@(Model.FixedDate is not null)"></label>
+    <label>Travelers <input class="input" type="number" name="party" min="1" max="@Model.Service.Capacity" value="@Model.FixedParty" required readonly="@(Model.FixedParty is not null)"></label>
+    <label>Total price for the group (JOD) <input class="input" type="number" name="total" min="@((Model.LowestMinor / 1000m).ToString(System.Globalization.CultureInfo.InvariantCulture))" max="100000" step="0.001" required>
+        @if (Model.LowestMinor > 1) { <small><span>Lowest total for this group:</span> <bdi>@Price.Text(Model.LowestMinor, 3, "JOD")</bdi></small> }
+        else { <small><span>Your listed price:</span> <bdi>@Price.Amount(listed) JOD</bdi></small> }</label>
+    <label>How long is the offer valid? <select class="input" name="validHours"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">72 hours</option><option value="168">7 days</option></select></label>
+    <label class="hosting-form__wide">What does the traveler get? <textarea class="input" name="note" rows="3" maxlength="1000" dir="auto" required></textarea></label>
+    @if (Model.FixedDate is not null) { <p class="hosting-form__wide">The date and group stay as agreed with your host.</p> }
+    <div class="hosting-form__wide"><button class="btn btn--primary" type="submit" data-confirm-title="Send this offer?" data-confirm="The traveler can reserve it at once with this price." data-confirm-yes="Yes, send">Send the offer</button></div>
+</form>
+</div>

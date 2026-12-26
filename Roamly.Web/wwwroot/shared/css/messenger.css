@@ -15,6 +15,7 @@
 .messenger__list a[aria-current] { background: #f5dfb4; }
 .messenger__who, .messenger__side { display: grid; gap: .15rem; min-inline-size: 0; }
 .messenger__who strong { font-weight: 700; justify-self: start; max-inline-size: 100%; }
+.messenger__role { color: #7a5a14; font-size: .8rem; }
 .messenger__preview { overflow: hidden; color: #5a6272; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
 .is-unread .messenger__preview { color: #101b30; font-weight: 700; }
 .messenger__side { justify-items: end; color: #5a6272; font-size: .78rem; }

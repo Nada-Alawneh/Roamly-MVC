@@ -62,4 +62,7 @@ public partial class CoordinationRequest
     public virtual PartnerProfile Supplier { get; set; } = null!;
 
     public virtual SupplierService? SupplierService { get; set; }
+
+    /// <summary>When the record was added, so lists show the newest first. Empty for records made before it was kept.</summary>
+    public DateTime? CreatedUtc { get; set; }
 }

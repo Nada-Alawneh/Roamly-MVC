@@ -5,6 +5,8 @@
     // Services and accepted cooking requests that still miss a signature.
     var unsigned = ViewData["Unsigned"] as HashSet<Guid> ?? [];
     var inPackage = ViewData["InPackage"] as HashSet<Guid> ?? [];
+    var packaged = ViewData["Packaged"] as HashSet<Guid> ?? [];
+    var deletable = ViewData["Deletable"] as HashSet<Guid> ?? [];
 }
 <header class="workspace-page-heading">
     <div><h1 data-text-en="Services" data-text-ar="الخدمات">Services</h1><p>Save the service as a draft, check it, then publish it for travelers.</p></div>
@@ -25,18 +27,19 @@
     {
     <div class="account-workspace__card data-table" data-table id="service-list">
         <table>
-            <thead><tr><th scope="col" data-sort>Service</th><th scope="col" data-filter>Area</th><th scope="col" data-filter="only">Service type</th><th scope="col" data-sort="number">Price</th><th scope="col" data-filter="chips" data-groups="Draft|Published">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col" data-sort>Service</th><th scope="col" data-filter>Area</th><th scope="col" data-filter="only">Service type</th><th scope="col" data-sort="number">Price</th><th scope="col" data-filter="chips" data-groups="Draft|Published">Status</th><th scope="col" data-filter="only">Sold as</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
-                @foreach (var service in Model.Services.OrderBy(row => row.Status == "Draft" ? 0 : row.Status == "Published" ? 1 : 2))
+                @foreach (var service in Model.Services.OrderByDescending(row => row.CreatedUtc).ThenBy(row => row.Status == "Draft" ? 0 : row.Status == "Published" ? 1 : 2))
                 {
                     var published = service.Status == "Published";
                     var waits = unsigned.Contains(service.Id);
                     <tr id="service-@service.Id">
                         <td><div class="data-table__name">@if (service.MediaUrl is not null && service.MediaKind == "Image") { <img src="@service.MediaUrl" alt="" loading="lazy"> }<strong offer-title="@service.Title" offer-title-arabic="@service.TitleArabic"></strong></div></td>
                         <td><span data-text-en="@service.Place" data-text-ar="@service.ArabicPlace">@service.Place</span></td>
-                        <td><span data-text-en="@service.Branch" data-text-ar="@service.ArabicBranch">@service.Branch</span></td>
+                        <td>@{ var type = Model.Branches.First(branch => branch.BranchId == service.BranchId).Category; }<span data-text-en="@type.EnglishName" data-text-ar="@type.ArabicName">@type.EnglishName</span></td>
                         <td data-value="@service.PriceMinor"><bdi class="data-table__money">@Roamly.Web.Services.Agreements.BookingDesk.Money(service.PriceMinor, service.Digits, service.Currency)</bdi> <small>@service.PricingUnit</small></td>
                         <td data-group="@service.Status"><span class="@StatusTone.Of(service.Status)">@service.Status</span>@if (waits) { <span class="chip chip--act">Waiting for signatures</span> }@if (inPackage.Contains(service.Id)) { <span class="chip">Inside a package</span> }</td>
+                        <td>@(published ? packaged.Contains(service.Id) ? "On its own and in a package" : "On its own only" : packaged.Contains(service.Id) ? "In a package only" : "Not on sale")</td>
                         <td class="data-table__actions"><div>
                             @if (published || (!waits && !inPackage.Contains(service.Id)))
                             {
@@ -48,6 +51,14 @@
                             }
                             @if (waits && service.RequestId is Guid requestId) { <a class="btn btn--primary" href="/hosting/@requestId">Sign</a> }
                             @if (service.Currency == "JOD") { <button type="button" class="btn btn--soft" data-open-dialog="edit-@service.Id">Edit</button> }
+                            @if (deletable.Contains(service.Id))
+                            {
+                            <form method="post" action="/supplier/delete">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="serviceId" value="@service.Id">
+                                <button type="submit" class="btn btn--soft" data-confirm-title="Delete this draft?" data-confirm="The service and its photo are removed for good.">Delete</button>
+                            </form>
+                            }
                         </div></td>
                     </tr>
                 }

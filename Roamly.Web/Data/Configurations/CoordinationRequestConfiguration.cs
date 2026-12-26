@@ -8,6 +8,7 @@ public sealed class CoordinationRequestConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<CoordinationRequest> entity)
     {
+        entity.Property(row => row.CreatedUtc).HasPrecision(3).HasDefaultValueSql("(sysutcdatetime())");
         entity.HasKey(e => e.RequestId).HasName("PK__Coordina__33A8517A3DCC4AC3");
 
         entity.ToTable("CoordinationRequests", "roamly", table =>

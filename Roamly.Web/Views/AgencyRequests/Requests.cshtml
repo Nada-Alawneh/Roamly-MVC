@@ -1,0 +1,29 @@
+@model List<Roamly.Web.Services.Catalog.SupplierInquiries.Row>
+@using Roamly.Web.Services.Agreements
+@using Roamly.Web.Services.Catalog
+@{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "My supplier requests"; }
+<header class="workspace-page-heading"><div><h1>My supplier requests</h1><p>What you asked suppliers for, and where each request stands.</p></div><a class="btn btn--primary" href="/agency/suppliers">New request</a></header>
+@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No requests yet. Choose a supplier and ask for what your package needs.", "/agency/suppliers", "See suppliers")); return; }
+<div class="account-workspace__card data-table" data-table id="supplier-requests">
+    <table>
+        <thead><tr><th scope="col" data-sort>Request</th><th scope="col" data-filter="only" data-always="">Destination</th><th scope="col" data-sort>Date and time</th><th scope="col" data-sort="number">Guests</th><th scope="col" data-sort="number">Price</th>
+            <th scope="col" data-filter="only" data-always="" data-groups="@BookingDesk.DateGroups">Date</th><th scope="col" data-filter="always" data-groups="@SupplierInquiries.Groups" data-always="@SupplierInquiries.Groups">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+            @foreach (var row in Model)
+            {
+                var request = row.Request;
+                var (status, group) = row.Show(true);
+                <tr id="inquiry-@request.Id">
+                    <td><div class="data-table__name"><div><strong offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></strong><small data-user-content>@row.Supplier</small></div></div></td>
+                    <td><span data-text-en="@row.Place" data-text-ar="@row.PlaceArabic">@row.Place</span></td>
+                    <td data-value="@request.LocalTime.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@request.LocalTime.ToString("yyyy-MM-dd HH:mm")</time></td>
+                    <td data-value="@request.GroupSize"><bdi>@request.GroupSize</bdi></td>
+                    <td data-value="@(request.QuotedMinor ?? 0)"><bdi class="data-table__money">@(request.QuotedMinor is long minor ? Price.Text(minor, 3, "JOD") : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
+                    <td>@BookingDesk.DateGroup(DateOnly.FromDateTime(request.LocalTime))</td>
+                    <td data-group="@group"><span class="@(group == "Price received" ? "chip chip--act" : StatusTone.Of(status))">@status</span></td>
+                    <td class="data-table__actions"><div><a class="btn @(group == "Price received" ? "btn--primary" : "btn--soft")" href="/agency/requests/@request.Id">@(group == "Price received" ? "Review" : "Open")</a></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

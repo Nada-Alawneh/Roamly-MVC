@@ -22,10 +22,11 @@
     {
     <div class="account-workspace__card data-table" data-table id="package-list">
         <table>
-            <thead><tr><th scope="col" data-sort>Package</th><th scope="col" data-filter="only">Destination</th><th scope="col" data-sort data-filter="month">Dates</th><th scope="col" data-sort="number">Price per person</th><th scope="col" data-sort="number">Group</th>
-                <th scope="col" data-filter="chips" data-groups="Draft|Published|Ended">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col" data-sort>Package</th><th scope="col" data-filter="only">Destination</th><th scope="col" data-sort>Dates</th><th scope="col" data-sort="number">Price per person</th><th scope="col" data-sort="number">Group</th>
+                <th scope="col" data-filter="only" data-groups="@Roamly.Web.Services.Agreements.BookingDesk.DateGroups" data-always="">Date</th>
+                <th scope="col" data-filter="always" data-groups="Published|Draft|Ended" data-always="Published|Draft|Ended">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
-                @foreach (var package in Model.Packages.OrderBy(row => row.Status == "Draft" ? 0 : 1).ThenBy(row => row.StartDate))
+                @foreach (var package in Model.Packages.OrderByDescending(row => row.CreatedUtc).ThenBy(row => row.Status == "Draft" ? 0 : 1).ThenBy(row => row.StartDate))
                 {
                     var status = Roamly.Web.Services.Catalog.AgencyPackageAvailability.StatusOf(package);
                     var photo = package.OfferMedia.Where(row => row.MediaKind == "Image").OrderBy(row => row.SortOrder).FirstOrDefault()?.StorageKey;
@@ -35,6 +36,7 @@
                         <td data-value="@package.StartDate?.ToString("yyyy-MM-dd")"><time dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd")</time>@if (package.EndDate > package.StartDate) { <small><span>to</span> <time dir="ltr">@package.EndDate?.ToString("yyyy-MM-dd")</time></small> }</td>
                         <td data-value="@package.PriceMinor"><bdi class="data-table__money">@Price.Text(package.PriceMinor, 3, package.CurrencyCode)</bdi></td>
                         <td data-value="@package.Capacity"><bdi>@package.Capacity</bdi></td>
+                        <td data-group="@(package.StartDate is DateOnly day ? Roamly.Web.Services.Agreements.BookingDesk.DateGroup(day) : null)">@(package.StartDate is DateOnly when ? Roamly.Web.Services.Agreements.BookingDesk.DateGroup(when) : null)</td>
                         <td><span class="@StatusTone.Of(status)">@status</span></td>
                         <td class="data-table__actions"><div><a class="btn @(package.Status == "Draft" ? "btn--primary" : "btn--soft")" href="/agency/@package.PackageId">@(package.Status == "Draft" ? "Continue" : "Open")</a></div></td>
                     </tr>
@@ -52,7 +54,7 @@
 <fieldset class="form-part hosting-form__wide">
     <legend><span class="form-part__number" dir="ltr" data-user-content>1</span> <span>Destination, dates and group</span></legend>
     <label class="hosting-form__wide">Main destination
-        <select class="input" name="placeId" required>
+        <select class="input" name="placeId" required data-hotel-place>
             <option value="">Choose a destination</option>
             @foreach (var place in Model.Places) { <option value="@place.PlaceId" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
         </select>
@@ -61,6 +63,7 @@
     <label>End date <input class="input" type="date" name="end" min="@Roamly.Web.Services.Agreements.BookingDesk.Today.AddDays(1).ToString("yyyy-MM-dd")" required></label>
     <label>Maximum travelers <input class="input" name="capacity" type="number" min="1" max="100" required></label>
     <label>Who is it for? <select class="input" name="audience"><option value="Both">Everyone</option><option value="Local">From within Jordan</option><option value="Inbound">Arriving from abroad</option></select></label>
+    <div class="hosting-form__wide account-workspace__actions"><a class="btn btn--soft" data-hotel-link href="https://www.google.com/maps/search/?api=1&query=Hotels+in+Jordan" target="_blank" rel="noopener noreferrer">See hotels on Google Maps</a><span>You write the hotel of each night in the next step.</span></div>
     <p class="hosting-form__wide">You cannot change the destination, dates or group size after this step.</p>
 </fieldset>
 <fieldset class="form-part hosting-form__wide">
@@ -76,4 +79,4 @@
 </form>
 </div>
 </section>
-@section Scripts { <script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script> }
+@section Scripts { <script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script><script src="/shared/js/agency-hotels.js" asp-append-version="true" defer></script> }

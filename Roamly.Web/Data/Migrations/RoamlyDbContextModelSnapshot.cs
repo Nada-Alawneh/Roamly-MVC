@@ -345,6 +345,12 @@ namespace Roamly.Web.Data.Migrations
                     b.Property<short?>("Capacity")
                         .HasColumnType("smallint");
 
+                    b.Property<DateTime?>("CreatedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -1172,6 +1178,12 @@ namespace Roamly.Web.Data.Migrations
                     b.Property<long?>("BudgetMinor")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("CreatedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -1424,6 +1436,12 @@ namespace Roamly.Web.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("CreatedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -1456,6 +1474,9 @@ namespace Roamly.Web.Data.Migrations
                     b.Property<short>("PartySize")
                         .HasColumnType("smallint");
 
+                    b.Property<int?>("PlaceId")
+                        .HasColumnType("int");
+
                     b.Property<string>("PrivateMeetingDetails")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1483,6 +1504,8 @@ namespace Roamly.Web.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CurrencyCode");
+
+                    b.HasIndex("PlaceId");
 
                     b.HasIndex("SupplierId");
 
@@ -1724,6 +1747,9 @@ namespace Roamly.Web.Data.Migrations
                     b.Property<string>("HotelName")
                         .HasMaxLength(180)
                         .HasColumnType("nvarchar(180)");
+
+                    b.Property<long?>("HotelRateMinor")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("HotelReference")
                         .HasMaxLength(160)
@@ -2219,6 +2245,158 @@ namespace Roamly.Web.Data.Migrations
                     b.ToTable("ServiceBranches", "roamly");
                 });
 
+            modelBuilder.Entity("Roamly.Web.Data.Entities.ServiceOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("(newsequentialid())");
+
+                    b.Property<Guid?>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<short>("PartySize")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateOnly>("ServiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("TotalMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TravelerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Withdrawn")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("ConversationId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("TravelerId");
+
+                    b.ToTable("ServiceOffers", "roamly", t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiceOffers_1", "PartySize > 0");
+
+                            t.HasCheckConstraint("CK_ServiceOffers_2", "TotalMinor > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Roamly.Web.Data.Entities.SupplierInquiry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("(newsequentialid())");
+
+                    b.Property<string>("Activity")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("ActivityArabic")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<Guid>("AgencyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Answer")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
+
+                    b.Property<short>("GroupSize")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime>("LocalTime")
+                        .HasPrecision(0)
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("PerPerson")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PlaceId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("QuoteExpiresUtc")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<long?>("QuotedMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(12)");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgencyId");
+
+                    b.HasIndex("PlaceId");
+
+                    b.HasIndex("RequestId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("SupplierId", "Status");
+
+                    b.ToTable("SupplierInquiries", "roamly", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupplierInquiries_1", "GroupSize > 0");
+
+                            t.HasCheckConstraint("CK_SupplierInquiries_2", "Status IN ('Pending','Quoted','Declined','Cancelled','Added')");
+                        });
+                });
+
             modelBuilder.Entity("Roamly.Web.Data.Entities.SupplierService", b =>
                 {
                     b.Property<Guid>("ServiceId")
@@ -2239,6 +2417,12 @@ namespace Roamly.Web.Data.Migrations
 
                     b.Property<short?>("Capacity")
                         .HasColumnType("smallint");
+
+                    b.Property<DateTime?>("CreatedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("(sysutcdatetime())");
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
@@ -3042,6 +3226,11 @@ namespace Roamly.Web.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("Roamly.Web.Data.Entities.Place", null)
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Roamly.Web.Data.Entities.Account", null)
                         .WithMany()
                         .HasForeignKey("SupplierId")
@@ -3246,6 +3435,63 @@ namespace Roamly.Web.Data.Migrations
                         .HasConstraintName("FK__ServiceBr__Categ__778AC167");
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Roamly.Web.Data.Entities.ServiceOffer", b =>
+                {
+                    b.HasOne("Roamly.Web.Data.Entities.Booking", null)
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Roamly.Web.Data.Entities.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Roamly.Web.Data.Entities.SupplierService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Roamly.Web.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("TravelerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Roamly.Web.Data.Entities.SupplierInquiry", b =>
+                {
+                    b.HasOne("Roamly.Web.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Roamly.Web.Data.Entities.Place", null)
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Roamly.Web.Data.Entities.CoordinationRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Roamly.Web.Data.Entities.SupplierService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Roamly.Web.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Roamly.Web.Data.Entities.SupplierService", b =>

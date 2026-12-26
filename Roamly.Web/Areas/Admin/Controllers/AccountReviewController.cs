@@ -26,7 +26,7 @@ public sealed class AccountReviewController(RoamlyDbContext db, UserManager<Roam
         var everyone = await Load(db.Accounts.AsNoTracking(), cancellationToken);
         ViewData["ReviewRole"] = role;
         ViewData["ReviewStatus"] = status;
-        return View(new AccountList(everyone.OrderByDescending(row => row.Status == "Pending").ThenBy(row => row.Role).ThenBy(row => row.Name).ToList(),
+        return View(new AccountList(everyone.OrderByDescending(row => row.Joined).ToList(),
             everyone.Count, everyone.GroupBy(row => row.Role).ToDictionary(group => group.Key, group => group.Count()),
             everyone.GroupBy(row => row.Status).ToDictionary(group => group.Key, group => group.Count())));
     }

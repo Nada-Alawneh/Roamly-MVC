@@ -76,22 +76,24 @@ else
 @foreach (var plan in Model.Plans.OrderBy(plan => plan.EndDate < today).ThenBy(plan => plan.EndDate < today ? -plan.StartDate?.DayNumber : plan.StartDate?.DayNumber))
 {
     var place = plan.TripPlanStops.OrderBy(stop => stop.StopNumber).FirstOrDefault()?.Place;
-    var area = place is null ? null : JordanStops.AreaOf(place.EnglishName, place.Governorate);
     var (length, people) = (ItineraryDay.DayCount(plan.TripPlanDays.Count), ItineraryDay.TravelerCount(plan.Travelers));
-    var others = plan.TripPlanDays.OrderBy(day => day.DayNumber).Select(day => ItineraryDay.Read(day.Details).Area).OfType<JordanStops.Area>().Distinct().ToList();
+    var days = plan.TripPlanDays.OrderBy(day => day.DayNumber).Select(day => ItineraryDay.Read(day.Details)).ToList();
+    var others = days.Select(day => day.Area).OfType<JordanStops.Area>().Distinct().ToList();
+    var area = others.FirstOrDefault() ?? (place is null ? null : JordanStops.AreaOf(place.EnglishName, place.Governorate));
+    var name = ItineraryDay.PlacesName(days) ?? (place?.EnglishName ?? plan.Title, place?.ArabicName ?? plan.Title);
     var (state, stateClass) = plan.EndDate < today ? ("Past trip", "is-past") : plan.StartDate <= today ? ("Happening now", "is-now") : ("Coming up", "is-next");
     <article class="trip-card @stateClass" data-search-record>
         <img src="/shared/assets/img/jordan/chapters/@(area?.Image ?? "wadi-rum.jpg")" alt="" loading="lazy">
         <div class="trip-card__body">
             <span class="trip-card__state">@state</span>
-            <h3 data-search-text data-text-en="@(place?.EnglishName ?? plan.Title)" data-text-ar="@(place?.ArabicName ?? plan.Title)">@(place?.EnglishName ?? plan.Title)</h3>
+            <h3 data-search-text data-text-en="@name.English" data-text-ar="@name.Arabic">@name.English</h3>
             @if (plan.StartDate is DateOnly start && plan.EndDate is DateOnly end)
             {
                 var range = ItineraryDay.DateRange(start, end);
                 <p data-search-text data-text-en="@range.English" data-text-ar="@range.Arabic">@range.English</p>
             }
             <p><span data-text-en="@length.English" data-text-ar="@length.Arabic">@length.English</span> · <span data-text-en="@people.English" data-text-ar="@people.Arabic">@people.English</span></p>
-            @if (others.Count > 1)
+            @if (others.Count > 3)
             {
                 <p class="trip-card__route" data-search-text data-text-en="@string.Join(" · ", others.Select(row => row.English))" data-text-ar="@string.Join(" · ", others.Select(row => row.Arabic))">@string.Join(" · ", others.Select(row => row.English))</p>
             }

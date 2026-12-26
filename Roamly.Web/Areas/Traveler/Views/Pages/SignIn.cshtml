@@ -63,7 +63,7 @@
             <div class="auth-photo">
               <ul class="photo-strip" id="host-photo"></ul>
               <label class="photo-drop"><i class="fa-solid fa-camera" aria-hidden="true"></i><span>Add your photo</span><small>Optional. Guests feel welcome when they see you.</small>
-                <input class="sr-only" type="file" name="host.photo" accept="image/jpeg,image/png,image/webp" data-photo-input data-photo-list="host-photo"></label>
+                <input class="sr-only" type="file" name="host.photo" accept="image/*" data-photo-input data-photo-list="host-photo"></label>
             </div>
             <label class="auth-field"><span>Where is your home?</span><select class="input" name="host.placeId" required>
               <option value="" data-option-en="Choose your area" data-option-ar="اختاري منطقتك">Choose your area</option>
@@ -77,7 +77,7 @@
             <div class="auth-photo">
               <ul class="photo-strip" id="host-food"></ul>
               <label class="photo-drop"><i class="fa-solid fa-images" aria-hidden="true"></i><span>Add photos of your food</span><small>Up to 6 photos. You can add them later too.</small>
-                <input class="sr-only" type="file" name="host.foodPhotos" multiple accept="image/jpeg,image/png,image/webp" data-photo-input data-photo-list="host-food" data-photo-limit="6"></label>
+                <input class="sr-only" type="file" name="host.foodPhotos" multiple accept="image/*" data-photo-input data-photo-list="host-food" data-photo-limit="6"></label>
             </div>
           </div>
           <div class="auth-part" data-part="days" hidden>

@@ -20,7 +20,7 @@
     else if (agency)
     {
         groups.Add((null, [(home, "My dashboard")]));
-        groups.Add(("My work", [("/agency/packages", "Packages"), ("/agency/bookings", "Package reservations"),
+        groups.Add(("My work", [("/agency/packages", "Packages"), ("/agency/suppliers", "Suppliers"), ("/agency/requests", "My supplier requests"), ("/agency/bookings", "Package reservations"),
             ("/package-changes", "Package change requests")]));
     }
     else if (admin)
@@ -49,7 +49,7 @@
     string IconOf(string link) => link switch
     {
         "/flow-chart" => "steps", "/supplier" or "/agency/packages" => "box", "/supplier/bookings" or "/agency/bookings" or "/jordan/my-trips" => "ticket",
-        "/agency/supplier" => "handshake", "/hosting/hosts" or "/admin/account-reviews" => "people", "/hosting" => "home",
+        "/agency/supplier" or "/agency/requests" => "handshake", "/hosting/hosts" or "/agency/suppliers" or "/admin/account-reviews" => "people", "/hosting" => "home",
         "/package-changes" or "/inbox" => "message", "/admin/cases" => "file", "/billing" => host ? "money" : "file", "/subscriptions" => "card",
         "/refunds" => "refund", "/hosting/profile" => "user", "/assistant" => "spark", _ => "chart"
     };
@@ -87,6 +87,8 @@
     <script src="/shared/js/identity-session.js" defer></script>
     <script src="/shared/js/page-flow.js" asp-append-version="true" defer></script>
     <script src="/shared/js/confirm-action.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="/shared/css/date-picker.css" asp-append-version="true">
+    <script src="/shared/js/date-picker.js" asp-append-version="true" defer></script>
     <script src="/shared/js/data-table.js" asp-append-version="true" defer></script>
     <script src="/shared/js/translations-ar.js" asp-append-version="true" defer></script>
     <script src="/shared/js/i18n.js" asp-append-version="true" defer></script>

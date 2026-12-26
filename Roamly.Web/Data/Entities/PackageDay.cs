@@ -18,6 +18,8 @@ public partial class PackageDay
     public string? HotelName { get; set; }
     public string? HotelReference { get; set; }
     public short? Rooms { get; set; }
+    /// <summary>What the hotel asked for one room for this night, in thousandths of a dinar.</summary>
+    public long? HotelRateMinor { get; set; }
 
     public virtual ICollection<CoordinationRequest> CoordinationRequests { get; set; } = new List<CoordinationRequest>();
 

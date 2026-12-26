@@ -15,11 +15,9 @@
         const rows = [...(body?.rows || [])];
         if (!rows.length) return;
         const heads = [...table.tHead.rows[0].cells];
-        // A short list needs no search, filters or counts: it is already readable at a glance.
-        const short = rows.length < 6 && !heads.some(head => head.dataset.chosen);
         const size = Number(frame.dataset.tableSize) || 8;
         const key = frame.id || `table-${order}`;
-        const saved = !short && history.state?.tables?.[key] || {};
+        const saved = history.state?.tables?.[key] || {};
         const state = { page: saved.page || 0, query: saved.query || "", chosen: saved.chosen || {}, sort: saved.sort || null };
         const valueOf = (row, column) => row.cells[column].dataset.value ?? row.cells[column].textContent.trim();
         const records = rows.map(row => ({ row, values: heads.map((_, column) => valueOf(row, column)),
@@ -34,11 +32,11 @@
 
         // One column can be shown as buttons with a count: the quickest way to what needs attention.
         heads.forEach((head, column) => {
-            if (short || head.dataset.filter !== "chips") return;
+            if (head.dataset.filter !== "chips") return;
             const known = (head.dataset.groups || "").split("|").filter(Boolean);
             const names = [...new Set([...known, ...records.map(record => record.groups[column])])]
                 .filter(name => records.some(record => record.groups[column] === name));
-            if (names.length < 2) return;
+            if (!names.length) return;
             const nav = make("div", "table-chips");
             nav.setAttribute("role", "group");
             nav.setAttribute("aria-label", head.textContent.trim());
@@ -76,7 +74,10 @@
             const read = record => month ? record.values[column].slice(0, 7) : record.groups[column];
             const found = new Map();
             records.forEach(record => { if (read(record) && !found.has(read(record))) found.set(read(record), record.row.cells[column]); });
-            if (found.size < 2) return;
+            // Choices named in "data-always" are offered even with nothing in them.
+            (head.dataset.always || "").split("|").filter(name => name && !found.has(name)).forEach(name => found.set(name, null));
+            // Every marked column keeps its filter, so a table looks the same however many records it has.
+            if (!found.size) return;
             const label = make("label"), select = make("select", "input");
             label.append(make("span", "", month ? "Month" : head.textContent.trim()), select);
             const all = make("option", "", "All");
@@ -92,11 +93,24 @@
                     select.append(option);
                     return;
                 }
-                const both = cell.querySelector("[data-text-en][data-text-ar]");
+                const both = cell?.querySelector("[data-text-en][data-text-ar]");
                 if (both) { option.dataset.optionEn = both.dataset.textEn; option.dataset.optionAr = both.dataset.textAr; }
-                else if (cell.querySelector("[data-user-content]")) option.dataset.userContent = "";
+                else if (cell?.querySelector("[data-user-content]")) option.dataset.userContent = "";
                 select.append(option);
             });
+            if (!month) {
+                const known = (head.dataset.groups || "").split("|");
+                const sort = () => {
+                    const options = [...select.options].slice(1);
+                    const shown = option => (document.documentElement.lang === "ar" ? option.dataset.optionAr : "") || option.textContent;
+                    options.sort((one, two) => known.length > 1 ? known.indexOf(one.value) - known.indexOf(two.value)
+                        : shown(one).localeCompare(shown(two), document.documentElement.lang || "en"));
+                    select.append(...options);
+                    select.value = state.chosen[column] || "";
+                };
+                sort();
+                document.addEventListener("roamly:languagechange", () => setTimeout(sort));
+            }
             select.addEventListener("change", () => choose(column, select.value));
             controls.push(() => { select.value = state.chosen[column] || ""; });
             head.dataset.reads = month ? "month" : "";
@@ -107,7 +121,8 @@
         clear.type = "button";
         clear.addEventListener("click", () => { state.query = ""; state.chosen = {}; state.page = 0; show(); });
         bar.append(clear);
-        if (!short) { top.append(bar); frame.prepend(top); }
+        top.append(bar);
+        frame.prepend(top);
 
         // Column names, for phones where each row becomes a small card, and a button on each sortable column.
         heads.forEach((head, column) => {

@@ -34,18 +34,12 @@
         @if (activeUntil is DateTime active) { <div><dt>Active period ends</dt><dd>@active.ToString("yyyy-MM-dd")</dd></div> }
         @if (Model.Simulation && Model.ScheduledUntil is DateTime scheduled && scheduled > activeUntil) { <div><dt>Paid through</dt><dd>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(scheduled, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</dd></div> }
     </dl>
-    @if (activeUntil is not null)
-    {
-        <div class="account-workspace__actions">
-            <a class="btn btn--soft" href="/billing?type=subscription">Subscription receipts</a>
-        </div>
-    }
-    else if (!Model.Simulation)
+    @if (activeUntil is null && !Model.Simulation)
     {
         <p>Roamly will activate your workspace. Sign in again after your access is granted.</p>
         <p><a class="btn btn--soft" href="/sign-in">Back to sign in</a></p>
     }
-    else { <p>@(Model.Registered ? "Choose a plan to open your workspace." : "Two payments open your workspace: the one-time registration fee, then a monthly or annual plan.")</p> }
+    else if (activeUntil is null) { <p>@(Model.Registered ? "Choose a plan to open your workspace." : "Two payments open your workspace: the one-time registration fee, then a monthly or annual plan.")</p> }
 </section>
 @if (Model.Simulation && !Model.Registered && Model.RegistrationCode is not null)
 {
@@ -98,4 +92,25 @@ else if (Model.Simulation)
     </div>
     </details>
     @await Html.PartialAsync("_PayDialog")
+}
+@if (Model.Payments.Count > 0)
+{
+    <h2>Your payments to Roamly</h2>
+    <div class="account-workspace__card data-table" data-table id="plan-payments">
+        <table>
+            <thead><tr><th scope="col" data-filter>For</th><th scope="col" data-sort data-filter="month">Date</th><th scope="col" data-sort="number">Amount</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+            @foreach (var payment in Model.Payments)
+            {
+                var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(payment.PaidUtc, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
+                <tr id="payment-@payment.Id">
+                    <td><div class="data-table__name"><div><strong>@payment.Name</strong><small><bdi dir="ltr" data-user-content>@Roamly.Web.Services.Email.InvoiceMail.Number(payment.Id)</bdi></small></div></div></td>
+                    <td data-value="@date.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@date.ToString("yyyy-MM-dd")</time></td>
+                    <td data-value="@payment.Amount"><bdi class="data-table__money">@Money(payment.Amount, payment.Digits, payment.Currency)</bdi></td>
+                    <td class="data-table__actions"><div><a class="btn btn--soft" href="/billing/subscription/@payment.Id">Invoice</a></div></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
 }

@@ -9,7 +9,11 @@
     var englishCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
     var today = HostTime(DateTime.UtcNow).Date;
     var open = Model.Open;
-    string Link(Guid id) => $"/inbox/{id}" + (Model.From is null ? "" : "?from=" + Uri.EscapeDataString(Model.From));
+    var offers = ViewData["Offers"] as List<Roamly.Web.Services.Catalog.ChatOffers.Card> ?? [];
+    // The chosen filter and the page to go back to stay while the person moves between chats.
+    string Address(string path, string? role, bool unread = false) => QueryString.Create(new Dictionary<string, string?> { ["role"] = role, ["unreadOnly"] = unread ? "true" : null, ["from"] = Model.From }
+        .Where(pair => pair.Value is not null)) is { HasValue: true } query ? path + query : path;
+    string Link(Guid id) => Address($"/inbox/{id}", Model.RoleFilter);
 }
 @functions {
     static string Digits(string text) => Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(text);
@@ -24,15 +28,15 @@
         <div class="messenger__tools">
             <p class="messenger__title">@ViewData["Title"]</p>
             <input class="input" type="search" data-messenger-search placeholder="Search by name" aria-label="Search by name">
-            @if (Model.PartnerRoles.Count > 0)
+            @if (Model.PartnerRoles.Count > 1 || Model.HasChats)
             {
                 <nav class="messenger__filters" aria-label="Conversation partner">
-                    <a href="/inbox" aria-current="@(Model.RoleFilter is null && !Model.UnreadOnly ? "page" : null)">Everyone</a>
+                    <a href="@Address("/inbox", null)" aria-current="@(Model.RoleFilter is null && !Model.UnreadOnly ? "page" : null)">Everyone</a>
                     @foreach (var role in Model.PartnerRoles.Count > 1 ? Model.PartnerRoles : [])
                     {
-                        <a href="/inbox?role=@role" aria-current="@(Model.RoleFilter == role ? "page" : null)">@(role switch { "Agency" => "Travel agencies", "Host" => "Local hosts", "Supplier" => "Suppliers", "Traveler" => "Travelers", _ => "Roamly team" })</a>
+                        <a href="@Address("/inbox", role)" aria-current="@(Model.RoleFilter == role ? "page" : null)">@(role switch { "Agency" => "Travel agencies", "Host" => "Local hosts", "Supplier" => "Suppliers", "Traveler" => "Travelers", _ => "Roamly team" })</a>
                     }
-                    <a href="/inbox?unreadOnly=true" aria-current="@(Model.UnreadOnly ? "page" : null)">Unread only</a>
+                    @if (Model.HasChats) { <a href="@Address("/inbox", null, true)" aria-current="@(Model.UnreadOnly ? "page" : null)">Unread only</a> }
                 </nav>
             }
             @if (Model.ApplicationId is Guid application && open is null)
@@ -49,6 +53,7 @@
                     <a href="@Link(latest.Id)" class="@(person.Unread > 0 ? "is-unread" : null)" aria-current="@(open?.Person == person.Id ? "true" : null)">
                         @await Html.PartialAsync("_Avatar", (person.Name, person.Photo, (string?)null))
                         <span class="messenger__who"><strong><bdi data-user-content>@person.Name</bdi></strong>
+                            <span class="messenger__role">@RoleName(person.Role)</span>
                             <span class="messenger__preview">@if (latest.PreviewMine) { <span>You:</span> } <span dir="auto" data-user-content>@latest.Preview</span></span></span>
                         <span class="messenger__side">
                             @if (at.Date == today) { <time>@at.ToString("HH:mm")</time> }
@@ -75,7 +80,7 @@
         else
         {
             <header class="messenger__head">
-                @if (Model.From is not null) { <a class="messenger__back" href="/inbox@(Model.From is null ? "" : "?from=" + Uri.EscapeDataString(Model.From))" aria-label="Back to messages"><span class="back-link__arrow" aria-hidden="true"></span></a> }
+                @if (Model.From is not null) { <a class="messenger__back" href="@Address("/inbox", Model.RoleFilter)" aria-label="Back to messages"><span class="back-link__arrow" aria-hidden="true"></span></a> }
                 @await Html.PartialAsync("_Avatar", (open.Name, open.Photo, (string?)null))
                 <div><h2><bdi data-user-content>@open.Name</bdi></h2><p>@RoleName(open.Role)</p></div>
                 @if (open.Related is not null) { <a class="btn btn--soft" href="@open.Related">@open.RelatedLabel</a> }
@@ -98,14 +103,21 @@
                 @if (open.Messages.Count == 0) { <p class="messenger__hello">Write the first message.</p> }
                 <ol>
                     @{ DateTime? day = null; InboxController.Line? before = null; }
-                    @foreach (var message in open.Messages)
+                    @foreach (var (sent, message, offer) in open.Messages.Select(line => (line.SentUtc, (InboxController.Line?)line, (Roamly.Web.Services.Catalog.ChatOffers.Card?)null))
+                        .Concat(offers.Select(card => (card.CreatedUtc, (InboxController.Line?)null, (Roamly.Web.Services.Catalog.ChatOffers.Card?)card))).OrderBy(item => item.Item1))
                     {
-                        var at = HostTime(message.SentUtc);
+                        var at = HostTime(sent);
                         if (day != at.Date)
                         {
                             day = at.Date; before = null;
                             <li class="messenger__day">@if (at.Date == today) { <span>Today</span> } else if (at.Date == today.AddDays(-1)) { <span>Yesterday</span> }
                                 else { <span data-text-en="@at.ToString("d MMMM yyyy", englishCulture)" data-text-ar="@Digits(at.ToString("d MMMM yyyy", arabicCulture))">@at.ToString("d MMMM yyyy", englishCulture)</span> }</li>
+                        }
+                        if (message is null)
+                        {
+                            <li class="bubble bubble--offer @(traveler ? null : "bubble--mine")">@await Html.PartialAsync("_OfferCard", (offer!, traveler))</li>
+                            before = null;
+                            continue;
                         }
                         <li class="bubble @(message.Mine ? "bubble--mine" : null) @(before?.Mine == message.Mine ? "bubble--next" : null)">
                             <p dir="auto" data-user-content>@message.Body</p><time>@at.ToString("HH:mm")</time>
@@ -117,6 +129,7 @@
             </div>
             <form method="post" action="@open.SendTo" class="messenger__compose" data-messenger-compose>
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="role" value="@Model.RoleFilter">
                 <input type="hidden" name="from" value="@Model.From">
                 <textarea name="body" rows="1" dir="auto" required maxlength="2000" aria-label="Your message" placeholder="Write a message"></textarea>
                 <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10.5l7 3 3 7z"/><path d="m21 3-11 10.5"/></svg></button>
@@ -136,5 +149,5 @@
         }
     </section>
 </div>
-@section Styles { <link rel="stylesheet" href="/shared/css/messenger.css" asp-append-version="true"> }
+@section Styles { <link rel="stylesheet" href="/shared/css/messenger.css" asp-append-version="true"><link rel="stylesheet" href="/shared/css/offer-card.css" asp-append-version="true"> }
 @section Scripts { <script src="/shared/js/messenger.js" asp-append-version="true" defer></script> }

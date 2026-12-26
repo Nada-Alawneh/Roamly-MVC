@@ -2,29 +2,49 @@
 @{ Layout = "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = "Agency activity requests";
     var signedByBoth = ViewData["SignedByBoth"] as HashSet<Guid> ?? [];
     const string groups = "Needs you|Waiting|Confirmed|Ended";
+    var inquiries = ViewData["Inquiries"] as List<Roamly.Web.Services.Catalog.SupplierInquiries.Row> ?? [];
     (string Status, string Group) State(Roamly.Web.Data.Entities.CoordinationRequest row) => row.Status switch
     {
         "Pending" or "NeedsDetails" => ("Your price is needed", "Needs you"), "Quoted" => ("Waiting for the agency", "Waiting"),
         "Confirmed" => signedByBoth.Contains(row.RequestId) ? ("Signed", "Confirmed") : ("Sign the agreement", "Needs you"), _ => (row.Status, "Ended")
     };
 }
-<header class="workspace-page-heading"><div><h1>Agency activity requests</h1><p>A travel agency wants your activity in its package. Send your price.</p></div>@if (Model.Count(row => State(row).Status == "Sign the agreement") > 1) { <a class="btn btn--primary" href="/agreements/waiting">Sign them together</a> }</header>
-@if (Model.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No agency activity requests yet. When a travel agency adds your activity to a package, it appears here.", (string?)null, (string?)null)); return; }
+<header class="workspace-page-heading"><div><h1>Agency activity requests</h1><p>A travel agency wants your activity for its package. Send your price.</p></div>@if (Model.Count(row => State(row).Status == "Sign the agreement") > 1) { <a class="btn btn--primary" href="/agreements/waiting">Sign them together</a> }</header>
+@if (Model.Count == 0 && inquiries.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No agency activity requests yet. When a travel agency adds your activity to a package, it appears here.", (string?)null, (string?)null)); return; }
 <div class="account-workspace__card data-table" data-table id="activity-requests">
     <table>
-        <thead><tr><th scope="col" data-sort>Activity</th><th scope="col" data-sort data-filter>Package</th><th scope="col" data-sort data-filter="month">Date and time</th><th scope="col" data-sort="number">Guests</th><th scope="col" data-sort="number">Your price</th>
-            <th scope="col" data-filter="chips" data-groups="@groups">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col" data-sort>Activity</th><th scope="col" data-sort>Package</th><th scope="col" data-sort>Date and time</th><th scope="col" data-sort="number">Guests</th><th scope="col" data-sort="number">Your price</th>
+            <th scope="col" data-filter="always" data-groups="Signed|Not signed|Ended" data-always="Signed|Not signed">Status</th><th scope="col" data-filter="only" data-always="">Area</th><th scope="col" data-filter="only" data-always="" data-groups="@Roamly.Web.Services.Agreements.BookingDesk.DateGroups">Date</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
-            @foreach (var request in Model.OrderBy(row => Array.IndexOf(groups.Split('|'), State(row).Group)).ThenBy(row => row.ActivityLocalTime))
+            @foreach (var row in inquiries)
+            {
+                var request = row.Request;
+                var (status, group) = row.Show(false);
+                var answer = row.Status == "Pending";
+                <tr id="inquiry-@request.Id">
+                    <td><div class="data-table__name"><div><strong offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></strong><small data-text-en="@row.Place" data-text-ar="@row.PlaceArabic">@row.Place</small></div></div></td>
+                    <td><div class="data-table__name"><div><strong>Not in a package yet</strong><small data-user-content>@row.Agency</small></div></div></td>
+                    <td data-value="@request.LocalTime.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@request.LocalTime.ToString("yyyy-MM-dd HH:mm")</time></td>
+                    <td data-value="@request.GroupSize"><bdi>@request.GroupSize</bdi></td>
+                    <td data-value="@(request.QuotedMinor ?? 0)"><bdi class="data-table__money">@(request.QuotedMinor is long minor ? Price.Text(minor, 3, "JOD") : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
+                    <td data-group="@(group == "Ended" ? "Ended" : "Not signed")"><span class="@(answer ? "chip chip--act" : StatusTone.Of(status))">@status</span></td>
+                    <td><span data-text-en="@row.Place" data-text-ar="@row.PlaceArabic">@row.Place</span></td>
+                    <td>@Roamly.Web.Services.Agreements.BookingDesk.DateGroup(DateOnly.FromDateTime(request.LocalTime))</td>
+                    <td class="data-table__actions"><div><a class="btn @(answer ? "btn--primary" : "btn--soft")" href="/agency/requests/@request.Id">@(answer ? "Send price" : "Open")</a></div></td>
+                </tr>
+            }
+            @foreach (var request in Model.OrderByDescending(row => row.CreatedUtc).ThenBy(row => Array.IndexOf(groups.Split('|'), State(row).Group)).ThenBy(row => row.ActivityLocalTime))
             {
                 var (status, group) = State(request);
                 <tr id="request-@request.RequestId">
                     <td><div class="data-table__name"><div><strong offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></strong><small data-text-en="@request.Place.EnglishName" data-text-ar="@request.Place.ArabicName">@request.Place.EnglishName</small></div></div></td>
-                    <td data-group="@request.AgencyPackage.Title"><div class="data-table__name"><div><strong offer-title="@request.AgencyPackage.Title" offer-title-arabic="@request.AgencyPackage.TitleArabic"></strong><small data-user-content>@request.Agency.BusinessName</small></div></div></td>
+                    <td><div class="data-table__name"><div><strong offer-title="@request.AgencyPackage.Title" offer-title-arabic="@request.AgencyPackage.TitleArabic"></strong><small data-user-content>@request.Agency.BusinessName</small></div></div></td>
                     <td data-value="@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@request.ActivityLocalTime.ToString("yyyy-MM-dd HH:mm")</time></td>
                     <td data-value="@request.GroupSize"><bdi>@request.GroupSize</bdi></td>
                     <td data-value="@(request.QuotedMinor ?? 0)"><bdi class="data-table__money">@(request.QuotedMinor is long minor ? Price.Text(minor, 3, "JOD") : "—")</bdi>@if (request.QuotedMinor != null) { <small>@(request.PerPerson ? "Each traveler" : "The whole group")</small> }</td>
-                    <td data-group="@group"><span class="@(group == "Needs you" ? "chip chip--act" : StatusTone.Of(status))">@status</span></td>
+                    <td data-group="@(group == "Confirmed" ? "Signed" : group == "Ended" ? "Ended" : "Not signed")"><span class="@(group == "Needs you" ? "chip chip--act" : StatusTone.Of(status))">@status</span></td>
+                    <td><span data-text-en="@request.Place.EnglishName" data-text-ar="@request.Place.ArabicName">@request.Place.EnglishName</span></td>
+                    <td>@Roamly.Web.Services.Agreements.BookingDesk.DateGroup(DateOnly.FromDateTime(request.ActivityLocalTime))</td>
                     <td class="data-table__actions"><div><a class="btn @(group == "Needs you" ? "btn--primary" : "btn--soft")" href="/agency/activity/@request.RequestId">@(status == "Your price is needed" ? "Send price" : group == "Needs you" ? "Sign" : "Open")</a></div></td>
                 </tr>
             }

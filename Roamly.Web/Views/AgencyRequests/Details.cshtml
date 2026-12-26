@@ -1,0 +1,92 @@
+@model Roamly.Web.Controllers.AgencyRequestsController.Record
+@using Roamly.Web.Services.Hosting
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Request";
+    var row = Model.Row;
+    var request = row.Request;
+    var (status, group) = row.Show(Model.IsAgency);
+    var open = row.Status is "Pending" or "Quoted";
+}
+<link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
+<header class="booking-head">
+    <div>
+        <span class="@StatusTone.Of(status)">@status</span>
+        <h1 offer-title="@request.Activity" offer-title-arabic="@request.ActivityArabic"></h1>
+        <dl>
+            <div><dt>@(Model.IsAgency ? "Supplier" : "Agency")</dt><dd data-user-content>@(Model.IsAgency ? row.Supplier : row.Agency)</dd></div>
+            <div><dt>Area</dt><dd data-text-en="@row.Place" data-text-ar="@row.PlaceArabic">@row.Place</dd></div>
+            <div><dt>Date and time</dt><dd dir="ltr">@request.LocalTime.ToString("yyyy-MM-dd HH:mm")</dd></div>
+            <div><dt>Guests</dt><dd><bdi>@request.GroupSize</bdi></dd></div>
+            <div><dt>The price is for</dt><dd>@(request.PerPerson ? "Each traveler" : "The whole group")</dd></div>
+            @if (request.QuotedMinor is long quoted) { <div><dt>Price</dt><dd><bdi>@Price.Text(quoted, 3, "JOD")</bdi></dd></div> }
+        </dl>
+    </div>
+</header>
+@if (request.Details is not null || request.Answer is not null)
+{
+    <section class="account-workspace__card">
+        @if (request.Details is not null) { <p><strong>Notes from the agency</strong><br><span dir="auto" data-user-content>@request.Details</span></p> }
+        @if (request.Answer is not null) { <p><strong>Answer from the supplier</strong><br><span dir="auto" data-user-content>@request.Answer</span></p> }
+    </section>
+}
+@if (row.Status == "Added")
+{
+    <section class="account-workspace__card">
+        <h2>Added to a package</h2>
+        <p offer-title="@Model.PackageTitle" offer-title-arabic="@Model.PackageTitleArabic"></p>
+        <a class="btn btn--primary" href="/agency/activity/@request.RequestId">Open the activity and sign</a>
+    </section>
+}
+@if (Model.IsAgency && row.Status == "Quoted" && !row.Lapsed)
+{
+    <section class="account-workspace__card">
+        <h2>Add to a package</h2>
+        <p><span>The price is valid until</span> <bdi dir="ltr">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(request.QuoteExpiresUtc!.Value, DateTimeKind.Utc), HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</bdi></p>
+        @if (Model.Packages.Count > 0)
+        {
+            <form method="post" action="/agency/requests/@request.Id/add" class="account-workspace__review filter-row filter-row--plain">
+                @Html.AntiForgeryToken()
+                <label>Package <select class="input" name="packageId">
+                    @foreach (var choice in Model.Packages) { <option value="@choice.PackageId" data-option-en="@choice.Title" data-option-ar="@(choice.TitleArabic ?? choice.Title)">@choice.Title</option> }
+                </select></label>
+                <button class="btn btn--primary" type="submit" data-confirm-title="Agree to this price?" data-confirm="The activity joins your package at this price. Then you both sign." data-confirm-yes="Yes, agree">Add to the package</button>
+            </form>
+        }
+        else
+        {
+            <p><span>No draft matches yet. It needs a day in</span> <strong data-text-en="@row.Place" data-text-ar="@row.PlaceArabic">@row.Place</strong> <span>on</span> <bdi dir="ltr">@request.LocalTime.ToString("yyyy-MM-dd")</bdi>. <span>@(request.PerPerson ? "Group size, at most:" : "Group size, exactly:")</span> <bdi>@request.GroupSize</bdi></p>
+            <a class="btn btn--primary" href="/agency/packages#new-package">Create a package</a>
+        }
+    </section>
+}
+@if (!Model.IsAgency && open)
+{
+    <section class="account-workspace__card">
+        <h2>@(row.Status == "Quoted" ? "Change your price" : "Can you provide it?")</h2>
+        <form method="post" action="/agency/requests/@request.Id/answer" class="account-workspace__review hosting-form">
+            @Html.AntiForgeryToken()
+            <label>@(request.PerPerson ? "Price for each traveler (JOD)" : "Price for the whole group (JOD)") <input class="input" name="price" type="number" min=".001" max="100000" step=".001" value="@(request.QuotedMinor is long now ? (now / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : null)" required></label>
+            <label>Note (optional) <input class="input" name="note" maxlength="500" dir="auto"></label>
+            <div class="hosting-form__wide account-workspace__actions">
+                <button class="btn btn--primary" type="submit" name="decision" value="Quoted" data-confirm-title="Send this price?" data-confirm="The travel agency sees it and can agree at once." data-confirm-yes="Yes, send">Send your price</button>
+                <button class="btn btn--soft" type="button" data-open-dialog="decline-inquiry">Decline request</button>
+            </div>
+        </form>
+    </section>
+    <dialog class="record-dialog" id="decline-inquiry" aria-labelledby="decline-title">
+        <header><h2 id="decline-title">Decline this request</h2><button type="button" data-close-dialog aria-label="Close">×</button></header>
+        <div><form method="post" action="/agency/requests/@request.Id/answer" class="account-workspace__review">
+            @Html.AntiForgeryToken()
+            <label>Reason for declining <input class="input" name="note" maxlength="500" required></label>
+            <div><button class="btn btn--primary" type="submit" name="decision" value="Declined">Decline request</button></div>
+        </form></div>
+    </dialog>
+}
+@if (Model.IsAgency && open)
+{
+    <form method="post" action="/agency/requests/@request.Id/cancel">
+        @Html.AntiForgeryToken()
+        <button class="btn btn--quiet-danger" type="submit" data-confirm-title="Cancel this request?" data-confirm="The supplier is told you no longer need it." data-confirm-yes="Yes, cancel" data-confirm-danger>Cancel request</button>
+    </form>
+}

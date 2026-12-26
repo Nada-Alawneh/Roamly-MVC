@@ -22,7 +22,7 @@ builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("roamly-ai", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.Identity?.Name ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(5) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Ollama:QuestionsPerWindow", 30), Window = TimeSpan.FromMinutes(5) }));
     options.AddPolicy("trip-texts", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.Identity?.Name ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 40, Window = TimeSpan.FromMinutes(5) }));
@@ -45,12 +45,14 @@ builder.Services.AddScoped<HostingService>();
 builder.Services.AddSingleton<Roamly.Web.Services.Media.PhotoStore>();
 builder.Services.AddScoped<SupplierCatalogService>();
 builder.Services.AddScoped<PackageChangeService>();
+builder.Services.AddScoped<ChatOffers>();
 builder.Services.AddScoped<Roamly.Web.Services.Dashboards.DashboardService>();
 builder.Services.AddScoped<TravelerAiPlanner>();
 builder.Services.AddScoped<RoleAiContext>();
 builder.Services.AddScoped<TravelerLookupPlanner>();
 builder.Services.AddScoped<AssistantAnswers>();
 builder.Services.AddScoped<RoleAnswers>();
+builder.Services.AddScoped<LiveAnswers>();
 builder.Services.AddScoped<HostAnswers>();
 builder.Services.AddScoped<BookingAllocationService>();
 builder.Services.AddScoped<AgreementTerms>();

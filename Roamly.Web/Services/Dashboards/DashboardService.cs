@@ -30,6 +30,7 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
         var tasks = await UnsignedAsync(id, now, ct);
         var prices = await db.CoordinationRequests.CountAsync(row => row.SupplierId == id && row.AgencyPackage.Status == "Draft" &&
             (row.Status == "Pending" || row.Status == "NeedsDetails"), ct);
+        prices += await db.SupplierInquiries.CountAsync(row => row.SupplierId == id && row.Status == "Pending", ct);
         if (prices > 0) tasks.Add(new("Travel agencies waiting for your price", null, null, prices, "/agency/supplier", "Send your price"));
         if (!await db.SupplierServices.AnyAsync(row => row.SupplierId == id, ct))
             tasks.Add(new("Add your first service, then publish it for travelers", null, null, null, "/supplier#new-service", "Add service"));
@@ -57,6 +58,12 @@ public sealed class DashboardService(RoamlyDbContext db, PackageChangeService ch
             .OrderBy(row => row.QuoteExpiresUtc).ThenBy(row => row.RequestId).Take(TaskLimit)
             .Select(row => new Waiting("New price from", new Name2(row.Activity, row.ActivityArabic), row.Supplier.BusinessName, null,
                 "/agency/activity/" + row.RequestId, "Review supplier quote")).ToListAsync(ct));
+        tasks.AddRange(await db.SupplierInquiries.AsNoTracking()
+            .Where(row => row.AgencyId == id && row.Status == "Quoted" && row.QuoteExpiresUtc > now)
+            .OrderBy(row => row.QuoteExpiresUtc).ThenBy(row => row.Id).Take(TaskLimit)
+            .Select(row => new Waiting("New price from", new Name2(row.Activity, row.ActivityArabic),
+                db.PartnerProfiles.Where(profile => profile.AccountId == row.SupplierId).Select(profile => profile.BusinessName).First(), null,
+                "/agency/requests/" + row.Id, "Review supplier quote")).ToListAsync(ct));
         var cabins = await db.AgencyPackages.AsNoTracking()
             .Where(row => row.AgencyId == id && row.Status == "Published" && row.StartDate > today && row.Capacity > 0)
             .OrderBy(row => row.StartDate).ThenBy(row => row.PackageId).Take(RowLimit)

@@ -89,3 +89,11 @@
 /* Two big choices at the top of a page, clearly above the filters of the list. */
 .page-tabs--wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .page-tabs--wide a { justify-content: center; min-block-size: 58px; border-radius: 1rem; font-size: 1.08rem; }
+
+/* One day of a published package: each fact under its own name. */
+.day-facts { display: grid; gap: .75rem; margin: .5rem 0 0; }
+.day-facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: .25rem 1rem; }
+.day-facts dt { color: #745420; font-weight: 700; }
+.day-facts dd { margin: 0; }
+.day-facts ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .25rem; }
+@media (max-width: 34rem) { .day-facts > div { grid-template-columns: minmax(0, 1fr); } }

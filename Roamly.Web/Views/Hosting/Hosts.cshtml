@@ -4,7 +4,7 @@
     Layout = "_Layout";
     ViewData["Title"] = "Local hosts";
     var filtered = Model.Area is not null || !string.IsNullOrEmpty(Model.Dish);
-    var areas = Model.All.Where(host => host.PlaceId is not null).DistinctBy(host => host.PlaceId).OrderBy(host => host.Area).ToList();
+    var areas = Model.All.SelectMany(host => host.Areas).DistinctBy(place => place.Id).OrderBy(place => place.EnglishName).ToList();
     var dishes = Model.All.SelectMany(host => host.Details.Dishes).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToList();
 }
 <header class="workspace-page-heading"><div><h1>Local hosts</h1><p>See what each host cooks, then send your request to the one you choose.</p></div></header>
@@ -14,7 +14,7 @@
         <label>Area
             <select class="input" name="area">
                 <option value="">All areas</option>
-                @foreach (var place in areas) { <option value="@place.PlaceId" selected="@(Model.Area == place.PlaceId)" data-option-en="@place.Area" data-option-ar="@place.ArabicArea">@place.Area</option> }
+                @foreach (var place in areas) { <option value="@place.Id" selected="@(Model.Area == place.Id)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
             </select>
         </label>
         <label>Dish
@@ -41,7 +41,7 @@
                 <div class="host-card__name">
                     @await Html.PartialAsync("_Avatar", (host.Name, host.Avatar, (string?)null))
                     <div><h2 dir="auto" data-user-content>@host.Name</h2>
-                        @if (host.Area is not null) { <p data-text-en="@host.Area" data-text-ar="@host.ArabicArea">@host.Area</p> }</div>
+                        @if (host.Areas.Count > 0) { <p data-text-en="@string.Join(", ", host.Areas.Select(place => place.EnglishName))" data-text-ar="@string.Join("، ", host.Areas.Select(place => place.ArabicName))">@string.Join(", ", host.Areas.Select(place => place.EnglishName))</p> }</div>
                 </div>
                 @if (host.Details.Dishes.Count == 0) { <p>No dishes listed yet.</p> } else { @await Html.PartialAsync("_DishList", (IReadOnlyList<string>)host.Details.Dishes.Take(4).ToList()) }
                 <p class="host-card__facts">@if (host.Details.Guests is int guests) { <span><span>Most guests at once</span>: <bdi>@guests</bdi></span> }

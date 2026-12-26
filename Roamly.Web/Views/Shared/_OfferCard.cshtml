@@ -1,0 +1,44 @@
+@model (Roamly.Web.Services.Catalog.ChatOffers.Card Offer, bool Traveler)
+@using Roamly.Web.Services.Hosting
+@* One private offer, the same card in every chat. *@
+@{
+    var offer = Model.Offer;
+    var english = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+    var arabic = System.Globalization.CultureInfo.GetCultureInfo("ar-JO");
+    var state = offer.State switch { "Booked" => "Booked", "Expired" => "Expired", "Replaced" => "Replaced by a newer offer", _ => Model.Traveler ? "Waiting for you" : "Waiting for the traveler" };
+}
+<article class="offer-card offer-card--@offer.State.ToLowerInvariant()">
+    <header><span>Private offer</span> <b>@state</b></header>
+    <h3 data-text-en="@offer.Title" data-text-ar="@(offer.TitleArabic ?? offer.Title)">@offer.Title</h3>
+    <dl>
+        <div><dt>Date</dt><dd>
+            @foreach (var (day, index) in new[] { offer.Start, offer.End ?? offer.Start }.Distinct().Select((day, index) => (day, index)))
+            {
+                @if (index > 0) { <span>-</span> }
+                <span data-text-en="@day.ToString("d MMMM yyyy", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(day.ToString("d MMMM yyyy", arabic))">@day.ToString("d MMMM yyyy", english)</span>
+            }
+        </dd></div>
+        <div><dt>Travelers</dt><dd><bdi>@offer.Party</bdi></dd></div>
+        <div><dt>Total</dt><dd class="offer-card__price"><bdi>@Price.Text(offer.TotalMinor, offer.Digits, offer.Currency)</bdi></dd></div>
+    </dl>
+    @foreach (var (label, text) in offer.Included)
+    {
+        <p><strong>@label</strong> <span dir="auto" data-user-content>@text</span></p>
+    }
+    @if (offer.State == "Open" && offer.ExpiresUtc is DateTime until)
+    {
+        <small><span>Offer valid until</span> <bdi dir="ltr">@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(until, DateTimeKind.Utc), HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</bdi></small>
+    }
+    @if (Model.Traveler && offer.State == "Booked" && offer.BookingId is Guid booking)
+    {
+        <a class="btn btn--primary" href="/agreements/booking/@booking">Open booking</a>
+    }
+    else if (Model.Traveler && offer.State == "Open")
+    {
+        <form method="post" action="@offer.Reserve">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="offerId" value="@offer.Id">
+            <button class="btn btn--primary" type="submit" data-confirm-title="Reserve this offer?" data-confirm="Your places are held for 24 hours. You pay only after both sides sign." data-confirm-yes="Yes, reserve">Reserve this offer</button>
+        </form>
+    }
+</article>

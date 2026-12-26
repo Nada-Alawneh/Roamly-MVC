@@ -19,6 +19,8 @@ public static class RoleActions
         ServiceBookings = new("Service bookings", "حجوزات الخدمات", "/supplier/bookings"),
         Hosts = new("Local hosts", "المضيفات المحليات", "/hosting/hosts"), HostingRequests = new("Hosting requests", "طلبات الاستضافة", "/hosting"),
         AgencyRequests = new("Agency requests", "طلبات المكاتب", "/agency/supplier"),
+        Suppliers = new("Suppliers", "المزوّدين", "/agency/suppliers"),
+        SupplierRequests = new("My supplier requests", "طلباتي من المزوّدين", "/agency/requests"),
         Packages = new("My packages", "باقاتي", "/agency/packages"), NewPackage = new("Create a package", "أنشئ باقة", "/agency/packages#new-package"),
         PackageBookings = new("Package reservations", "حجوزات الباقات", "/agency/bookings"),
         PackageChats = new("Package change requests", "طلبات تعديل الباقات", "/package-changes"),
@@ -57,14 +59,16 @@ public static class RoleActions
             new(Delete, [Services], "I never remove anything for you. To hide a service from travelers:\n1. Open Services and find it in the table.\n2. Press “Unpublish”. It stays with you as a draft.\n3. Edit it and publish it again whenever you like.", "ما بحذف إشي عنك. وإذا بدك تخفي خدمة عن المسافرين:\n1. افتح «الخدمات» وشوفها بالجدول.\n2. اضغط «إلغاء النشر»، وبتضل عندك كمسودة.\n3. عدّلها وانشرها من جديد وقت ما بدك."),
             new(Refund, [ServiceBookings], "If a paid booking cannot go ahead:\n1. Open Service bookings, then press “Open booking” on the confirmed booking.\n2. Press “Request a refund”.\n3. Write the reason and send it.\nThe admin decides. If it is approved, the traveler gets the full amount and your transfer is reversed.",
                 "إذا تعذّر تنفيذ حجز مدفوع:\n1. افتح «حجوزات الخدمات»، وبعدها «افتح الحجز» عند الحجز المؤكد.\n2. اضغط «اطلب استرداد».\n3. اكتب السبب وابعته.\nالأدمن بيقرر. إذا وافق، المبلغ كامل بيرجع للمسافر وتحويلك بينعكس."),
-            new(["host", "cook", "مضيف", "طبخ", "استضاف"], [Hosts, HostingRequests], "To work with a local host:\n1. Open Local hosts and choose her by dish and area.\n2. Send the date, number of guests and her fee.\n3. When she accepts, you both sign the agreement. Nothing is sold before that.\n4. Turn the request into a service from Services and publish it.",
-                "عشان تشتغل مع مضيفة محلية:\n1. افتح «المضيفات المحليات» واختار حسب الطبخة والمنطقة.\n2. ابعت الموعد وعدد الضيوف وأجرها.\n3. لما توافق، بتوقّعوا الاتفاقية إنتو الاثنين. وقبلها ما بينباع إشي.\n4. من «الخدمات» حوّل الطلب لخدمة وانشرها."),
+            new(["host", "cook", "مضيف", "طبخ", "استضاف"], [Hosts, HostingRequests], "To work with a local host:\n1. Open Local hosts and choose her by dish and area.\n2. Send the place, date, number of guests and her fee.\n3. When she accepts, you both sign the agreement. Nothing is sold before that.\n4. Turn the request into a service from Services and publish it.",
+                "عشان تشتغل مع مضيفة محلية:\n1. افتح «المضيفات المحليات» واختار حسب الطبخة والمنطقة.\n2. ابعت المكان والموعد وعدد الضيوف وأجرها.\n3. لما توافق، بتوقّعوا الاتفاقية إنتو الاثنين. وقبلها ما بينباع إشي.\n4. من «الخدمات» حوّل الطلب لخدمة وانشرها."),
             new(["agency", "agencies", "quote", "مكتب", "مكاتب", "سعر للنشاط", "ابعت سعر"], [AgencyRequests], "To answer a travel agency:\n1. Open Agency activity requests and read the day, time and group size.\n2. Send your price, for each traveler or for the whole group, or decline with a reason.\n3. When the agency agrees, you both sign. Travelers can book only after that.",
                 "عشان ترد على مكتب السياحة:\n1. افتح «طلبات الأنشطة من المكاتب» وشوف اليوم والساعة وعدد المجموعة.\n2. ابعت سعرك لكل مسافر أو للمجموعة كلها، حسب الطلب، أو ارفض مع السبب.\n3. لما المكتب يوافق، بتوقّعوا الاتفاقية. والمسافر ما بيحجز إلا بعدها."),
             new(["booking", "reservation", "حجز", "حجوز", .. Sign], [ServiceBookings], "To answer a new booking:\n1. Open Service bookings, and look at “Needs you”.\n2. Press “Review and sign”, read the terms and sign.\n3. The traveler pays and the booking is confirmed.\nIf it does not suit you, decline it before payment.",
                 "عشان ترد على حجز جديد:\n1. افتح «حجوزات الخدمات»، وشوف «بانتظارك إنت».\n2. اضغط «راجع ووقّع»، اقرأ الشروط ووقّع.\n3. المسافر بيدفع والحجز بيتأكد.\nوإذا مش مناسب إلك، ارفضه قبل الدفع."),
             new(Subscribe, [Subscription], "Open Manage subscription. The registration fee is paid once, then you choose a monthly or annual plan. Your services stay published while the plan is active.",
                 "افتح «إدارة الاشتراك». رسوم التسجيل بتندفع مرة وحدة، وبعدها بتختار شهري أو سنوي. خدماتك بتضل منشورة طول ما اشتراكك فعّال."),
+            new(["private offer", "custom", "عرض خاص"], [Inbox], "To send a traveler a private offer:\n1. Open Messages and the traveler's chat about the service.\n2. Press “Send an offer”.\n3. Enter the date, travelers, total price and what is included.\nThe traveler reserves it from the chat, then you both sign.",
+                "عشان تبعت للمسافر عرض خاص:\n1. افتح «الرسائل» ومحادثة المسافر عن الخدمة.\n2. اضغط «إرسال عرض».\n3. اكتب التاريخ والعدد والسعر الكلي وشو بيشمل.\nالمسافر بيحجزه من المحادثة، وبعدها بتوقّعوا."),
             new(["service", "experience", "publish", "offer", "خدم", "انشر", "نشر", "تجرب", "عرض"], [NewService, Services], "To add and publish a service:\n1. Open Services, then Add service.\n2. Write the name, description, place, group size and price.\n3. Save it as a draft and check it.\n4. Press Publish, and travelers can see it.",
                 "عشان تضيف خدمة وتنشرها:\n1. افتح «الخدمات» واختار إضافة خدمة.\n2. اكتب الاسم والوصف والمكان وعدد المجموعة والسعر.\n3. احفظها كمسودة وراجعها.\n4. اضغط «انشر»، وبتظهر للمسافرين."),
             new(Money, [Billing]), new(Messages, [Inbox])
@@ -74,8 +78,8 @@ public static class RoleActions
             new(Delete, [Packages], "I never remove anything for you.\n- A draft is seen only by you, and you can edit it any time.\n- A published package stays open to travelers until it starts. If a confirmed booking cannot go ahead, request a refund from its page.", "ما بحذف إشي عنك.\n- المسودة ما بيشوفها غيرك، وبتقدر تعدّلها بأي وقت.\n- الباقة المنشورة بتضل ظاهرة للمسافرين لحد ما تبدأ. وإذا تعذّر حجز مؤكد، اطلب استرداده من صفحته."),
             new(Refund, [PackageBookings], "If a paid package cannot go ahead:\n1. Open Package reservations, then press “Open booking” on the confirmed booking.\n2. Press “Request a refund”.\n3. Write the reason and send it.\nThe admin decides. If it is approved, the traveler gets the full amount and the transfers are reversed.",
                 "إذا تعذّر تنفيذ باقة مدفوعة:\n1. افتح «حجوزات الباقات»، وبعدها «افتح الحجز» عند الحجز المؤكد.\n2. اضغط «اطلب استرداد».\n3. اكتب السبب وابعته.\nالأدمن بيقرر. إذا وافق، المبلغ كامل بيرجع للمسافر والتحويلات بتنعكس."),
-            new(["supplier", "activity", "activities", "مزود", "نشاط", "انشطه"], [Packages], "To add a supplier's activity:\n1. Open Packages and choose a draft.\n2. Choose the day and the supplier, and write the activity.\n3. When the supplier's price arrives, agree to it.\n4. You both sign, then you can publish.",
-                "عشان تضيف نشاط من مزوّد:\n1. افتح «الباقات» واختار مسودة.\n2. حدّد اليوم والمزوّد واكتب النشاط.\n3. لما يوصلك السعر، وافق عليه.\n4. بتوقّعوا إنتو الاثنين، وبعدها بتقدر تنشر."),
+            new(["supplier", "activity", "activities", "مزود", "نشاط", "انشطه"], [Suppliers, SupplierRequests], "To get a service from a supplier:\n1. Open Suppliers, see their services and send a request.\n2. Follow it in My supplier requests until the price arrives.\n3. Add it to a draft with the same place, date and group size.\n4. You both sign, then you can publish.",
+                "عشان تطلب خدمة من مزوّد:\n1. افتح «المزوّدين»، شوف خدماتهم وابعت طلب.\n2. تابعه من «طلباتي من المزوّدين» لحد ما يوصل السعر.\n3. ضيفه على مسودة فيها نفس المكان والتاريخ والعدد.\n4. بتوقّعوا إنتو الاثنين، وبعدها بتقدر تنشر."),
             new(["private offer", "custom", "change", "عرض خاص", "تعديل"], [PackageChats], "To send a private offer:\n1. Open Package change requests and the traveler's request.\n2. Enter the new program, dates and group total.\n3. Send it. When the traveler accepts, the booking opens for signing.",
                 "عشان تبعت عرض خاص:\n1. افتح «محادثات الباقات» وطلب المسافر.\n2. اكتب البرنامج الجديد والتواريخ وسعر المجموعة.\n3. ابعته. لما المسافر يوافق، الحجز بيفتح للتوقيع."),
             new(["booking", "reservation", "حجز", "حجوز", .. Sign], [PackageBookings], "To answer a new booking:\n1. Open Package reservations, and look at “Needs you”.\n2. Press “Review and sign”, read the terms and sign.\n3. The traveler pays and the booking is confirmed.\nIf it does not suit you, decline it before payment.",
@@ -89,13 +93,14 @@ public static class RoleActions
         ["Host"] =
         [
             new(Sign, [MyRequests], "1. Open My requests and the request you accepted.\n2. Read the agreement.\n3. Sign with your finger and save.", "١. افتحي «طلباتي» وافتحي الطلب اللي وافقتي عليه.\n٢. اقرئي الاتفاقية.\n٣. وقّعي بإصبعك واحفظي."),
-            new(["photo", "picture", "dish", "days", "profile", "صور", "اطباق", "ملفي", "ايام"], [MyProfile], "1. Open My profile.\n2. Change your dishes, days or photos.\n3. Press save. Suppliers see it right away.", "١. افتحي «ملفي».\n٢. غيّري أطباقك أو أيامك أو صورك.\n٣. احفظي، والمزوّدين بيشوفوها مباشرة."),
+            new(["photo", "picture", "dish", "days", "profile", "صور", "اطباق", "اكلاتي", "وصفاتي", "ملفي", "ايام"], [MyProfile], "1. Open My profile.\n2. Change your dishes, days or photos.\n3. Press save. Suppliers see it right away.", "١. افتحي «ملفي».\n٢. غيّري أطباقك أو أيامك أو صورك.\n٣. احفظي، والمزوّدين بيشوفوها مباشرة."),
             new([.. Money, "money", "fee", "فلوس", "اجري"], [MyEarnings]),
             new(["accept", "decline", "answer", "request", "guest", "new", "وافق", "ارفض", "اعتذر", "جاوب", "طلب", "ضيوف", "ضيف", "جديد", "مزود"], [MyRequests], "1. Open My requests and the request.\n2. See the dish, date, guests and your fee.\n3. Press “Yes, I accept”, or “No, I cannot this time” and choose the reason.", "١. افتحي «طلباتي» وافتحي الطلب.\n٢. شوفي الأكلة والموعد وعدد الضيوف وأجرك.\n٣. اضغطي «نعم، موافقة»، أو «لا، ما بقدر هالمرة» واختاري السبب."),
             new(Messages, [new("My messages", "رسائلي", "/inbox")])
         ],
         ["Admin"] =
         [
+            new(["message a", "بعت رساله ل"], [Accounts]),
             new(Refund, [Refunds], "To decide on a refund:\n1. Open Refund requests and the booking.\n2. Read the reason and write a review note.\n3. Approve: the booking is cancelled and the full amount is returned. Decline: the booking stays confirmed.",
                 "عشان تقرر باسترداد:\n1. افتح «طلبات الاسترداد» وافتح الحجز.\n2. اقرأ السبب واكتب ملاحظة المراجعة.\n3. إذا وافقت، الحجز بينلغي والمبلغ كامل بيرجع. إذا رفضت، الحجز بيضل مؤكد."),
             new(["suspend", "reactivat", "block", "علق", "تعليق", "تفعيل", "وقف حساب"], [Accounts], "To suspend or reactivate an account:\n1. Open Accounts and approvals and the account.\n2. Write the reason and press Suspend account. Its offers are hidden at once.\n3. Reactivate it from the same page.",
@@ -117,7 +122,9 @@ public static class RoleActions
     {
         var q = RoleAnswers.Normalize(question);
         var asking = Asking.Any(word => q.Contains(word, StringComparison.Ordinal));
-        var command = !asking && q.Split([' ', ',', '.', '،', '؟', '?', '!'], StringSplitOptions.RemoveEmptyEntries).Any(Commands.Contains);
+        // "Show all refund requests" asks to see records, not to refund anything.
+        var showing = new[] { "show", "list", "اعرض", "ورجيني", "فرجيني" }.Any(word => q.StartsWith(word, StringComparison.Ordinal));
+        var command = !asking && !showing && q.Split([' ', ',', '.', '،', '؟', '?', '!'], StringSplitOptions.RemoveEmptyEntries).Any(Commands.Contains);
         if ((!asking && !command) || Match(role, q) is not { En: not null } topic) return null;
         var steps = arabic ? topic.Ar! : topic.En!;
         if (!command) return steps;

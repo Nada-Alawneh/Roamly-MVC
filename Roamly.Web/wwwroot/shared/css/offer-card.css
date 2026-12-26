@@ -1,0 +1,17 @@
+/* A private offer between the messages: what, when, how many, how much, then one button. */
+.offer-card { display: grid; gap: .5rem; width: min(100%, 30rem); padding: 1rem; border: 1px solid #c49a49; border-radius: 16px; background: #fffdf8; text-align: start; }
+.offer-card header { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; color: #745420; font-weight: 700; }
+.offer-card header b { font-weight: 700; color: #101b30; }
+.offer-card h3 { margin: 0; font-size: 1.1rem; }
+.offer-card dl { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0; }
+.offer-card dt { color: #745420; font-size: .86rem; }
+.offer-card dd { margin: 0; font-weight: 700; }
+.offer-card__price { font-size: 1.15rem; }
+.offer-card p { margin: 0; white-space: pre-line; max-height: 9rem; overflow: auto; }
+.offer-card p strong { display: block; color: #745420; font-size: .86rem; }
+.offer-card--expired, .offer-card--replaced { opacity: .65; }
+.offer-card .btn { justify-self: start; }
+
+/* In a chat the card stands alone, without the bubble around it. */
+.messenger .bubble.bubble--offer { max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none; color: #101b30; }
+.hosting-messages > .hosting-message--offer { list-style: none; }

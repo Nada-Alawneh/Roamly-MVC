@@ -8,6 +8,7 @@ public sealed class SupplierServiceConfiguration : IEntityTypeConfiguration<Supp
 {
     public void Configure(EntityTypeBuilder<SupplierService> entity)
     {
+        entity.Property(row => row.CreatedUtc).HasPrecision(3).HasDefaultValueSql("(sysutcdatetime())");
         entity.HasKey(e => e.ServiceId).HasName("PK__Supplier__C51BB00AD40B500E");
 
         entity.ToTable("SupplierServices", "roamly", table =>

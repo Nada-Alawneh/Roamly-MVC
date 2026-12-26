@@ -29,6 +29,7 @@
         ("publication", "Publish", !draft)
     };
 }
+@{ var main = Model.Places.FirstOrDefault(row => row.PlaceId == package.PlaceId); }
 @{ var cover = package.OfferMedia.Where(row => row.MediaKind == "Image").OrderBy(row => row.SortOrder).FirstOrDefault()?.StorageKey; }
 <link rel="stylesheet" href="/shared/css/jopacc-checkout.css" asp-append-version="true">
 <header class="booking-head">
@@ -37,6 +38,7 @@
         <span class="@StatusTone.Of(status)">@status</span>
         <h1 offer-title="@package.Title" offer-title-arabic="@package.TitleArabic"></h1>
         <dl>
+            @if (main is not null) { <div><dt>Destination</dt><dd data-text-en="@main.EnglishName" data-text-ar="@main.ArabicName">@main.EnglishName</dd></div> }
             <div><dt>Start date</dt><dd dir="ltr">@package.StartDate?.ToString("yyyy-MM-dd")</dd></div>
             @if (nights > 0) { <div><dt>End date</dt><dd dir="ltr">@package.EndDate?.ToString("yyyy-MM-dd")</dd></div> }
             <div><dt>Maximum travelers</dt><dd><bdi>@package.Capacity</bdi></dd></div>
@@ -86,13 +88,14 @@
 </section>
 <section id="itinerary" class="page-panel">
     <h2>Day-by-day itinerary</h2>
+    @if (package.HotelCostMinor > 0 && package.Capacity > 0) { <p><span>Hotels for the whole stay:</span> <bdi>@Price.Text(package.HotelCostMinor.Value, 3, "JOD")</bdi> · <span>For each traveler, when all seats are sold:</span> <bdi>@Price.Text(package.HotelCostMinor.Value / package.Capacity.Value, 3, "JOD")</bdi></p> }
     @if (draft) { <p>Fill in one day at a time. Every overnight stay needs a confirmed hotel.</p> }
     @for (var index = 0; index <= nights; index++)
     {
         var number = index + 1;
         var existing = package.PackageDays.SingleOrDefault(row => row.DayNumber == number);
         var needsHotel = index < nights && existing is not null && (string.IsNullOrWhiteSpace(existing.HotelName) || string.IsNullOrWhiteSpace(existing.HotelReference) || existing.Rooms is not > 0);
-        <details class="account-workspace__card record-toggle" name="package-days" open="@(draft && number == firstOpenDay)">
+        <details class="account-workspace__card record-toggle" name="package-days" open="@(draft ? number == firstOpenDay : number == 1)">
             <summary><strong><span>Day</span> @number</strong> <span dir="ltr">@package.StartDate?.AddDays(index).ToString("yyyy-MM-dd")</span> @if (existing is not null) { <span offer-title="@existing.Title" offer-title-arabic="@existing.TitleArabic"></span> }
                 @if (draft) { <span class="account-workspace__status">@(existing is null ? "Not filled in yet" : needsHotel ? "Hotel missing" : "Ready")</span> }</summary>
             @if (draft)
@@ -117,13 +120,13 @@
                     </fieldset>
                     @if (index < nights)
                     {
-                        var place = Model.Places.FirstOrDefault(row => row.PlaceId == (existing?.DestinationId ?? package.PlaceId))?.EnglishName ?? "Jordan";
-                        var search = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString($"Hotels in {place}, Jordan");
                         <fieldset class="form-part hosting-form__wide">
                         <legend>Hotel for this night</legend>
-                        <div class="hosting-form__wide hotel-map" data-hotel-map data-area="@place"><a class="btn btn--soft" data-hotel-search href="@search" target="_blank" rel="noopener noreferrer">Open in Google Maps</a><p>Confirm the rooms with the hotel, then record the details here.</p></div>
+                        <div class="hosting-form__wide account-workspace__actions"><a class="btn btn--soft" data-hotel-link href="https://www.google.com/maps/search/?api=1&query=Hotels+in+Jordan" target="_blank" rel="noopener noreferrer">See hotels on Google Maps</a><span>Choose your hotel there, book your rooms, then write it here.</span></div>
                         <label>Confirmed hotel <input class="input" name="hotel" value="@existing?.HotelName" maxlength="180"></label>
                         <label>Number of rooms <input class="input" name="rooms" type="number" min="1" max="100" value="@existing?.Rooms"></label>
+                        <label>Price of one room, one night (JOD) <input class="input" name="rate" type="number" min=".001" max="100000" step=".001" value="@(existing?.HotelRateMinor is long rate ? (rate / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : null)"></label>
+                        <p class="hosting-form__wide" data-hotel-total hidden></p>
                         <label class="hosting-form__wide">Private hotel booking reference <input class="input" name="reference" value="@existing?.HotelReference" maxlength="160"></label>
                         </fieldset>
                     }
@@ -132,9 +135,20 @@
             }
             else if (existing is not null)
             {
-                <p data-text-en="@existing.Details" data-text-ar="@(existing.DetailsArabic ?? existing.Details)">@existing.Details</p>
-                <p data-text-en="@existing.TransportDetails" data-text-ar="@(existing.TransportArabic ?? existing.TransportDetails)">@existing.TransportDetails</p>
-                <p data-user-content>@existing.HotelName</p>
+                var activities = package.CoordinationRequests.Where(row => row.Status == "Confirmed" &&
+                    DateOnly.FromDateTime(row.ActivityLocalTime) == package.StartDate?.AddDays(index)).OrderBy(row => row.ActivityLocalTime).ToList();
+                <dl class="day-facts">
+                    <div><dt>Program</dt><dd data-text-en="@existing.Details" data-text-ar="@(existing.DetailsArabic ?? existing.Details)">@existing.Details</dd></div>
+                    @if (activities.Count > 0)
+                    {
+                        <div><dt>Activities</dt><dd><ul>
+                            @foreach (var activity in activities) { <li><time dir="ltr">@activity.ActivityLocalTime.ToString("HH:mm")</time> <span offer-title="@activity.Activity" offer-title-arabic="@activity.ActivityArabic"></span></li> }
+                        </ul></dd></div>
+                    }
+                    <div><dt>Transport</dt><dd data-text-en="@existing.TransportDetails" data-text-ar="@(existing.TransportArabic ?? existing.TransportDetails)">@existing.TransportDetails</dd></div>
+                    @if (!string.IsNullOrWhiteSpace(existing.Meals)) { <div><dt>Meals</dt><dd data-text-en="@existing.Meals" data-text-ar="@(existing.MealsArabic ?? existing.Meals)">@existing.Meals</dd></div> }
+                    @if (!string.IsNullOrWhiteSpace(existing.HotelName)) { <div><dt>Hotel</dt><dd data-user-content>@existing.HotelName</dd></div> }
+                </dl>
             }
         </details>
     }
@@ -243,4 +257,4 @@
     }
     </div>
 </section>
-@section Scripts { <script src="/shared/js/photo-upload.js" asp-append-version="true" defer></script><script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script><script src="/shared/js/hotel-map.js" asp-append-version="true" defer></script> }
+@section Scripts { <script src="/shared/js/photo-upload.js" asp-append-version="true" defer></script><script src="/shared/js/supplier-service-editor.js" asp-append-version="true" defer></script><script src="/shared/js/agency-hotels.js" asp-append-version="true" defer></script> }

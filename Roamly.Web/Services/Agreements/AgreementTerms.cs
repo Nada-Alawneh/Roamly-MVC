@@ -31,9 +31,11 @@ public sealed class AgreementTerms(RoamlyDbContext db)
                 var host = await db.HostingRequests.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id && row.Status == "Accepted" &&
                     (row.HostId == actor || row.SupplierId == actor), ct);
                 if (host is null) return null;
+                // Added only when the request names a place, so agreements signed before keep their exact words.
+                var area = await db.Places.AsNoTracking().Where(place => place.PlaceId == host.PlaceId).Select(place => new { place.EnglishName, place.ArabicName }).SingleOrDefaultAsync(ct);
                 return new Document("Hosting agreement", host.SupplierId, host.HostId,
-                    $"{host.Dish}\n{JordanTime(host.StartsUtc)} (Jordan)\nGuests: {host.PartySize}\nHosting fee: {host.FeeMinor / 1000m:F3} {host.CurrencyCode}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}", $"/hosting/{id}",
-                    TermsArabic: $"{Roamly.Web.Services.Hosting.HostDetails.Find(host.Dish)?.Arabic ?? host.Dish}\n{JordanTime(host.StartsUtc)} (بتوقيت الأردن)\nعدد الضيوف: {host.PartySize}\nأجر المضيفة: {Price.Amount(host.FeeMinor / 1000m)} {ArabicCurrency(host.CurrencyCode)}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}");
+                    $"{host.Dish}\n{(area is null ? "" : $"Where: {area.EnglishName}\n")}{JordanTime(host.StartsUtc)} (Jordan)\nGuests: {host.PartySize}\nHosting fee: {host.FeeMinor / 1000m:F3} {host.CurrencyCode}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}", $"/hosting/{id}",
+                    TermsArabic: $"{Roamly.Web.Services.Hosting.HostDetails.Find(host.Dish)?.Arabic ?? host.Dish}\n{(area is null ? "" : $"المكان: {area.ArabicName}\n")}{JordanTime(host.StartsUtc)} (بتوقيت الأردن)\nعدد الضيوف: {host.PartySize}\nأجر المضيفة: {Price.Amount(host.FeeMinor / 1000m)} {ArabicCurrency(host.CurrencyCode)}\n{host.DietaryNotes}\n{host.PrivateMeetingDetails}");
             case "activity":
                 var activity = await db.CoordinationRequests.AsNoTracking().SingleOrDefaultAsync(row => row.RequestId == id &&
                     row.Status == "Confirmed" && (row.SupplierId == actor || row.AgencyId == actor), ct);

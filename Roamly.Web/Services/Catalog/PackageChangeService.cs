@@ -12,7 +12,7 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
 {
     public sealed record Terms(DateOnly Start, DateOnly End, string Pickup, string Hotel, string Transport, string Itinerary);
     public sealed record OfferCard(Guid Id, short PartySize, string Origin, long TotalMinor, string Currency,
-        byte Digits, string Status, DateTime? ExpiresUtc, Terms? Terms, Guid? BookingId);
+        byte Digits, string Status, DateTime? ExpiresUtc, Terms? Terms, Guid? BookingId, DateTime CreatedUtc);
 
     /// <summary>What a private offer may change. Dates and prices that suppliers signed for stay as they are.</summary>
     public sealed record Limits(bool DatesFixed, short FewestGuests, int MostGuests, long GroupMinor, long TravelerMinor, Terms? Start)
@@ -83,14 +83,14 @@ public sealed class PackageChangeService(RoamlyDbContext db, Roamly.Web.Services
             .OrderByDescending(row => row.CreatedUtc).Select(row => new
             {
                 row.CustomOfferId, row.PartySize, row.Origin, row.TotalMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits,
-                row.Status, row.ExpiresUtc, row.ProposedTermsJson,
+                row.Status, row.ExpiresUtc, row.ProposedTermsJson, row.CreatedUtc,
                 BookingId = row.Bookings.Where(booking => booking.Status == "Confirmed" ||
                     (booking.Status == "PendingPayment" && booking.PaymentExpiresUtc > now))
                     .OrderByDescending(booking => booking.CreatedUtc).Select(booking => (Guid?)booking.BookingId).FirstOrDefault()
             }).ToListAsync(ct);
         return rows.Select(row => new OfferCard(row.CustomOfferId, row.PartySize, row.Origin, row.TotalMinor, row.CurrencyCode,
             row.MinorUnitDigits, row.BookingId is null && row.ExpiresUtc <= now && (row.Status is "Offered" or "Accepted") ? "Expired" : row.Status,
-            row.ExpiresUtc, ReadTerms(row.ProposedTermsJson), row.BookingId)).ToList();
+            row.ExpiresUtc, ReadTerms(row.ProposedTermsJson), row.BookingId, row.CreatedUtc)).ToList();
     }
 
     public async Task<bool> ProposeAsync(Guid agencyId, Guid threadId, short partySize, string origin, long minor,

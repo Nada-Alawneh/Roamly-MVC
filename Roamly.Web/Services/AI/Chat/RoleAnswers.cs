@@ -56,8 +56,8 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
             Has(q, "refund", "استرداد") ? "refunds" :
             Has(q, "unread", "messages", "رساله", "رسائل") ? "messages" :
             Has(q, "subscription", "اشتراك") ? "subscription" :
-            Has(q, "invoice", "receipt", "payment", "paid", "earning", "payout", "transfer", "revenue", "commission", "my fees",
-                "فاتور", "فواتير", "دفعات", "دفعت", "مستحق", "ارباح", "تحويل", "عموله", "دخلي") ? "money" :
+            Has(q, "invoice", "receipt", "payment", "paid", "earn", "payout", "transfer", "revenue", "commission", "my fees",
+                "فاتور", "فواتير", "دفعات", "دفعت", "مستحق", "ارباح", "تحويل", "عمول", "دخلي", "كسبت") ? "money" :
             role == "Admin" && Has(q, "application", "account", "users", "طلبات التسجيل", "طلبات الانتساب", "حسابات", "مستخدم") ? "accounts" :
             Has(q, "booking", "reservation", "حجز", "حجوز") ? "bookings" :
             role == "Traveler" && Has(q, "saved trip", "my trips", "saved plan", "itinerar", "رحلاتي", "رحله محفوظ", "محفوظ", "خططي") ? "trips" :
@@ -302,7 +302,7 @@ public sealed class RoleAnswers(RoamlyDbContext db, SupplierCatalogService catal
     }
 
     /// <summary>The first line of a summary: what needs this person now.</summary>
-    private async Task<string> Waiting(string role, Guid owner, bool arabic, CancellationToken ct)
+    internal async Task<string> Waiting(string role, Guid owner, bool arabic, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var open = db.Bookings.AsNoTracking().Where(row => row.Status == "PendingPayment" && row.PaymentExpiresUtc > now);

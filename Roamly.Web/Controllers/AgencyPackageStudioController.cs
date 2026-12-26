@@ -25,7 +25,7 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
     public sealed record Studio(PartnerProfile? Profile, List<Place> Places, List<AgencyPackage> Packages, List<PartnerBookings.Row> Bookings);
     public sealed record Editor(AgencyPackage Package, List<Place> Places, List<PartnerProfile> Suppliers);
     public sealed record DayInput(short Number, int DestinationId, string? Title, string? Details,
-        string? Transport, string? Meals, string? Hotel, string? Reference, short? Rooms);
+        string? Transport, string? Meals, string? Hotel, string? Reference, short? Rooms, string? Rate);
     public sealed record ActivityThread(CoordinationRequest Request, bool IsAgency, List<ConversationAccess.ChatLine> Messages);
 
     private DateOnly TodayInJordan => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, HostingService.JordanTime));
@@ -167,16 +167,19 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         return Notice(complete ? "Package details saved." : OneLanguage, id);
     }
 
-    private const string LowPrice = "The package price does not cover its activities and Roamly's 20% commission. Raise the price per person.";
+    private const string LowPrice = "The package price does not cover its activities, hotels and Roamly's 20% commission. Raise the price per person.";
 
-    /// <summary>The package price must pay every agreed activity after Roamly's 20%, or travelers could sign and then fail to pay.</summary>
+    /// <summary>The package price must pay every agreed activity and the hotels after Roamly's 20%, or travelers could sign and then fail to pay.</summary>
     private async Task<bool> PriceCovers(Guid id, long price, CancellationToken ct)
     {
         var activities = await db.CoordinationRequests.Where(row => row.PackageId == id && row.Status == "Confirmed")
             .Select(row => new { row.QuotedMinor, row.GroupSize, row.PerPerson }).ToListAsync(ct);
         // One group price fixes the size of the whole booking. Otherwise every price is compared for a single traveler.
         var travelers = activities.Where(row => !row.PerPerson).Select(row => (long)row.GroupSize).DefaultIfEmpty(1).Min();
-        return activities.Sum(row => (row.QuotedMinor ?? 0) * (row.PerPerson ? travelers : 1)) <= price * travelers * 8 / 10;
+        // Hotels are booked for a full group, so each traveler carries an equal part.
+        var stay = await db.AgencyPackages.Where(row => row.PackageId == id).Select(row => new { row.HotelCostMinor, row.Capacity }).SingleAsync(ct);
+        var hotels = stay.Capacity > 0 ? (stay.HotelCostMinor ?? 0) * travelers / stay.Capacity.Value : 0;
+        return activities.Sum(row => (row.QuotedMinor ?? 0) * (row.PerPerson ? travelers : 1)) + hotels <= price * travelers * 8 / 10;
     }
 
     private Task<(IReadOnlyDictionary<string, ServiceOfferTranslator.Both> Texts, bool Complete)> DetailTexts(AgencyPackage? saved,
@@ -227,6 +230,9 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         (day.Meals, day.MealsArabic) = (texts["meals"].English, texts["meals"].Arabic);
         day.HotelName = input.Hotel?.Trim();
         day.HotelReference = input.Reference?.Trim(); day.Rooms = input.Rooms;
+        day.HotelRateMinor = day.HotelName is not null && Money(input.Rate, out var rate) ? rate : null;
+        await db.SaveChangesAsync(ct);
+        package.HotelCostMinor = await db.PackageDays.Where(row => row.PackageId == id).SumAsync(row => (row.HotelRateMinor ?? 0) * (row.Rooms ?? 0), ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return Notice(complete ? "Itinerary day saved." : OneLanguage, id);
@@ -269,6 +275,9 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         if (actor is null) return Forbid();
         ViewData["SignedByBoth"] = (await db.AgreementSignatures.Where(row => row.AgreementKind == "activity")
             .GroupBy(row => row.AgreementId).Where(group => group.Count() >= 2).Select(group => group.Key).ToListAsync(ct)).ToHashSet();
+        // Requests that are not in a package yet are listed with them; an added one already shows as its activity.
+        ViewData["Inquiries"] = await SupplierInquiries.ListAsync(db, db.SupplierInquiries.Where(row => row.SupplierId == actor.AccountId &&
+            (row.Status != "Added" || db.CoordinationRequests.Any(item => item.RequestId == row.RequestId && item.Status == "Cancelled"))), ct);
         return View(await db.CoordinationRequests.AsNoTracking().Where(row => row.SupplierId == actor.AccountId)
             .Include(row => row.Agency).Include(row => row.Place).Include(row => row.AgencyPackage).OrderBy(row => row.ActivityLocalTime).ToListAsync(ct));
     }
@@ -543,6 +552,10 @@ public sealed class AgencyPackageStudioController(RoamlyDbContext db, UserManage
         if (package is Guid packageId)
             catalog = catalog.Where(row => row.PackageId == packageId);
         ViewData["Kind"] = kind;
+        // An agency looking at its own package sees that card alone, with the way back to it.
+        if (package is Guid mine && User.IsInRole("Agency") && (await users.GetUserAsync(User))?.AccountId is Guid owner &&
+            await db.AgencyPackages.AnyAsync(row => row.PackageId == mine && row.AgencyId == owner, ct))
+            ViewData["Preview"] = mine;
         var traveler = User.IsInRole("Traveler") ? (await users.GetUserAsync(User))?.AccountId : null;
         var seats = new Dictionary<Guid, SeatAvailability.Seats>();
         if (kind != "packages")

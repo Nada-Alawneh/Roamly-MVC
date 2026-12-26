@@ -30,7 +30,7 @@ public static class NoticeFeed
     {
         var records = rows.ToDictionary(row => row.Id, row => Record(row.EventKey));
         Guid[] Of(params string[] kinds) => records.Values.Where(row => row.Id != default && kinds.Contains(row.Kind)).Select(row => row.Id).Distinct().ToArray();
-        Guid[] payoutIds = Of("payout"), refundIds = Of("refund"), activityIds = Of("activity"), hostingIds = Of("hosting");
+        Guid[] payoutIds = Of("payout"), refundIds = Of("refund"), activityIds = Of("activity"), hostingIds = Of("hosting"), inquiryIds = Of("inquiry");
         var bookingOf = Of("booking", "service-agreement").ToDictionary(id => id);
         if (payoutIds.Length > 0)
             foreach (var row in await db.BookingPayouts.Where(row => payoutIds.Contains(row.Id)).Select(row => new { row.Id, row.BookingId }).ToListAsync(ct)) bookingOf[row.Id] = row.BookingId;
@@ -47,6 +47,8 @@ public static class NoticeFeed
         }
         if (activityIds.Length > 0)
             foreach (var row in await db.CoordinationRequests.Where(row => activityIds.Contains(row.RequestId)).Select(row => new { row.RequestId, row.Activity, row.ActivityArabic }).ToListAsync(ct)) names[row.RequestId] = (row.Activity, row.ActivityArabic);
+        if (inquiryIds.Length > 0)
+            foreach (var row in await db.SupplierInquiries.Where(row => inquiryIds.Contains(row.Id)).Select(row => new { row.Id, row.Activity, row.ActivityArabic }).ToListAsync(ct)) names[row.Id] = (row.Activity, row.ActivityArabic);
         if (hostingIds.Length > 0)
             foreach (var row in await db.HostingRequests.Where(row => hostingIds.Contains(row.Id)).Select(row => new { row.Id, row.Dish }).ToListAsync(ct))
                 names[row.Id] = HostDetails.Find(row.Dish) is { } dish ? (dish.English, dish.Arabic) : (row.Dish, null);
@@ -62,7 +64,7 @@ public static class NoticeFeed
         var content = JsonSerializer.Deserialize<Content>(row.PayloadJson, JsonSerializerOptions.Web);
         var (topic, icon) = row.EventKey.Split(':')[0] switch
         {
-            "booking" or "service-agreement" or "activity" or "offer" => ("Bookings", "ticket"),
+            "booking" or "service-agreement" or "activity" or "offer" or "inquiry" => ("Bookings", "ticket"),
             "message" => ("Messages", "message"),
             "payout" or "invoice" or "subscription" => ("Money", "money"),
             "refund" => ("Money", "refund"),

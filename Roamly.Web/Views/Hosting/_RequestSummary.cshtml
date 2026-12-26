@@ -20,6 +20,7 @@
     </div>
     <dl class="hosting-facts">
         <div><dt>When</dt><dd><span data-text-en="@date.ToString("dddd, d MMMM", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(date.ToString("dddd d MMMM", arabic))">@date.ToString("dddd, d MMMM", english)</span> <bdi>@date.ToString("HH:mm")</bdi></dd></div>
+        @if (request.Area is not null) { <div><dt>Where</dt><dd><span data-text-en="@request.Area" data-text-ar="@request.AreaArabic">@request.Area</span></dd></div> }
         <div><dt>Guests</dt><dd><bdi>@request.PartySize</bdi></dd></div>
         <div><dt>@(Model.IsSupplier ? "Host fee" : "You receive")</dt><dd><bdi>@($"{fee} {request.Currency}")</bdi></dd></div>
     </dl>

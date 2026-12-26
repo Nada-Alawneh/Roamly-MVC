@@ -28,7 +28,9 @@
         input.addEventListener("change", async () => {
             const chosen = input.files[0];
             if (!chosen) return;
-            const known = input.accept.split(",").includes(chosen.type);
+            // Any picture the browser can open is turned into a small JPG; a video must be one of the named kinds.
+            const accepted = input.accept.split(",");
+            const known = accepted.includes(chosen.type) || (accepted.includes("image/*") && chosen.type.startsWith("image/"));
             const file = known ? await prepare(chosen) : null;
             error.hidden = Boolean(file && fits(file));
             if (!error.hidden) { input.value = ""; return; }

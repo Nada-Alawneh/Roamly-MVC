@@ -63,18 +63,19 @@
                     </select>
                 </label>
             </div>
-            <h3>Your main destination</h3>
-            <div class="destination-grid">
+            <h3 id="plan-places">Which places do you want to visit?</h3>
+            <p class="traveler-plan__help">Choose one or more. Your plan stays in these places only, and we add no others.</p>
+            <div class="destination-grid" role="group" aria-labelledby="plan-places" data-plan-places>
                 @foreach (var (place, area) in destinations)
                 {
                     <label class="destination">
-                        <input type="radio" name="placeId" value="@place.PlaceId" required checked="@(draft?.PlaceId == place.PlaceId)">
+                        <input type="checkbox" name="placeIds" value="@place.PlaceId" checked="@(draft?.PlaceIds?.Contains(place.PlaceId) == true)">
                         <img src="/shared/assets/img/jordan/chapters/@area!.Image" alt="" width="320" height="200" loading="lazy">
                         <span data-text-en="@area.English" data-text-ar="@area.Arabic">@area.English</span>
                     </label>
                 }
             </div>
-            <p class="traveler-plan__help">On longer trips we also add nearby places. To include a certain place, name it in your note.</p>
+            <p class="traveler-plan__help" data-places-error role="alert" hidden>Choose at least one place.</p>
         </fieldset>
         <fieldset class="traveler-plan__section">
             <legend><span class="traveler-plan__step">2</span> <span>When, and who is going?</span></legend>
@@ -94,6 +95,7 @@
                 <label><span>Highest price for one experience or package, in JOD (optional)</span> <input class="input" type="number" name="budget" value="@draft?.Budget" step="0.001" min="0" max="100000" aria-describedby="plan-budget-help"><small class="traveler-plan__help" id="plan-budget-help">For your whole group in one booking, not for the whole trip. We only show you offers up to this price.</small></label>
             </div>
             <p class="traveler-plan__help" data-length-error role="alert" hidden>Choose between 1 and 30 days.</p>
+            <p class="traveler-plan__help" data-days-error role="alert" hidden>You chose more places than days. Add days or choose fewer places.</p>
         </fieldset>
         <fieldset class="traveler-plan__section">
             <legend><span class="traveler-plan__step">3</span> <span>What do you enjoy?</span></legend>
@@ -119,7 +121,7 @@
                 <label class="choice"><input type="checkbox" name="avoidWater" value="true" checked="@(draft?.AvoidWater == true)"><i class="fa-solid fa-droplet-slash" aria-hidden="true"></i> <span>No water activities</span></label>
             </div>
             <label class="traveler-plan__note"><span>Tell us about your trip in your own words (optional)</span>
-                <textarea class="input" name="note" rows="3" maxlength="300" dir="auto" placeholder="For example: we are travelling with my mother, we love local food, and we also want to see Wadi Rum">@draft?.Note</textarea></label>
+                <textarea class="input" name="note" rows="3" maxlength="300" dir="auto" placeholder="For example: we are travelling with my mother, we love local food, and we do not want long walks">@draft?.Note</textarea></label>
         </fieldset>
         <div class="traveler-plan__actions" data-step-submit>
             <button type="submit" class="btn btn--primary" data-ai-submit>@(days is null ? "Build my plan with AI" : "Build a new plan with AI")</button>
@@ -140,6 +142,14 @@
     @if (days.Count == 1 && days[0].Drives.Any(drive => drive.Minutes >= ItineraryBuilder.LongDrive))
     {
         <p class="trip-tip" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>This is a long drive for one day. Adding a day gives you more time there.</span></p>
+    }
+    @if (days.Count(day => day.Visits.Count == 0 && day.Drives.Count == 0) >= 2)
+    {
+        <p class="trip-tip" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>Some days are free, because your trip is longer than these places need. To see more, change the trip details and choose another place.</span></p>
+    }
+    @if (days.Count > 1 && days.Where(day => day.Visits.Count < 2 && days.Count(other => other.AreaId == day.AreaId) == 1 && day.Drives.Any(drive => drive.To == day.AreaId && drive.Minutes >= ItineraryBuilder.LongDrive)).Select(day => day.Area).FirstOrDefault() is { } rushed)
+    {
+        <p class="trip-tip" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span data-text-en="You reach @rushed.English after a long drive and have one day there. Adding a day gives you more time." data-text-ar="بتوصل @rushed.Arabic بعد طريق طويل وإلك فيها يوم واحد. إذا زدت يوم بيصير معك وقت أكثر.">You reach @rushed.English after a long drive and have one day there. Adding a day gives you more time.</span></p>
     }
     <form method="post" action="/jordan/plan/save" class="trip-form" data-trip-days data-write-texts>
         @Html.AntiForgeryToken()

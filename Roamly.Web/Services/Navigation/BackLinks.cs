@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 
 namespace Roamly.Web.Services.Navigation;
 
-/// <summary>One back link at the top of every signed-in page. It always names the page it opens, one level up.</summary>
+/// <summary>The back link at the top of a record's page. It always names the page it opens, one level up.</summary>
 public static class BackLinks
 {
     private const string Key = "BackLink";
@@ -24,7 +24,10 @@ public static class BackLinks
             {
                 ["inbox", "service", _] => ("/jordan/offers?kind=services", "Back to services"),
                 ["inbox", _] => ("/inbox", "Back to messages"),
+                ["billing", "subscription", _] when user.IsInRole("Supplier") || user.IsInRole("Agency") => ("/subscriptions", "Back to my subscription"),
                 ["billing", ..] => ("/billing", "Back to billing"),
+                ["agency", "suppliers", _] => ("/agency/suppliers", "Back to suppliers"),
+                ["agency", "requests", _] => user.IsInRole("Agency") ? ("/agency/requests", "Back to my requests") : ("/agency/supplier", "Back to activity requests"),
                 ["agency", _] => ("/agency/packages", "Back to packages"),
                 ["hosting", "hosts", _] => ("/hosting/hosts", "Back to local hosts"),
                 ["supplier", "dish", _] => ("/supplier#new-service", "Back to services"),
@@ -46,10 +49,7 @@ public static class BackLinks
                 "/billing" or "/inbox" or "/inbox/notifications" or "/account/preferences" or "/package-changes" or "/flow-chart" => ("/jordan/my-trips", "Back to My Trips"),
                 _ => null
             };
-        var home = user.IsInRole("Admin") ? "/admin/overview" : user.IsInRole("Supplier") ? "/supplier/overview"
-            : user.IsInRole("Agency") ? "/agency" : user.IsInRole("Host") ? "/hosting/overview" : null;
-        // The public pages keep the main menu as their way around.
-        return home is null || path == home || path.Length == 0 || parts[0] is "jordan" or "community" or "about" or "contact" or "status"
-            ? null : (home, "Back to my dashboard");
+        // A working account moves between its main pages with the sidebar, so only records carry a way back.
+        return null;
     }
 }

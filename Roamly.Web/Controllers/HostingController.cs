@@ -20,11 +20,11 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
     public sealed record Inbox(bool IsSupplier, IReadOnlyList<HostingService.RequestCard> Requests);
     public sealed record Thread(bool IsSupplier, HostingService.RequestCard Request, IReadOnlyList<ConversationAccess.ChatLine> Messages);
     public sealed record RequestInput(Guid HostId, string? Dish, string? StartsLocal, short PartySize, string? Fee,
-        string? Notes);
+        string? Notes, int PlaceId);
     public sealed record Directory(IReadOnlyList<HostingService.HostCard> Hosts, IReadOnlyList<HostingService.HostCard> All, int? Area, string? Dish);
-    public sealed record ProfilePage(Account Account, LocalHostProfile? Profile, HostDetails Details, IReadOnlyList<HostingService.PlaceOption> Places, IReadOnlyList<string> Photos);
+    public sealed record ProfilePage(Account Account, LocalHostProfile? Profile, HostDetails Details, IReadOnlyList<HostingService.PlaceOption> Places, IReadOnlyList<HostingService.PlaceOption> Offered, IReadOnlyList<string> Photos);
     public sealed record ProfileInput(string? Name, string? Phone, string? Town, int PlaceId, List<string>? Dishes, string? OtherDishes,
-        List<string>? Days, int? Guests, string? About, bool Accepting);
+        List<string>? Days, int? Guests, string? About, bool Accepting, List<int>? Places);
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -47,7 +47,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
     {
         if (await FindActorAsync(ct) is null) return Forbid();
         var all = await hosting.HostsAsync(ct);
-        return View(new Directory(all.Where(host => area is null || host.PlaceId == area)
+        return View(new Directory(all.Where(host => area is null || host.Areas.Any(place => place.Id == area))
             .Where(host => string.IsNullOrEmpty(dish) || host.Details.Dishes.Contains(dish, StringComparer.OrdinalIgnoreCase)).ToList(), all, area, dish));
     }
 
@@ -66,8 +66,9 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         var actor = await FindActorAsync(ct);
         if (actor is null) return Forbid();
         var profile = await hosting.ProfileAsync(actor.AccountId, ct);
-        return View(new ProfilePage(actor, profile, HostDetails.Read(profile?.TraditionalDishes, profile?.ProfileNotes),
-            await hosting.PlacesAsync(ct), photos.FoodPhotos(actor.AccountId)));
+        var details = HostDetails.Read(profile?.TraditionalDishes, profile?.ProfileNotes);
+        return View(new ProfilePage(actor, profile, details, await hosting.PlacesAsync(ct),
+            await hosting.OfferedPlacesAsync(details.Places, ct), photos.FoodPhotos(actor.AccountId)));
     }
 
     [HttpPost("profile")]
@@ -76,7 +77,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
     {
         var actor = await FindActorAsync(ct);
         if (actor is null) return Forbid();
-        var details = HostDetails.From(input.Dishes, input.OtherDishes, input.Days, input.Guests, input.About);
+        var details = HostDetails.From(input.Dishes, input.OtherDishes, input.Days, input.Guests, input.About) with { Places = input.Places ?? [] };
         var (name, phone, town) = (input.Name?.Trim(), input.Phone?.Trim(), input.Town?.Trim());
         if (name is not { Length: >= 2 and <= 120 } || phone is not { Length: > 0 and <= 32 } || town?.Length > 120 || !details.IsValid ||
             !await hosting.SaveProfileAsync(actor.AccountId, input.PlaceId, details, input.Accepting, ct))
@@ -133,7 +134,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         }
 
         var id = await hosting.CreateAsync(actor.AccountId, input.HostId, dish,
-            TimeZoneInfo.ConvertTimeToUtc(local, HostingService.JordanTime), input.PartySize, (long)(fee * 1000), notes, ct);
+            TimeZoneInfo.ConvertTimeToUtc(local, HostingService.JordanTime), input.PartySize, (long)(fee * 1000), notes, input.PlaceId, ct);
         if (id is not null)
         {
             TempData["HostingNotice"] = "Your request reached the host. Her answer will appear here.";
@@ -158,6 +159,8 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         var thread = new Thread(actor.RoleCode == "Supplier", request, await hosting.ReadChatAsync(actor.AccountId, actor.RoleCode, id, ct));
         ViewData["Signers"] = await db.AgreementSignatures.Where(row => row.AgreementKind == "hosting" && row.AgreementId == id).Select(row => row.SignerId).ToListAsync(ct);
         ViewData["Me"] = actor.AccountId;
+        if (!partial && thread.IsSupplier && request.Status == "Pending")
+            ViewData["Areas"] = await hosting.AreasAsync(await db.HostingRequests.Where(row => row.Id == id).Select(row => row.HostId).SingleAsync(ct), ct);
         return partial ? PartialView("_ThreadUpdates", thread) : View("Details", thread);
     }
 
@@ -195,7 +198,7 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
 
     [HttpPost("{id:guid}/terms")]
     [Authorize(Roles = "Supplier")]
-    public async Task<IActionResult> UpdateTerms(Guid id, string? startsLocal, short partySize, string? fee, CancellationToken ct)
+    public async Task<IActionResult> UpdateTerms(Guid id, string? startsLocal, short partySize, string? fee, int placeId, CancellationToken ct)
     {
         var actor = await FindActorAsync(ct);
         if (actor is null) return Forbid();
@@ -210,9 +213,15 @@ public sealed class HostingController(HostingService hosting, UserManager<Roamly
         }
         var utc = TimeZoneInfo.ConvertTimeToUtc(local, HostingService.JordanTime);
         var minor = (long)(amount * 1000);
+        var host = await db.HostingRequests.Where(row => row.Id == id && row.SupplierId == actor.AccountId).Select(row => row.HostId).SingleOrDefaultAsync(ct);
+        if (!await hosting.CooksInAsync(host, placeId, ct))
+        {
+            TempData["HostingError"] = "Choose one of the host's areas.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
         var changed = await db.HostingRequests.Where(row => row.Id == id && row.SupplierId == actor.AccountId && row.Status == "Pending")
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.StartsUtc, utc)
-                .SetProperty(row => row.PartySize, partySize).SetProperty(row => row.FeeMinor, minor), ct);
+                .SetProperty(row => row.PartySize, partySize).SetProperty(row => row.FeeMinor, minor).SetProperty(row => row.PlaceId, placeId), ct);
         if (changed == 0) TempData["HostingError"] = "Only pending hosting requests can be edited.";
         else TempData["HostingNotice"] = "Updated hosting terms are ready for review.";
         return RedirectToAction(nameof(Details), new { id });

@@ -8,6 +8,7 @@ public sealed class AgencyPackageConfiguration : IEntityTypeConfiguration<Agency
 {
     public void Configure(EntityTypeBuilder<AgencyPackage> entity)
     {
+        entity.Property(row => row.CreatedUtc).HasPrecision(3).HasDefaultValueSql("(sysutcdatetime())");
         entity.HasKey(e => e.PackageId).HasName("PK__AgencyPa__322035CC1BA7776E");
 
         entity.ToTable("AgencyPackages", "roamly", table =>

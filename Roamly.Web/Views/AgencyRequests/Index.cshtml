@@ -1,0 +1,53 @@
+@model Roamly.Web.Controllers.AgencyRequestsController.Directory
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Suppliers";
+    var filtered = Model.Area is not null || Model.Category is not null;
+}
+<header class="workspace-page-heading"><div><h1>Suppliers</h1><p>See what each supplier offers, then ask for what your package needs.</p></div></header>
+@if (Model.Any)
+{
+    <form method="get" action="/agency/suppliers" class="account-workspace__card filter-row">
+        <label>Area
+            <select class="input" name="area">
+                <option value="">All areas</option>
+                @foreach (var place in Model.Areas) { <option value="@place.Id" selected="@(Model.Area == place.Id)" data-option-en="@place.English" data-option-ar="@place.Arabic">@place.English</option> }
+            </select>
+        </label>
+        <label>Service type
+            <select class="input" name="category">
+                <option value="">All types</option>
+                @foreach (var item in Model.Categories) { <option value="@item.CategoryId" selected="@(Model.Category == item.CategoryId)" data-option-en="@item.EnglishName" data-option-ar="@item.ArabicName">@item.EnglishName</option> }
+            </select>
+        </label>
+        <button class="btn btn--primary" type="submit">Show suppliers</button>
+        @if (filtered) { <a class="btn btn--soft" href="/agency/suppliers">Show everyone</a> }
+    </form>
+}
+@if (Model.Suppliers.Count == 0) { <p class="account-workspace__card">@(filtered ? "No supplier matches. Try another area or type." : "No suppliers are available yet. They appear here after Roamly approves them.")</p> }
+<div class="host-grid" id="supplier-list" data-list-pager="6">
+    @foreach (var supplier in Model.Suppliers)
+    {
+        var areas = supplier.Services.DistinctBy(item => item.PlaceId).Take(4).ToList();
+        <article class="host-card">
+            @if (supplier.Services.FirstOrDefault(item => item.MediaKind == "Image") is { MediaUrl: string cover }) { <img class="host-card__cover" src="@cover" alt="" loading="lazy"> }
+            else { <div class="host-card__cover host-card__cover--empty"><span>No photos yet</span></div> }
+            <div class="host-card__body">
+                <div class="host-card__name">
+                    @await Html.PartialAsync("_Avatar", (supplier.Name, supplier.Avatar, (string?)null))
+                    <div><h2 dir="auto" data-user-content>@supplier.Name</h2>
+                        @if (areas.Count > 0) { <p data-text-en="@string.Join(", ", areas.Select(item => item.Place))" data-text-ar="@string.Join("، ", areas.Select(item => item.ArabicPlace))">@string.Join(", ", areas.Select(item => item.Place))</p> }</div>
+                </div>
+                @if (supplier.Services.Count == 0) { <p>No published services yet.</p> }
+                else
+                {
+                    <ul class="supplier-titles">
+                        @foreach (var item in supplier.Services.Take(3)) { <li data-text-en="@item.Title" data-text-ar="@(item.TitleArabic ?? item.Title)">@item.Title</li> }
+                    </ul>
+                    <p class="host-card__facts"><span><span>Services</span>: <bdi>@supplier.Services.Count</bdi></span></p>
+                }
+                <a class="btn btn--primary" href="/agency/suppliers/@supplier.Id">View supplier and send request</a>
+            </div>
+        </article>
+    }
+</div>

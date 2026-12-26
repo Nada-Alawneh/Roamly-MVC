@@ -64,6 +64,18 @@ public sealed record ItineraryDay(string? AreaId, IReadOnlyList<ItineraryDay.Dri
     public static (string English, string Arabic) PlaceName(string id) =>
         JordanStops.FindArea(id) is { } area ? (area.English, area.Arabic) : JordanRoads.Airports.GetValueOrDefault(id, (id, id));
 
+    /// <summary>Where the trip goes, in its own order: every place when they are few, otherwise the first two and how many more.</summary>
+    public static (string English, string Arabic)? PlacesName(IEnumerable<ItineraryDay> days)
+    {
+        var areas = days.Select(day => day.Area).OfType<JordanStops.Area>().Distinct().ToList();
+        if (areas.Count == 0) return null;
+        if (areas.Count == 1) return (areas[0].English, areas[0].Arabic);
+        if (areas.Count <= 3) return (string.Join(", ", areas.SkipLast(1).Select(area => area.English)) + " and " + areas[^1].English, string.Join(" و", areas.Select(area => area.Arabic)));
+        var more = areas.Count - 2;
+        return ($"{areas[0].English}, {areas[1].English} and {more} more places",
+            $"{areas[0].Arabic} و{areas[1].Arabic} و" + ArabicDigits(more switch { 2 => "مكانين كمان", <= 10 => $"{more} أماكن كمان", _ => $"{more} مكان كمان" }));
+    }
+
     public static (string English, string Arabic) TimeName(char time) => time switch
     {
         'M' => ("Morning", "الصبح"), 'D' => ("Midday", "الظهر"), 'A' => ("Afternoon", "العصر"), _ => ("Evening", "المسا")
@@ -95,23 +107,73 @@ public sealed record ItineraryDay(string? AreaId, IReadOnlyList<ItineraryDay.Dri
 
 public static class ItineraryBuilder
 {
-    public sealed record Request(string StartPoint, string Destination, int Days, string Pace, short[] Interests,
-        bool EasyWalking = false, bool AvoidWater = false, string[]? Include = null, string[]? Picks = null);
+    public sealed record Request(string StartPoint, string[] Destinations, int Days, string Pace, short[] Interests,
+        bool EasyWalking = false, bool AvoidWater = false, string[]? Picks = null);
 
     public const int LongDrive = 120;
 
-    // Picks are the stops the AI chose for these travelers, best first. They lead, then stops that match the interests, then the
-    // best-known ones nearby. Roads, times of day and walking limits are always decided here, never by the AI.
-    // Long trips get rest days spread along the way, instead of many empty days at the end.
+    // The trip stays in the places the traveler chose, in the order of the road. Picks are the stops the AI chose inside them, best
+    // first. They lead, then stops that match the interests, then the best-known ones. Roads, times of day and walking limits are
+    // always decided here, never by the AI. A place with fewer stops than its days gets shorter days, then free ones.
     public static List<ItineraryDay> Build(Request request)
     {
-        List<ItineraryDay> plan = [];
-        foreach (var restEvery in new[] { 0, 8, 7, 6, 5, 4, 3 })
+        var route = Route(request.StartPoint, request.Destinations);
+        // Every place gets a day. Each day that is left goes where it adds the most, such as a place reached late after a long drive.
+        var stay = route.ToDictionary(area => area, _ => 1);
+        for (var day = route.Count; day < request.Days; day++)
         {
-            plan = Build(request, restEvery);
-            if (plan.TakeLast(3).Count(day => day.Visits.Count == 0 && day.Drives.Count == 0) == 0) break;
+            var best = route.OrderByDescending(area => Worth(request, Fill(request, route, new(stay) { [area] = stay[area] + 1 }))).ThenBy(area => stay[area]).First();
+            stay[best]++;
         }
-        return plan;
+        return Fill(request, route, stay);
+    }
+
+    private static List<ItineraryDay> Fill(Request request, List<string> route, Dictionary<string, int> stay)
+    {
+        request = request with { Days = stay.Values.Sum() };
+        var open = Suitable(request);
+        List<ItineraryDay> days = [];
+        var previous = request.StartPoint;
+        foreach (var area in route)
+            for (var left = stay[area]; left > 0; left--)
+            {
+                var limit = Math.Max(1, (int)Math.Ceiling(open.Count(stop => stop.Area == area) / (double)left));
+                days.Add(PlanDay(request, open, previous, area, days.Count + 1, limit));
+                previous = area;
+            }
+        return days;
+    }
+
+    private static int Worth(Request request, List<ItineraryDay> days) => days.SelectMany(day => day.Visits).Sum(visit => visit.Stop.Priority +
+        (visit.Stop.Interests.Any(request.Interests.Contains) ? 5 : 0) + (request.Picks?.Contains(visit.Stop.Id) == true ? 5 : 0));
+
+    private static int StopsADay(Request request) => request.Pace switch { "Relaxed" => 2, "Active" => 4, _ => 3 };
+
+    // The shortest way through all the places and back to the start: the nearest next one first, then any stretch that is shorter when turned around.
+    private static List<string> Route(string start, IEnumerable<string> places)
+    {
+        int Drive(string from, string to) => JordanRoads.Minutes(from, to) ?? 999;
+        var left = places.Distinct().ToList();
+        List<string> route = [];
+        while (left.Count > 0)
+        {
+            var next = left.OrderBy(place => Drive(route.LastOrDefault() ?? start, place)).ThenBy(place => place, StringComparer.Ordinal).First();
+            route.Add(next);
+            left.Remove(next);
+        }
+        for (var better = true; better;)
+        {
+            better = false;
+            for (var i = 0; i < route.Count; i++)
+                for (var j = i + 1; j < route.Count; j++)
+                {
+                    var (before, after) = (i == 0 ? start : route[i - 1], j == route.Count - 1 ? start : route[j + 1]);
+                    if (Drive(before, route[j]) + Drive(route[i], after) >= Drive(before, route[i]) + Drive(route[j], after)) continue;
+                    route.Reverse(i, j - i + 1);
+                    better = true;
+                }
+        }
+        return route;
     }
 
     // Moves one day to another area, keeps every other day, and works out the drives again.
@@ -125,7 +187,7 @@ public static class ItineraryBuilder
         {
             if (moved[i].AreaId is not { } here) continue;
             var previous = i == 0 ? request.StartPoint : moved[i - 1].AreaId ?? here;
-            moved[i] = i == index ? PlanDay(request, open, previous, here, i + 1) with { Note = moved[i].Note }
+            moved[i] = i == index ? PlanDay(request, open, previous, here, i + 1, StopsADay(request)) with { Note = moved[i].Note }
                 : moved[i] with { Drives = DrivesOn(request, previous, here, i + 1) };
         }
         return moved;
@@ -144,7 +206,7 @@ public static class ItineraryBuilder
     }
 
     // Fills one day and takes its stops out of the open list.
-    private static ItineraryDay PlanDay(Request request, List<JordanStops.Stop> open, string previous, string area, int number)
+    private static ItineraryDay PlanDay(Request request, List<JordanStops.Stop> open, string previous, string area, int number, int limit)
     {
         var drives = DrivesOn(request, previous, area, number);
         var available = request.Pace switch { "Relaxed" => "MA", "Active" => "MDAE", _ => "MAE" };
@@ -168,50 +230,8 @@ public static class ItineraryBuilder
             if (stop is null) continue;
             visits.Add(new(stop, time));
             open.Remove(stop);
+            if (visits.Count == limit) break;
         }
         return new(area, drives, visits, "");
-    }
-
-    private static List<ItineraryDay> Build(Request request, int restEvery)
-    {
-        var open = Suitable(request);
-        bool Matches(JordanStops.Stop stop) => stop.Interests.Any(request.Interests.Contains);
-        bool WorthStaying(string area) => open.Count(stop => stop.Area == area && (request.Interests.Length == 0 || Matches(stop) || stop.Priority >= 8)) >= 2;
-
-        List<ItineraryDay> days = [];
-        var area = request.Destination;
-        var previous = request.StartPoint;
-        var visited = new HashSet<string> { area };
-        var wanted = (request.Include ?? []).Where(id => id != area).ToList();
-        for (var number = 1; number <= request.Days; number++)
-        {
-            if (restEvery > 0 && number > 1 && number < request.Days && number % restEvery == 0)
-            {
-                days.Add(new(area, [], [], ""));
-                continue;
-            }
-            // Leave enough days for the places the traveler asked for by name.
-            var makeRoom = wanted.Count > 0 && number > 1 && request.Days - number + 1 <= wanted.Count + (request.Days > 3 ? 1 : 0);
-            // Do not start a new area on the last day while this one still has something to see.
-            if (number > 1 && (makeRoom || !WorthStaying(area)) && (makeRoom || number < request.Days || open.All(stop => stop.Area != area)) && NextArea(area) is { } next)
-            {
-                area = next;
-                visited.Add(area);
-                wanted.Remove(area);
-            }
-            days.Add(PlanDay(request, open, previous, area, number));
-            previous = area;
-        }
-        return days;
-
-        string? NextArea(string from)
-        {
-            // Later in the trip, prefer areas on the way back.
-            var progress = days.Count / (double)request.Days;
-            return JordanStops.Areas.Where(row => wanted.Count > 0 ? wanted.Contains(row.Id) : !visited.Contains(row.Id) && WorthStaying(row.Id))
-                .OrderBy(row => (JordanRoads.Minutes(from, row.Id) ?? 999) + progress * (JordanRoads.Minutes(row.Id, request.StartPoint) ?? 0)
-                    - 10 * Math.Min(4, open.Count(stop => stop.Area == row.Id && Matches(stop))))
-                .ThenBy(row => row.Id, StringComparer.Ordinal).Select(row => row.Id).FirstOrDefault();
-        }
     }
 }

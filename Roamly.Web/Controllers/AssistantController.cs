@@ -15,7 +15,7 @@ namespace Roamly.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("assistant")]
 public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
-    RoleAiContext context, AssistantAnswers answers, IAntiforgery csrf, RoleAnswers direct) : Controller
+    RoleAiContext context, AssistantAnswers answers, IAntiforgery csrf, RoleAnswers direct, LiveAnswers live) : Controller
 {
     public sealed record Page(string Role, string Name, IReadOnlyList<RoleAiContext.Record> Records, Guid? Selected,
         IReadOnlyList<ChatRow> Chats, Guid? Chat, IReadOnlyList<AssistantMessage> Messages);
@@ -72,9 +72,9 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         if (chat is null)
         {
             // The oldest conversations make room, so an account never grows without limit.
-            var old = await db.AssistantChats.Where(row => row.AccountId == actor.AccountId)
-                .OrderByDescending(row => row.UpdatedUtc).Skip(KeptChats - 1).ToListAsync(ct);
-            db.AssistantChats.RemoveRange(old);
+            // Deleted by query, so two questions sent at once do not clash over the same old chat.
+            await db.AssistantChats.Where(row => row.AccountId == actor.AccountId)
+                .OrderByDescending(row => row.UpdatedUtc).Skip(KeptChats - 1).ExecuteDeleteAsync(ct);
             var title = text.ReplaceLineEndings(" ");
             chat = new AssistantChat { Id = Guid.NewGuid(), AccountId = actor.AccountId, Title = title.Length > 60 ? title[..60] + "…" : title };
             db.AssistantChats.Add(chat);
@@ -130,7 +130,9 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         if (actor.RoleCode != "Admin" && RoleAnswers.AsksForOthers(text))
             return (arabic ? "بقدر أعرض بس سجلات حسابك. بيانات الحسابات الثانية مش متاحة إلك."
                 : "I can only show your own account's records. Other accounts' data is not available to you.", null);
+        if (Knowledge.Find(actor.RoleCode, text, arabic) is { } known) return (known, null);
         if (ReadyTexts.Find(actor.RoleCode, text, arabic) is { } ready) return (ready, null);
+        if (await live.Find(actor.RoleCode, actor.AccountId, text, arabic, ct) is { } worked) return (worked, null);
         if (actor.RoleCode == "Agency" && await direct.Program(actor.AccountId, text, arabic, ct) is { } program) return (program, null);
         // A request to write something goes to the model; a plain question about records gets the exact records.
         var writing = new[] { "write", "draft", "improve", "suggest", "plan", "describe", "اكتب", "صيغ", "حسّن", "حسن", "اقترح", "رتّب", "رتب", "خطط", "خطّط", "اوصف", "أوصف" }
@@ -185,9 +187,14 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         language = arabic ? "ar" : "en";
         if (RoamlyHelp.Find(actor?.RoleCode, text, arabic) is { } help)
             return Json(new { answer = help, source = "guide" });
+        var actions = RoleActions.Links(actor?.RoleCode ?? "Traveler", text);
+        var who = actor?.RoleCode ?? "Guest";
+        if (Knowledge.Find(who, text, arabic) is { } known)
+            return Json(new { answer = known, source = "guide", actions });
+        if (await live.Find(who, actor?.AccountId ?? Guid.Empty, text, arabic, ct) is { } worked)
+            return Json(new { answer = worked, source = "records", actions });
         if ((actor is null || actor.RoleCode == "Traveler") && RoleAnswers.Place(text, arabic) is { } place)
             return Json(new { answer = place, source = "guide" });
-        var actions = RoleActions.Links(actor?.RoleCode ?? "Traveler", text);
         if (ReadyTexts.Find(actor?.RoleCode ?? "Traveler", text, arabic) is { } ready)
             return Json(new { answer = ready, source = "guide", actions });
         if ((actor is null || actor.RoleCode == "Traveler") && await context.OffersToBook(text, arabic, ct) is { } open)
@@ -198,7 +205,7 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
         if (await direct.Find(actor?.RoleCode ?? "Traveler", actor?.AccountId ?? Guid.Empty, text, false, arabic, ct) is { } exact)
         {
             var catalogQuestion = text.Contains("package", StringComparison.OrdinalIgnoreCase) ||
-                text.Contains("services", StringComparison.OrdinalIgnoreCase) || text.Contains("باق") || text.Contains("خدمات");
+                text.Contains("services", StringComparison.OrdinalIgnoreCase) || text.Contains("experience", StringComparison.OrdinalIgnoreCase) || text.Contains("offer", StringComparison.OrdinalIgnoreCase) || text.Contains("تجارب") || text.Contains("عروض") || text.Contains("باق") || text.Contains("خدمات");
             var namesPlace = Roamly.Web.Services.Itineraries.JordanStops.NamedIn(text).Any() || JordanGuideController.Stops.Any(stop => text.Contains(stop.Name, StringComparison.OrdinalIgnoreCase) ||
                 text.Contains(stop.ArabicName, StringComparison.Ordinal));
             if (actor is null && !catalogQuestion)
@@ -208,7 +215,7 @@ public sealed class AssistantController(RoamlyDbContext db, UserManager<RoamlyId
                 return Json(new { answer = exact, source = "records", actions });
         }
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        budget.CancelAfter(TimeSpan.FromSeconds(55));
+        budget.CancelAfter(TimeSpan.FromSeconds(90));
         string? result = null;
         try
         {

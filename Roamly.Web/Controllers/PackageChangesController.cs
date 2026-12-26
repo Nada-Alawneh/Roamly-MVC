@@ -16,12 +16,12 @@ namespace Roamly.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("package-changes")]
 public sealed class PackageChangesController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
-    PackageChangeService changes, PaymentEnvironment payments) : Controller
+    PackageChangeService changes, ChatOffers chatOffers, PaymentEnvironment payments) : Controller
 {
     public sealed record PackagePreview(Guid Id, string Title, string Agency, DateOnly? Start, DateOnly? End, short? Capacity, string? Audience, string? TitleArabic);
     public sealed record ThreadEntry(Guid Id, string Package, string OtherParty, string? PackageArabic);
     public sealed record ThreadPage(Guid Id, bool Agency, PackagePreview Package,
-        List<ConversationAccess.ChatLine> Messages, List<PackageChangeService.OfferCard> Offers, PackageChangeService.Limits? Limits);
+        List<ConversationAccess.ChatLine> Messages, List<ChatOffers.Card> Offers, PackageChangeService.Limits? Limits);
     public sealed record Proposal(short PartySize, string? Origin, string? Total, int ValidHours,
         DateOnly Start, DateOnly End, string? Pickup, string? Hotel, string? Transport, string? Itinerary);
 
@@ -78,7 +78,7 @@ public sealed class PackageChangesController(RoamlyDbContext db, UserManager<Roa
                 thread.Package.StartDate, thread.Package.EndDate, thread.Package.Capacity, thread.Package.Audience, thread.Package.TitleArabic)).SingleOrDefaultAsync(ct);
         if (package is null) return NotFound();
         var messages = await ConversationAccess.ReadAsync(db, actor.AccountId, id, ct);
-        return View(new ThreadPage(id, agency, package, messages, await changes.OffersAsync(id, ct), agency ? await changes.LimitsAsync(package.Id, ct, actor.PreferredLanguage == "ar") : null));
+        return View(new ThreadPage(id, agency, package, messages, await chatOffers.ForAsync(id, ct), agency ? await changes.LimitsAsync(package.Id, ct, actor.PreferredLanguage == "ar") : null));
     }
 
     [HttpPost("{id:guid}/messages")]

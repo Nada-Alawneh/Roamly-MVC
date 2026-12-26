@@ -15,3 +15,7 @@
 @media (max-width: 680px) {
     .hosting-form, .supplier-catalog__public:has(img,video) { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Suppliers as an agency browses them: a few service names on the card, a short description on the page. */
+.supplier-titles { margin: 0; padding-inline-start: 1.1rem; }
+.supplier-about { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

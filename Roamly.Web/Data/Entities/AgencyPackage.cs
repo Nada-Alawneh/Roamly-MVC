@@ -72,4 +72,7 @@ public partial class AgencyPackage
     public virtual Place Place { get; set; } = null!;
 
     public virtual ICollection<Category> Categories { get; set; } = new List<Category>();
+
+    /// <summary>When the record was added, so lists show the newest first. Empty for records made before it was kept.</summary>
+    public DateTime? CreatedUtc { get; set; }
 }

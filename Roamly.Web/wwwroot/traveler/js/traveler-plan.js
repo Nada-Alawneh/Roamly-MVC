@@ -7,6 +7,9 @@ if (planForm) {
     const start = planForm.elements.start;
     const end = planForm.elements.end;
     const lengthError = planForm.querySelector("[data-length-error]");
+    const placeGrid = planForm.querySelector("[data-plan-places]");
+    const placesError = planForm.querySelector("[data-places-error]");
+    const daysError = planForm.querySelector("[data-days-error]");
     const companions = planForm.querySelector("[data-plan-with]");
     const travelers = planForm.elements.travelers;
     const generate = planForm.querySelector("[data-ai-submit]");
@@ -24,9 +27,18 @@ if (planForm) {
     }
     function lengthIsValid() {
         const days = Math.round((Date.parse(end.value) - Date.parse(start.value)) / 86400000) + 1;
-        lengthError.hidden = !start.value || !end.value || (days >= 1 && days <= 30);
-        return lengthError.hidden;
+        const known = start.value && end.value;
+        lengthError.hidden = !known || (days >= 1 && days <= 30);
+        // Every chosen place needs a day of its own.
+        daysError.hidden = !known || !lengthError.hidden || chosenPlaces() <= days;
+        return lengthError.hidden && daysError.hidden;
     }
+    const chosenPlaces = () => placeGrid.querySelectorAll(":checked").length;
+    function placesAreValid() {
+        placesError.hidden = chosenPlaces() > 0;
+        return placesError.hidden;
+    }
+    placeGrid.addEventListener("change", () => { placesAreValid(); lengthIsValid(); });
     origin.addEventListener("change", updateArrival);
     companions.addEventListener("change", () => {
         if (companions.value === "Alone") travelers.value = 1;
@@ -40,14 +52,19 @@ if (planForm) {
     });
     end.addEventListener("change", lengthIsValid);
     planForm.addEventListener("roamly:step", event => {
-        if (!event.target.contains(end) || lengthIsValid()) return;
-        event.preventDefault();
-        end.focus();
+        if (event.target.contains(placeGrid) && !placesAreValid()) {
+            event.preventDefault();
+            placeGrid.querySelector("input").focus();
+        } else if (event.target.contains(end) && !lengthIsValid()) {
+            event.preventDefault();
+            end.focus();
+        }
     });
     planForm.addEventListener("submit", event => {
-        if (sending || !lengthIsValid()) {
+        const valid = placesAreValid() && lengthIsValid();
+        if (sending || !valid) {
             event.preventDefault();
-            if (!sending) end.focus();
+            if (!sending) (placesError.hidden ? end : placeGrid.querySelector("input")).focus();
             return;
         }
         sending = true;

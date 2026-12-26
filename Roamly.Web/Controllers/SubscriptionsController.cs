@@ -23,7 +23,12 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
     public sealed record Option(string Code, string Name, byte Months, long Price, string Currency, byte Digits);
     public sealed record Page(List<Option> Plans, bool Registered, string? RegistrationCode, string? RegistrationName, long RegistrationFee, string? RegistrationCurrency,
         byte RegistrationDigits, DateTime? ActiveUntil, DateTime? ScheduledUntil, bool Simulation, Guid Intent,
-        DateTime? ManualAccessUntilUtc, string Workspace);
+        DateTime? ManualAccessUntilUtc, string Workspace)
+    {
+        public IReadOnlyList<Payment> Payments { get; init; } = [];
+    }
+    /// <summary>One paid registration fee or plan, with its invoice.</summary>
+    public sealed record Payment(Guid Id, string Name, DateTime PaidUtc, long Amount, string Currency, byte Digits);
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -46,7 +51,12 @@ public sealed class SubscriptionsController(RoamlyDbContext db, UserManager<Roam
             mode.IsSimulation(HttpContext), Guid.NewGuid(),
             await db.PartnerProfiles.Where(profile => profile.AccountId == owner.AccountId)
                 .Select(profile => profile.ManualAccessUntilUtc).SingleOrDefaultAsync(ct),
-            owner.RoleCode == "Agency" ? "/agency" : "/supplier/overview"));
+            owner.RoleCode == "Agency" ? "/agency" : "/supplier/overview")
+        {
+            Payments = await purchases.Where(row => row.PaidUtc != null).OrderByDescending(row => row.PaidUtc)
+                .Select(row => new Payment(row.PurchaseId, row.PlanCodeNavigation.DisplayName, row.PaidUtc!.Value, row.AmountMinor,
+                    row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits)).ToListAsync(ct)
+        });
     }
 
     // Two separate payments, always in this order: the one-time registration fee, then a monthly or annual plan.

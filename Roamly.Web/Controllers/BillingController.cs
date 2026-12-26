@@ -14,7 +14,7 @@ namespace Roamly.Web.Controllers;
 public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users) : Controller
 {
     public sealed record Entry(Guid Id, string Type, string Title, string Status, DateTime Date, long Amount, string Currency,
-        byte Digits, string? Reference, Guid? BookingId, bool Simulation, string? AccountName);
+        byte Digits, string? Reference, Guid? BookingId, bool Simulation, string? With);
     public sealed record InvoicePage(Entry Record, Party From, Party To, IReadOnlyList<Line> Lines, IReadOnlyList<Line> Breakdown, string? PaidBy);
     /// <summary>Text people wrote stays as it is; site wording is translated by the page.</summary>
     public sealed record Party(string Name, string? Detail, string? Email);
@@ -32,6 +32,8 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
         // The table holds every record and filters on the page; the address only picks the filter it opens with.
         type = type is "payment" or "subscription" or "transfer" or "refund" || (type == "commission" && admin) ? type : "all";
         var entries = await Entries(account, "all", ct);
+        // Providers read their plan and registration payments on the subscription page.
+        if (account.RoleCode is "Supplier" or "Agency") entries.RemoveAll(row => row.Type == "subscription");
         await this.ShowArabicTitles(db, entries.Where(row => row.BookingId != null).Select(row => row.BookingId!.Value), ct);
         return View(new Page(admin, type, entries.OrderByDescending(row => row.Date).ToList()));
     }
@@ -119,7 +121,8 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
                 .Select(row => new Entry(row.ShareId, "payment", row.Booking.OfferTitle,
                     db.BookingRefunds.Any(refund => refund.BookingId == row.BookingId && refund.Status == "Refunded") ? "Refunded" : "Paid", row.PaidUtc!.Value,
                     row.AmountMinor, row.Booking.CurrencyCode, row.Booking.CurrencyCodeNavigation.MinorUnitDigits, row.ProviderReference,
-                    row.BookingId, row.ProviderCode == "JoPACC-Simulation", admin ? row.Payer.DisplayName : null)).ToListAsync(ct));
+                    row.BookingId, row.ProviderCode == "JoPACC-Simulation",
+                    admin ? row.Payer.DisplayName : db.Accounts.Where(person => person.AccountId == row.Booking.PartnerId).Select(person => person.PartnerProfileAccount != null ? person.PartnerProfileAccount.BusinessName : person.DisplayName).FirstOrDefault())).ToListAsync(ct));
         if (type is "all" or "subscription")
             entries.AddRange(await db.PlanPurchases.AsNoTracking()
                 .Where(row => row.Status == "Paid" && row.PaidUtc != null && (admin || row.AccountId == account.AccountId))
@@ -127,7 +130,7 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
                 .Select(row => new Entry(row.PurchaseId, "subscription", row.PlanCode == "traveler-trip" ? "Single Trip" : row.PlanCode == "traveler-monthly" ? "Monthly Unlimited" :
                         row.PlanCode == "traveler-annual" ? "Annual Unlimited" : row.PlanCodeNavigation.DisplayName, "Paid", row.PaidUtc!.Value,
                     row.AmountMinor, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits, row.PaymentReference, null,
-                    row.PaymentReference != null && row.PaymentReference.StartsWith("demo-subscription-"), admin ? row.Account.DisplayName : null))
+                    row.PaymentReference != null && row.PaymentReference.StartsWith("demo-subscription-"), admin ? row.Account.DisplayName : "Roamly"))
                 .ToListAsync(ct));
         if (type is "all" or "transfer")
             entries.AddRange(await (from transfer in db.BookingPayouts.AsNoTracking()
@@ -138,7 +141,11 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
                 orderby transfer.CreatedUtc descending
                 select new Entry(transfer.Id, "transfer", booking.OfferTitle, transfer.Status, transfer.SettledUtc ?? transfer.CreatedUtc,
                     transfer.AmountMinor, transfer.CurrencyCode, currency.MinorUnitDigits, transfer.ProviderReference, booking.BookingId,
-                    db.PaymentShares.Any(row => row.BookingId == booking.BookingId && row.ProviderCode == "JoPACC-Simulation"), admin ? beneficiary.DisplayName : null))
+                    db.PaymentShares.Any(row => row.BookingId == booking.BookingId && row.ProviderCode == "JoPACC-Simulation"),
+                    // The provider sees the traveler whose money it is; a host or a second supplier sees who they worked with.
+                    admin ? beneficiary.DisplayName : booking.PartnerId == account.AccountId
+                        ? db.Accounts.Where(person => person.AccountId == booking.TravelerId).Select(person => person.PartnerProfileAccount != null ? person.PartnerProfileAccount.BusinessName : person.DisplayName).FirstOrDefault()
+                        : db.Accounts.Where(person => person.AccountId == booking.PartnerId).Select(person => person.PartnerProfileAccount != null ? person.PartnerProfileAccount.BusinessName : person.DisplayName).FirstOrDefault()))
                 .Take(100).ToListAsync(ct));
         if (type is "all" or "refund")
             entries.AddRange(await db.BookingRefunds.AsNoTracking().Where(row => row.Status == "Refunded" && row.ReviewedUtc != null &&
@@ -146,7 +153,8 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
                 .OrderByDescending(row => row.ReviewedUtc).Take(100)
                 .Select(row => new Entry(row.Id, "refund", row.Booking.OfferTitle, "Refunded", row.ReviewedUtc!.Value,
                     row.AmountMinor, row.Booking.CurrencyCode, row.Booking.CurrencyCodeNavigation.MinorUnitDigits, row.Reference,
-                    row.BookingId, true, admin ? row.Booking.Traveler.DisplayName : null)).ToListAsync(ct));
+                    row.BookingId, true,
+                    admin ? row.Booking.Traveler.DisplayName : db.Accounts.Where(person => person.AccountId == row.Booking.PartnerId).Select(person => person.PartnerProfileAccount != null ? person.PartnerProfileAccount.BusinessName : person.DisplayName).FirstOrDefault())).ToListAsync(ct));
         if (admin && type is ("all" or "commission"))
             entries.AddRange(await db.Bookings.AsNoTracking()
                 .Where(row => row.CommissionMinor > 0 && row.ConfirmedUtc != null && row.PaymentShares.Any(share => share.PaidUtc != null))
@@ -154,7 +162,8 @@ public sealed class BillingController(RoamlyDbContext db, UserManager<RoamlyIden
                 .Select(row => new Entry(row.BookingId, "commission", row.OfferTitle,
                     db.BookingRefunds.Any(refund => refund.BookingId == row.BookingId && refund.Status == "Refunded") ? "Reversed" : "Recorded", row.ConfirmedUtc!.Value,
                     row.CommissionMinor!.Value, row.CurrencyCode, row.CurrencyCodeNavigation.MinorUnitDigits, null, row.BookingId,
-                    row.PaymentShares.Any(share => share.ProviderCode == "JoPACC-Simulation"), null)).ToListAsync(ct));
+                    row.PaymentShares.Any(share => share.ProviderCode == "JoPACC-Simulation"),
+                    db.Accounts.Where(person => person.AccountId == row.PartnerId).Select(person => person.PartnerProfileAccount != null ? person.PartnerProfileAccount.BusinessName : person.DisplayName).FirstOrDefault())).ToListAsync(ct));
         return entries;
     }
 }

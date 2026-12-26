@@ -39,7 +39,7 @@ Real trips have detours. Roamly has a path for each one:
 | The whole offer is full | The offer stays in the list, paused and marked "Sold out" |
 | The partners have not signed with each other yet | Travelers see "Available soon" and cannot book |
 | Nobody signs or pays in time (24 hours, and before 8 in the morning of the trip) | The reservation ends and the seats are free again |
-| She wants the package a little different | The agency sends a private offer, made for her |
+| She wants a trip a little different | The agency or supplier sends a private offer in the chat, made for her |
 | A confirmed trip cannot go ahead | One refund request, up to a week after the trip. The admin decides, and a yes returns the full amount |
 
 ## 🤝 One agreement, two signatures
@@ -51,7 +51,7 @@ Real trips have detours. Roamly has a path for each one:
 </picture>
 </p>
 
-Both sides sign the same words, and Roamly keeps a copy of exactly what they signed. Payment opens after the second signature, never before. Then everyone can see where the money goes:
+An agency first asks a supplier and gets a price, then adds that activity to its package. Both sides sign the same words, and Roamly keeps a copy of exactly what they signed. Payment opens after the second signature, never before. Then everyone can see where the money goes:
 
 <p>
 <picture>
@@ -178,7 +178,7 @@ No. It suggests and points to the right page. **You** press the button.
 | 🧭 [Controllers](Roamly.Web/Controllers/) | Requests: planning, bookings, hosting, refunds and more |
 | ⚙️ [Services](Roamly.Web/Services/) | The rules: seats, agreements, payments, AI and email |
 | 🖼️ [Views](Roamly.Web/Views/) and [Areas](Roamly.Web/Areas/) | The pages for the five accounts |
-| 🗄️ [Data](Roamly.Web/Data/) | 43 tables, 126 places and the database migrations |
+| 🗄️ [Data](Roamly.Web/Data/) | 45 tables, 126 places and the database migrations |
 | 🎨 [wwwroot](Roamly.Web/wwwroot/) | Styles, scripts and pictures |
 | 📚 [docs](docs/) | The documentation, the presentation and the drawings on this page |
 

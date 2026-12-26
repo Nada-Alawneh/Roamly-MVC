@@ -83,3 +83,6 @@
 
 .offer-details > details { padding-inline: .45rem; }
 
+
+/* The agency's own preview: one card, wide enough to read the program. */
+.offer-catalog-grid--preview { grid-template-columns: minmax(0, 44rem); justify-content: center; }

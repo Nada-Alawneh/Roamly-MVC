@@ -11,16 +11,30 @@
     }
 </nav>
 @if (Model.Rows.Count == 0) { @await Html.PartialAsync("_EmptyState", ("No records in this category yet.", (string?)null, (string?)null)); return; }
-@{ var details = Model.Rows.Any(row => row.Reference is not null); }
+@{
+    var details = Model.Rows.Any(row => row.Reference is not null);
+    var types = Model.Rows.Any(row => row.Type is not null);
+    // A date that is coming is filtered by how near it is; a date something happened, by its month.
+    var coming = Model.Kind is "Bookings" or "Packages" or "Hosting" or "Activities";
+    var dateName = Model.Kind switch { "Bookings" => "Visit date", "Packages" => "Start date", "Hosting" or "Activities" => "Date and time", _ => "Date" };
+}
 <div class="account-workspace__card data-table" data-table id="cases-@Model.Kind.ToLowerInvariant()">
     <table>
-        <thead><tr><th scope="col" data-sort>Record</th>@if (details) { <th scope="col">Details</th> }<th scope="col">Number</th><th scope="col" data-filter="chips" data-chosen="@StatusName(Model.Status)">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col" data-sort>Record</th>@if (details) { <th scope="col">Details</th> }@if (types) { <th scope="col" data-filter="only">Type</th> }@if (Model.Places.Count > 0) { <th scope="col" data-filter="only">Area</th> }@if (coming) { <th scope="col" data-sort>@dateName</th> } else { <th scope="col" data-sort data-filter="month">@dateName</th> }@if (coming) { <th scope="col" data-filter="only" data-groups="@Roamly.Web.Services.Agreements.BookingDesk.DateGroups">Date</th> }<th scope="col">Number</th><th scope="col" data-filter="chips" data-chosen="@StatusName(Model.Status)">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
             @foreach (var row in Model.Rows)
             {
                 <tr>
                     <td><strong offer-title="@row.Title" offer-title-arabic="@row.TitleArabic"></strong></td>
                     @if (details) { <td><span data-user-content>@(row.Reference ?? "—")</span></td> }
+                    @if (types) { <td>@if (row.TypeArabic is null) { @row.Type } else { <span data-text-en="@row.Type" data-text-ar="@row.TypeArabic">@row.Type</span> }</td> }
+                    @if (Model.Places.Count > 0)
+                    {
+                        var place = row.PlaceId is int key ? Model.Places.GetValueOrDefault(key) : null;
+                        <td>@if (place is not null) { <span data-text-en="@place.EnglishName" data-text-ar="@place.ArabicName">@place.EnglishName</span> }</td>
+                    }
+                    <td data-value="@row.When?.ToString("yyyy-MM-dd")"><time dir="ltr">@(row.When?.ToString("yyyy-MM-dd") ?? "—")</time></td>
+                    @if (coming) { <td>@(row.When is DateTime day ? Roamly.Web.Services.Agreements.BookingDesk.DateGroup(DateOnly.FromDateTime(day)) : "")</td> }
                     <td><bdi dir="ltr" title="@row.Id" data-user-content>@row.Id.ToString("N")[..8].ToUpperInvariant()</bdi></td>
                     <td><span class="@StatusTone.Of(row.Status)">@StatusName(row.Status)</span></td>
                     <td class="data-table__actions"><div>@if (row.Link is not null) { <a class="btn btn--soft" href="@row.Link">Open</a> }</div></td>

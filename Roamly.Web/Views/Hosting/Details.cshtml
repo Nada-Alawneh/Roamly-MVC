@@ -65,10 +65,13 @@
 @if (Model.IsSupplier && open)
 {
     <details class="account-workspace__card">
-        <summary>Change the date, guests or fee</summary>
+        <summary>Change the place, date, guests or fee</summary>
         <form method="post" action="/hosting/@request.Id/terms" class="account-workspace__review hosting-form">
             @Html.AntiForgeryToken()
-            <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required value="@TimeZoneInfo.ConvertTimeFromUtc(request.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-ddTHH:mm")"></label>
+            <label>Where
+                <select class="input" name="placeId" required>@foreach (var place in ViewData["Areas"] as IReadOnlyList<Roamly.Web.Services.Hosting.HostingService.PlaceOption> ?? []) { <option value="@place.Id" selected="@(place.Id == request.PlaceId)" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }</select>
+            </label>
+            <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required min="@TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow.AddMinutes(1), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-ddTHH:mm")" value="@TimeZoneInfo.ConvertTimeFromUtc(request.StartsUtc, Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-ddTHH:mm")"></label>
             <label>Guests <input class="input" name="partySize" type="number" min="1" max="100" required value="@request.PartySize"></label>
             <label>Host fee (JOD) <input class="input" name="fee" type="number" min=".001" max="100000" step=".001" required value="@((request.FeeMinor / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))"></label>
             <div><button class="btn btn--primary" type="submit">Save changes</button></div>

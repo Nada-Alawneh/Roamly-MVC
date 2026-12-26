@@ -21,6 +21,15 @@
             </select></label>
             <label class="auth-field"><span>Town or neighborhood</span><input class="input" name="town" maxlength="120" dir="auto" value="@Model.Account.HomeLocation"></label>
         </div>
+        <fieldset class="day-picker">
+            <legend>Where else can you cook?</legend>
+            <div>
+                @foreach (var place in Model.Offered.Where(place => place.Id != Model.Profile?.PlaceId))
+                {
+                    <label><input type="checkbox" name="places" value="@place.Id" checked="@Model.Details.Places.Contains(place.Id)"><span data-text-en="@place.EnglishName" data-text-ar="@place.ArabicName">@place.EnglishName</span></label>
+                }
+            </div>
+        </fieldset>
         @await Html.PartialAsync("_DishPicker", (Model.Details.Dishes, ""))
         @await Html.PartialAsync("_HostDays", (Model.Details, ""))
         <label class="auth-field"><span>A few words about you (optional)</span><textarea class="input" name="about" rows="3" maxlength="600" dir="auto">@Model.Details.About</textarea></label>
@@ -44,7 +53,7 @@
             <form method="post" action="/hosting/profile/photos" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <label class="photo-drop"><span>Add photos or videos of your food</span><small>Up to 6 in all. A photo up to 5 MB, a video up to 20 MB.</small>
-                    <input class="sr-only" type="file" name="foodPhotos" multiple required accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" data-photo-input data-photo-submit data-photo-limit="@(Roamly.Web.Services.Media.PhotoStore.MaxFoodPhotos - Model.Photos.Count)"></label>
+                    <input class="sr-only" type="file" name="foodPhotos" multiple required accept="image/*,video/mp4,video/webm" data-photo-input data-photo-submit data-photo-limit="@(Roamly.Web.Services.Media.PhotoStore.MaxFoodPhotos - Model.Photos.Count)"></label>
                 <p class="media-picker__error" role="alert" data-photo-error hidden>This file is too large or not supported. Choose another one.</p>
                 <noscript><button class="btn btn--primary" type="submit">Save</button></noscript>
             </form>

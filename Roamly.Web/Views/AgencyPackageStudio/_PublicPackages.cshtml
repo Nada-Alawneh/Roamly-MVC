@@ -26,7 +26,7 @@
             @if (seats is not null) { <div><dt>Available seats</dt><dd data-text-en="@seats.English" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(seats.Arabic)">@seats.English</dd></div> }
         </dl>
         @if (selection is not null) { @await Html.PartialAsync("_PlanOfferTerms", selection) }
-        <details class="offer-details">
+        <details class="offer-details" open="@(ViewData["Preview"] is not null)">
             <summary>See the program, day by day</summary>
             <p data-text-en="@package.Description" data-text-ar="@(package.DescriptionArabic ?? "الوصف العربي قيد الإعداد.")">@package.Description</p>
             @if (package.Media.Count > 1)

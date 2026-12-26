@@ -23,6 +23,7 @@
 .traveler-plan .btn[aria-disabled="true"], .traveler-plan .btn:disabled { opacity: .5; cursor: default; box-shadow: none; }
 
 .destination-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; }
+.traveler-plan__help + .destination-grid { margin-block-start: .75rem; }
 .destination { position: relative; display: block; overflow: hidden; border-radius: .85rem; aspect-ratio: 16 / 9; cursor: pointer; background: #101b30; }
 .destination input, .choice input { position: absolute; opacity: 0; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; cursor: pointer; }
 .destination img { inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform .3s ease; }

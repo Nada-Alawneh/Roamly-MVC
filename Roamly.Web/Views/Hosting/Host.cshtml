@@ -9,7 +9,7 @@
     <header>
         @await Html.PartialAsync("_Avatar", (Model.Name, Model.Avatar, "large"))
         <div><h1 dir="auto" data-user-content>@Model.Name</h1>
-            <p>@if (Model.Area is not null) { <span data-text-en="@Model.Area" data-text-ar="@Model.ArabicArea">@Model.Area</span> }@if (!string.IsNullOrWhiteSpace(Model.Town)) { <span> · </span><span dir="auto" data-user-content>@Model.Town</span> }</p></div>
+            <p>@if (Model.Areas.Count > 0) { <span data-text-en="@string.Join(", ", Model.Areas.Select(place => place.EnglishName))" data-text-ar="@string.Join("، ", Model.Areas.Select(place => place.ArabicName))">@string.Join(", ", Model.Areas.Select(place => place.EnglishName))</span> }@if (!string.IsNullOrWhiteSpace(Model.Town)) { <span> · </span><span dir="auto" data-user-content>@Model.Town</span> }</p></div>
         <a class="btn btn--primary" href="#send-request">Send a request</a>
     </header>
     @if (Model.Details.About.Length > 0) { <p class="host-profile__about" dir="auto" data-user-content>@Model.Details.About</p> }
@@ -38,7 +38,10 @@
             }
             else { <input class="input" name="dish" dir="auto" required maxlength="160"> }
         </label>
-        <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required></label>
+        <label>Where
+            <select class="input" name="placeId" required>@foreach (var place in Model.Areas) { <option value="@place.Id" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }</select>
+        </label>
+        <label>Date and time in Jordan <input class="input" name="startsLocal" type="datetime-local" required min="@TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow.AddMinutes(1), Roamly.Web.Services.Hosting.HostingService.JordanTime).ToString("yyyy-MM-ddTHH:mm")"></label>
         <label>Guests <input class="input" name="partySize" type="number" min="1" max="@(Model.Details.Guests ?? 100)" required></label>
         <label>What you pay the host (JOD) <input class="input" name="fee" type="number" min=".001" max="100000" step=".001" required></label>
         <label class="hosting-form__wide">Food notes (optional) <textarea class="input" name="notes" rows="2" maxlength="500" dir="auto" placeholder="Allergies or food the guests do not eat"></textarea></label>

@@ -3,23 +3,26 @@
     var offer = Model.Offer;
     var published = offer?.Status == "Published";
     var fromHost = offer?.RequestId is not null;
+    // Booked or agreed with an agency: what was sold stays, published or not.
+    var used = offer is not null && ViewData["Used"] is HashSet<Guid> usedIds && usedIds.Contains(offer.Id);
+    var locked = published || used;
     // A host's dish: her fee is fixed, and the rest of the price is the supplier's profit.
     long? fee = offer?.Capacity is not null && ViewData["HostFees"] is Dictionary<Guid, long> fees && fees.TryGetValue(offer.Id, out var agreed) ? agreed : null;
     var lowest = fee is long due ? (Roamly.Web.Controllers.SupplierCatalogController.LowestPrice(due, offer!.Capacity!.Value) / 1000m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : ".001";
     var facts = offer is null ? [] : new List<(string, string?, string?)>();
-    if (published) { facts.Add(("Service name", offer!.Title, offer.TitleArabic)); facts.Add(("Public area", offer.Place, offer.ArabicPlace)); }
+    if (locked) { facts.Add(("Service name", offer!.Title, offer.TitleArabic)); facts.Add(("Public area", offer.Place, offer.ArabicPlace)); }
     if (offer is not null) { facts.Add(("Service type", offer.Branch, offer.ArabicBranch)); }
     if (offer?.StartsUtc is DateTime starts)
     {
         var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(starts, DateTimeKind.Utc), Roamly.Web.Services.Hosting.HostingService.JordanTime);
         facts.Add(("Date and time in Jordan", date.ToString("yyyy-MM-dd HH:mm"), null));
     }
-    if (offer is not null && (published || fromHost)) { facts.Add(("Largest group", offer.Capacity?.ToString(), null)); facts.Add(("The price is for", offer.PricingUnit, offer.PricingUnit switch { "Person" => "للشخص", "Group" => "للمجموعة", "Vehicle" => "للمركبة", _ => null })); }
+    if (offer is not null && (locked || fromHost)) { facts.Add(("Largest group", offer.Capacity?.ToString(), null)); facts.Add(("The price is for", offer.PricingUnit, offer.PricingUnit switch { "Person" => "للشخص", "Group" => "للمجموعة", "Vehicle" => "للمركبة", _ => null })); }
 }
 <form method="post" action="/supplier/service" enctype="multipart/form-data" class="account-workspace__review hosting-form" data-service-editor data-step-form="@(offer is null ? "new" : "edit")">
     @Html.AntiForgeryToken()
     @if (offer is not null) { <input type="hidden" name="id" value="@offer.Id">}
-    @if (published)
+    @if (locked)
     {
         <p class="hosting-form__wide edit-note"><strong>You can change these now.</strong> <span>A new price applies to new bookings only.</span></p>
         <label class="hosting-form__wide">Public description <textarea name="description" class="input" dir="auto" data-service-ar="@offer!.DescriptionArabic" required rows="4" maxlength="2000">@offer.Description</textarea></label>
@@ -28,7 +31,7 @@
         @if (fee is long hostFee) { @await Html.PartialAsync("_DishProfit", (hostFee, offer.Capacity!.Value)) }
         @await Html.PartialAsync("_MediaPicker", ("media", offer.MediaUrl, "Photo or video", true, true))
         @if (!string.IsNullOrWhiteSpace(offer.Availability)) { <label class="hosting-form__wide">Availability notes <textarea name="availability" class="input" dir="auto" data-service-ar="@offer.AvailabilityArabic" rows="2" maxlength="500">@offer.Availability</textarea></label> }
-        <div class="hosting-form__wide">@await Html.PartialAsync("_FixedFacts", ("Fixed while it is published", fromHost ? "Travelers book on these, and you agreed on the date and group with the host. To change the name or area, unpublish it first." : "Travelers book on these. To change them, unpublish the service first.", (IReadOnlyList<(string, string?, string?)>)facts))</div>
+        <div class="hosting-form__wide">@await Html.PartialAsync("_FixedFacts", (used ? "Always fixed" : "Fixed while it is published", used ? "It was already booked or agreed with an agency. For something different, add a new service." : fromHost ? "Travelers book on these, and you agreed on the date and group with the host. To change the name or area, unpublish it first." : "Travelers book on these. To change them, unpublish the service first.", (IReadOnlyList<(string, string?, string?)>)facts))</div>
         <div class="hosting-form__wide"><button type="submit" class="btn btn--primary">Save changes</button></div>
         @:</form>
         return;

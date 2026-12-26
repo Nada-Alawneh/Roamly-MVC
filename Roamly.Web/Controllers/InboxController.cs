@@ -19,7 +19,7 @@ namespace Roamly.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("inbox")]
 public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdentityUser> users,
-    SupplierCatalogService catalog) : Controller
+    SupplierCatalogService catalog, ChatOffers offers) : Controller
 {
     /// <summary>One subject talked about with a person: a service, a package, an activity, a hosting request or an application.</summary>
     public sealed record Topic(Guid Id, string Kind, string? Title, string? TitleArabic, DateTime Updated, int Unread, string? Preview, bool PreviewMine);
@@ -33,7 +33,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
     public sealed record Chat(Guid? Id, Guid Person, string Name, string? Role, string? Photo, List<Topic> Topics, List<Line> Messages,
         string SendTo, string? Related, string? RelatedLabel, DateTime? SeenUtc);
     public sealed record Messenger(List<Person> People, Chat? Open, Guid? ApplicationId, string? RoleFilter, bool UnreadOnly,
-        IReadOnlyList<string> PartnerRoles, string? From);
+        IReadOnlyList<string> PartnerRoles, bool HasChats, string? From);
     private sealed record Actor(Guid Id, string Role, bool Applicant);
 
     [HttpGet("")]
@@ -44,7 +44,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Thread(Guid id, string? from, CancellationToken ct)
+    public async Task<IActionResult> Thread(Guid id, string? role, string? from, CancellationToken ct)
     {
         var actor = await Current(ct);
         if (actor is null) return Forbid();
@@ -67,14 +67,18 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         {
             "Coordination" => ($"/agency/activity/{conversation.RequestId}", "Open the request"),
             "HostRequest" => ($"/hosting/{conversation.HostingRequestId}", "Open the request"),
-            "PackageInquiry" => ($"/package-changes/{id}#offers", "Package offers"),
+            // Offers show between the messages; the provider's button opens the form for a new one.
+            "PackageInquiry" when actor.Role == "Agency" => ($"/package-changes/{id}#new-offer", "Send an offer"),
+            "PackageInquiry" => ($"/jordan/offers?kind=packages&package={conversation.PackageId}", "Open the package"),
+            "ServiceInquiry" when actor.Role == "Supplier" => ($"/offers/new/{id}", "Send an offer"),
             "ServiceInquiry" when actor.Role == "Traveler" => ($"/jordan/reserve/service/{conversation.ServiceId}", "Open the service"),
             "AccountReview" when actor.Role == "Admin" => ($"/admin/account-reviews/{await db.AccountReviews.Where(review => review.Id == conversation.AccountReviewId).Select(review => review.AccountId).SingleAsync(ct)}", "Open the application"),
             _ => ((string?)null, (string?)null)
         };
         var other = row.Other;
+        ViewData["Offers"] = (await offers.ForAsync(id, ct)).Where(offer => row.HiddenUtc == null || offer.CreatedUtc > row.HiddenUtc).ToList();
         return await Show(actor, new Chat(id, other.AccountId, other.DisplayName, other.RoleCode, other.AvatarStorageKey, [], lines,
-            $"/inbox/{id}/messages", related, label, other.LastReadUtc), null, false, from, ct);
+            $"/inbox/{id}/messages", related, label, other.LastReadUtc), role, false, from, ct);
     }
 
     /// <summary>The list of people and, beside it, the open chat.</summary>
@@ -112,7 +116,9 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
                 topics.Insert(0, new Topic(current, empty.Kind, empty.Title, empty.TitleArabic, empty.StartedUtc, 0, null, false));
             open = open with { Topics = topics };
         }
-        var known = partnerRoles.Where(code => code == role || people.Any(person => person.Role == code)).ToList();
+        // Everyone this account may talk to, even before the first chat. Roamly's team is listed only once it has written about an application.
+        var known = partnerRoles.Where(code => code != "Admin" || people.Any(person => person.Role == code)).ToList();
+        var hasChats = people.Count > 0;
         people = people.Where(person => (role is null || person.Role == role) && (!unreadOnly || person.Unread > 0)).ToList();
         var application = actor.Applicant ? await db.AccountReviews.Where(row => row.AccountId == actor.Id && row.Status == "Pending")
             .OrderByDescending(row => row.CreatedUtc).Select(row => (Guid?)row.Id).FirstOrDefaultAsync(ct) : null;
@@ -122,7 +128,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         from ??= Uri.TryCreate(Request.Headers.Referer, UriKind.Absolute, out var origin) && origin.Authority == Request.Host.Value ? origin.PathAndQuery : null;
         if (from is null || !Url.IsLocalUrl(from) || from.StartsWith("/inbox", StringComparison.OrdinalIgnoreCase) || from.StartsWith("/sign-in", StringComparison.OrdinalIgnoreCase) || from == "/") from = null;
         if (from is not null) ViewData.SetBack(from, "Back to where you were");
-        return View("Index", new Messenger(people, open, application, role, unreadOnly, known, from));
+        return View("Index", new Messenger(people, open, application, role, unreadOnly, known, hasChats, from));
     }
 
     // What the admin asked an applicant to clarify, shown where the applicant answers.
@@ -131,7 +137,7 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
             .Select(row => row.Reason).FirstOrDefaultAsync(ct);
 
     [HttpPost("{id:guid}/messages")]
-    public async Task<IActionResult> Send(Guid id, string? body, string? from, CancellationToken ct)
+    public async Task<IActionResult> Send(Guid id, string? body, string? role, string? from, CancellationToken ct)
     {
         var actor = await Current(ct);
         if (actor is null) return Forbid();
@@ -139,10 +145,10 @@ public sealed class InboxController(RoamlyDbContext db, UserManager<RoamlyIdenti
         if (body?.Trim() is not { Length: > 0 and <= 2000 } text)
         {
             TempData["HostingError"] = "Enter a message of up to 2,000 characters.";
-            return RedirectToAction(nameof(Thread), new { id, from });
+            return RedirectToAction(nameof(Thread), new { id, role, from });
         }
         await ConversationAccess.SendAsync(db, id, actor.Id, text, ct);
-        return RedirectToAction(nameof(Thread), new { id, from });
+        return RedirectToAction(nameof(Thread), new { id, role, from });
     }
 
     /// <summary>Deletes the chat with this person from the reader's own list. The other person keeps theirs.</summary>

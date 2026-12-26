@@ -8,6 +8,7 @@ public sealed class HostingRequestConfiguration : IEntityTypeConfiguration<Hosti
 {
     public void Configure(EntityTypeBuilder<HostingRequest> entity)
     {
+        entity.Property(row => row.CreatedUtc).HasPrecision(3).HasDefaultValueSql("(sysutcdatetime())");
         entity.ToTable("HostingRequests", "roamly", table =>
         {
             table.HasTrigger("TR_HostingRequests_Inbox");
@@ -26,6 +27,7 @@ public sealed class HostingRequestConfiguration : IEntityTypeConfiguration<Hosti
         entity.HasIndex(row => new { row.HostId, row.StartsUtc });
         entity.HasOne<Account>().WithMany().HasForeignKey(row => row.SupplierId).OnDelete(DeleteBehavior.NoAction);
         entity.HasOne<Account>().WithMany().HasForeignKey(row => row.HostId).OnDelete(DeleteBehavior.NoAction);
+        entity.HasOne<Place>().WithMany().HasForeignKey(row => row.PlaceId).OnDelete(DeleteBehavior.NoAction);
         entity.HasOne<Currency>().WithMany().HasForeignKey(row => row.CurrencyCode).OnDelete(DeleteBehavior.NoAction);
         entity.HasOne<SupplierService>().WithMany().HasForeignKey(row => new { row.ServiceId, row.SupplierId }).HasPrincipalKey(row => new { row.ServiceId, row.SupplierId }).OnDelete(DeleteBehavior.NoAction);
     }

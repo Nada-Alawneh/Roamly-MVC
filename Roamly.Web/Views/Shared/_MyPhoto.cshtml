@@ -16,7 +16,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="back" value="@Context.Request.Path">
                 <label class="btn btn--soft photo-button"><span>@(me.Photo is null ? "Add a photo" : "Change photo")</span>
-                    <input class="sr-only" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required data-photo-input data-photo-submit></label>
+                    <input class="sr-only" type="file" name="photo" accept="image/*" required data-photo-input data-photo-submit></label>
                 <noscript><button class="btn btn--primary" type="submit">Save</button></noscript>
             </form>
             @if (me.Photo is not null)

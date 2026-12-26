@@ -31,6 +31,11 @@ public static class BookingDesk
 
     public static bool RefundOpen(DateOnly lastDay) => lastDay.AddDays(RefundDays) >= Today;
 
+    /// <summary>The choices of the date filter in lists, soonest first.</summary>
+    public const string DateGroups = "Within 7 days|Within 30 days|Later|Past";
+    public static string DateGroup(DateOnly date) => date < Today ? "Past" : date < Today.AddDays(7) ? "Within 7 days"
+        : date < Today.AddDays(30) ? "Within 30 days" : "Later";
+
     public static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Roamly.Web.Services.Hosting.HostingService.JordanTime));
 
     /// <summary>The day each trip ends: a private offer keeps its own dates, a package ends on its last day, a service on its visit day.</summary>

@@ -1,27 +1,30 @@
 @model Roamly.Web.Controllers.PackageChangesController.ThreadPage
-@using Roamly.Web.Services.Hosting
 @{
     Layout = User.IsInRole("Traveler") ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml";
     ViewData["Title"] = "Package change request";
-    var now = DateTime.UtcNow;
-    var english = System.Globalization.CultureInfo.GetCultureInfo("en-US");
-    var arabic = System.Globalization.CultureInfo.GetCultureInfo("ar-JO");
-    var waiting = !Model.Agency && Model.Offers.Any(offer => offer.BookingId is null && offer.ExpiresUtc > now && offer.Status is ("Offered" or "Accepted"));
 }
 <header class="workspace-page-heading"><div><h1 offer-title="@Model.Package.Title" offer-title-arabic="@Model.Package.TitleArabic"></h1>
     <p>@(Model.Agency ? "Agree on the changes in the chat, then send the traveler one offer with the final price." : "Tell the agency what you want to change. It sends you an offer with the final price.")</p></div></header>
-<nav class="page-tabs" aria-label="Package change request" data-tabs data-tabs-start="@(waiting ? "offers" : "messages")">
+@if (Model.Agency)
+{
+<nav class="page-tabs" aria-label="Package change request" data-tabs>
     <a href="#messages">Messages</a>
-    <a href="#offers"><span>Offers</span> <b dir="ltr">@Model.Offers.Count</b></a>
-    @if (Model.Agency) { <a href="#new-offer"><span aria-hidden="true">+</span> <span>Send an offer</span></a> }
+    <a href="#new-offer"><span aria-hidden="true">+</span> <span>Send an offer</span></a>
 </nav>
+}
 <section class="page-panel" id="messages" aria-labelledby="messages-title">
     <h2 id="messages-title">Messages</h2>
     <div class="account-workspace__card">
         @if (Model.Messages.Count == 0) { <p>No messages yet.</p> }
         <ol class="hosting-messages">
-            @foreach (var message in Model.Messages)
+            @foreach (var (sent, message, offer) in Model.Messages.Select(line => (line.SentUtc, (Roamly.Web.Services.Hosting.ConversationAccess.ChatLine?)line, (Roamly.Web.Services.Catalog.ChatOffers.Card?)null))
+                .Concat(Model.Offers.Select(card => (card.CreatedUtc, (Roamly.Web.Services.Hosting.ConversationAccess.ChatLine?)null, (Roamly.Web.Services.Catalog.ChatOffers.Card?)card))).OrderBy(item => item.Item1))
             {
+                if (message is null)
+                {
+                    <li class="hosting-message--offer">@await Html.PartialAsync("_OfferCard", (offer!, !Model.Agency))</li>
+                    continue;
+                }
                 <li class="@(message.IsMine ? "hosting-message hosting-message--mine" : "hosting-message")">
                     @if (!message.IsMine) { <strong data-user-content>@message.Sender</strong> }
                     <p dir="auto" data-user-content>@message.Body</p>
@@ -34,47 +37,6 @@
             <textarea class="input" id="package-compose" name="body" rows="2" maxlength="2000" dir="auto" required></textarea>
             <button class="btn btn--primary" type="submit">Send</button>
         </form>
-    </div>
-</section>
-<section class="page-panel" id="offers" aria-labelledby="offers-title">
-    <h2 id="offers-title">Offers</h2>
-    @if (Model.Offers.Count == 0) { <p class="account-workspace__card">@(Model.Agency ? "You have not sent an offer yet." : "The agency has not sent an offer yet.")</p> }
-    <div class="workspace-card-list" data-list-pager="3">
-    @foreach (var offer in Model.Offers)
-    {
-        var active = offer.ExpiresUtc > now;
-        <article class="account-workspace__card record">
-            <div class="record__head"><h2 dir="ltr">@Price.Text(offer.TotalMinor, offer.Digits, offer.Currency)</h2>
-                <span class="account-workspace__status">@(!active && offer.BookingId is null && offer.Status is ("Offered" or "Accepted") ? "Expired" : offer.Status)</span></div>
-            <dl class="account-workspace__request-details">
-                <div><dt>Travelers</dt><dd><bdi>@offer.PartySize</bdi></dd></div>
-                @if (offer.Terms is { } terms)
-                {
-                    <div><dt>Dates</dt><dd><span data-text-en="@terms.Start.ToString("d MMMM", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(terms.Start.ToString("d MMMM", arabic))">@terms.Start.ToString("d MMMM", english)</span> - <span data-text-en="@terms.End.ToString("d MMMM yyyy", english)" data-text-ar="@Roamly.Web.Services.Itineraries.ItineraryDay.ArabicDigits(terms.End.ToString("d MMMM yyyy", arabic))">@terms.End.ToString("d MMMM yyyy", english)</span></dd></div>
-                    <div><dt>Pickup point</dt><dd dir="auto" data-user-content>@terms.Pickup</dd></div>
-                    @if (terms.Hotel.Length > 0) { <div><dt>Accommodation</dt><dd dir="auto" data-user-content>@terms.Hotel</dd></div> }
-                    <div><dt>Transport</dt><dd dir="auto" data-user-content>@terms.Transport</dd></div>
-                }
-                @if (offer.ExpiresUtc is DateTime expiry && offer.BookingId is null)
-                {
-                    <div><dt>Offer valid until</dt><dd><bdi>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(expiry, DateTimeKind.Utc), HostingService.JordanTime).ToString("yyyy-MM-dd HH:mm")</bdi></dd></div>
-                }
-            </dl>
-            @if (offer.Terms is { } program) { <p class="offer-program" dir="auto" data-user-content>@program.Itinerary</p> }
-            @if (!Model.Agency && offer.BookingId is Guid bookingId)
-            {
-                <div class="record__actions"><a class="btn btn--primary" href="/agreements/booking/@bookingId">Open booking</a></div>
-            }
-            else if (!Model.Agency && active && offer.Status is ("Offered" or "Accepted"))
-            {
-                <form class="record__actions" method="post" action="/package-changes/@Model.Id/@(offer.Status == "Offered" ? "accept" : "book")">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="offerId" value="@offer.Id">
-                    <button class="btn btn--primary" type="submit" data-confirm-title="Reserve this offer?" data-confirm="Your places are held for 24 hours. You pay only after both sides sign." data-confirm-yes="Yes, reserve">@(offer.Status == "Offered" ? "Accept and reserve" : "Reserve this offer")</button>
-                </form>
-            }
-        </article>
-    }
     </div>
 </section>
 @if (Model.Agency && Model.Limits is { } limits)
@@ -116,3 +78,4 @@
 {
     @section Scripts { <script src="/shared/js/private-offer.js" asp-append-version="true" defer></script> }
 }
+@section Styles { <link rel="stylesheet" href="/shared/css/offer-card.css" asp-append-version="true"> }

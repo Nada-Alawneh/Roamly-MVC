@@ -1,0 +1,54 @@
+@model Roamly.Web.Controllers.AgencyRequestsController.SupplierPage
+@using Roamly.Web.Services.Agreements
+@{
+    Layout = "~/Views/Hosting/_Layout.cshtml";
+    ViewData["Title"] = "Suppliers";
+    var tomorrow = BookingDesk.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+<header class="workspace-page-heading"><div><h1 dir="auto" data-user-content>@Model.Supplier.Name</h1><p>Choose one of their services, or write what you need.</p></div></header>
+@if (Model.Supplier.Services.Count > 0)
+{
+    <div class="host-grid" data-list-pager="3">
+        @foreach (var item in Model.Supplier.Services)
+        {
+            <article class="host-card">
+                @if (item is { MediaKind: "Image", MediaUrl: string photo }) { <img class="host-card__cover" src="@photo" alt="" loading="lazy"> }
+                <div class="host-card__body">
+                    <h2 data-text-en="@item.Title" data-text-ar="@(item.TitleArabic ?? item.Title)">@item.Title</h2>
+                    <p data-text-en="@item.Description" data-text-ar="@(item.DescriptionArabic ?? item.Description)" class="supplier-about">@item.Description</p>
+                    <p class="host-card__facts"><span data-text-en="@item.Place" data-text-ar="@item.ArabicPlace">@item.Place</span><span><bdi>@Price.Text(item.PriceMinor, item.Digits, item.Currency)</bdi></span></p>
+                    <a class="btn btn--soft" href="#ask" data-pick-service="@item.Id" data-pick-place="@item.PlaceId">Ask about this service</a>
+                </div>
+            </article>
+        }
+    </div>
+}
+<section class="account-workspace__card" id="ask" aria-labelledby="ask-title">
+    <h2 id="ask-title">Send a request</h2>
+    <form method="post" action="/agency/suppliers/@Model.Supplier.Id" class="account-workspace__review hosting-form">
+        @Html.AntiForgeryToken()
+        @if (Model.Supplier.Services.Count > 0)
+        {
+            <label>Service
+                <select class="input" name="serviceId">
+                    <option value="">Something else</option>
+                    @foreach (var item in Model.Supplier.Services) { <option value="@item.Id" data-place="@item.PlaceId" data-option-en="@item.Title" data-option-ar="@(item.TitleArabic ?? item.Title)">@item.Title</option> }
+                </select>
+            </label>
+        }
+        <label>What do you need? <input class="input" name="activity" maxlength="160" dir="auto" placeholder="Empty means the chosen service"></label>
+        <label>Destination
+            <select class="input" name="placeId" required>
+                <option value="">Choose a destination</option>
+                @foreach (var place in Model.Places) { <option value="@place.PlaceId" data-option-en="@place.EnglishName" data-option-ar="@place.ArabicName">@place.EnglishName</option> }
+            </select>
+        </label>
+        <label>Date <input class="input" type="date" name="date" min="@tomorrow" required></label>
+        <label>Activity time in Jordan <input class="input" type="time" name="time" required></label>
+        <label>Travelers <input class="input" type="number" name="guests" min="1" max="100" required></label>
+        <label>The price is for <select class="input" name="perPerson"><option value="true">Each traveler</option><option value="false">One private group</option></select></label>
+        <label class="hosting-form__wide">Notes (optional) <textarea class="input" name="details" rows="2" maxlength="1500" dir="auto"></textarea></label>
+        <div class="hosting-form__wide"><button class="btn btn--primary" type="submit" data-confirm-title="Send this request?" data-confirm="The supplier sees it and answers with a price." data-confirm-yes="Yes, send">Send request</button></div>
+    </form>
+</section>
+@section Scripts { <script src="/shared/js/supplier-request.js" asp-append-version="true" defer></script> }

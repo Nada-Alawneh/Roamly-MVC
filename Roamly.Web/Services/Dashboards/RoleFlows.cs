@@ -22,11 +22,11 @@ public static class RoleFlows
 
     public static IReadOnlyList<Flow> For(string role) => role switch
     {
-        "Supplier" => [Join("Supplier"), Booking("Supplier"), AgencyActivity("Supplier"), Hosting("Supplier"), Refund("Supplier")],
+        "Supplier" => [Join("Supplier"), Booking("Supplier"), AgencyActivity("Supplier"), Hosting("Supplier"), ServiceOffer("Supplier"), Refund("Supplier")],
         "Agency" => [Join("Agency"), Package(), Booking("Agency"), PackageChange("Agency"), Refund("Agency")],
         "Host" => [Join("Host"), Hosting("Host")],
         "Admin" => [Review(), Suspension(), Refund("Admin")],
-        _ => [Start(), Booking("Traveler"), PackageChange("Traveler"), Refund("Traveler")]
+        _ => [Start(), Booking("Traveler"), PackageChange("Traveler"), ServiceOffer("Traveler"), Refund("Traveler")]
     };
 
     private static Flow Join(string role)
@@ -96,18 +96,18 @@ public static class RoleFlows
         ]);
     }
 
-    private static Flow AgencyActivity(string role) => new("activity", T("A request from a travel agency", "طلب من مكتب سياحة وسفر"), T("The agency adds your activity to its package.", "المكتب بيضيف نشاطك على باقته."),
+    private static Flow AgencyActivity(string role) => new("activity", T("A request from a travel agency", "طلب من مكتب سياحة وسفر"), T("The agency asks if you can provide a service for a package.", "المكتب بيسأل إذا بتقدر توفر خدمة لباقته."),
     [
-        new("Agency", T("Send the request", "إرسال الطلب"), T("Day, time, place and number of guests.", "اليوم والساعة والمكان وعدد الأشخاص."), Status: T("Waiting for your price", "بانتظار سعرك")),
+        new("Agency", T("Send the request", "إرسال الطلب"), T("From your services or in their own words: place, date, time and guests.", "من خدماتك أو بكلماتهم: المكان والتاريخ والساعة والعدد."), Status: T("Waiting for your price", "بانتظار سعرك")),
         new("Supplier", T("Send the price", "إرسال السعر"), T("For each traveler or for the whole group, as the request says.", "لكل مسافر أو للمجموعة كلها، حسب الطلب."), T("Agency activity requests", "طلبات الأنشطة من المكاتب"), "/agency/supplier",
             T("Price sent", "وصل عرض سعر"), T("You cannot do it: decline with a reason.", "إذا ما بتقدر: ارفض مع السبب.")),
-        new("Agency", T("Agree to the price", "الموافقة على السعر"), T("The activity is added to that day.", "النشاط بينضاف على اليوم المطلوب."), Status: T("Confirmed", "مؤكّد")),
+        new("Agency", T("Agree to the price", "الموافقة على السعر"), T("The agency adds it to a package on that day.", "المكتب بيضيفه على باقة بنفس اليوم."), Status: T("Confirmed", "مؤكّد")),
         new("Supplier", T("Both sign the agreement", "توقيع الطرفين على الاتفاقية"), T("You and the agency sign the same page. Travelers can book only after that.", "إنت والمكتب بتوقعوا نفس الاتفاقية، والمسافر ما بيقدر يحجز إلا بعدها."), T("Agency activity requests", "طلبات الأنشطة من المكاتب"), "/agency/supplier")
     ]);
 
     private static Flow Hosting(string role) => new("hosting", T("A hosting request", "طلب استضافة"), T("A supplier asks a local host to cook for guests.", "المزوّد بيطلب من مضيفة محلية تطبخ للضيوف."),
     [
-        new("Supplier", T("Choose a host and send the request", "اختيار المضيفة وإرسال الطلب"), T("Dish, date, number of guests and her fee.", "الطبق والتاريخ وعدد الضيوف وأجر المضيفة."),
+        new("Supplier", T("Choose a host and send the request", "اختيار المضيفة وإرسال الطلب"), T("Dish, place, date, number of guests and her fee.", "الطبق والمكان والتاريخ وعدد الضيوف وأجر المضيفة."),
             role == "Supplier" ? T("Local hosts", "المضيفات المحليات") : null, role == "Supplier" ? "/hosting/hosts" : null, T("Waiting for the host", "بانتظار المضيفة")),
         new("Host", T("Ask and answer in the chat, then accept", "الاستفسار بالمحادثة، وبعدين القبول"), T("Both sides can write and attach photos.", "الطرفين بيقدروا يكتبوا ويرفقوا صور."),
             role == "Host" ? T("My requests", "طلباتي") : T("Hosting requests", "طلبات الاستضافة"), "/hosting", T("Accepted", "مقبول"),
@@ -122,9 +122,17 @@ public static class RoleFlows
     [
         new("Agency", T("Create the package", "إنشاء الباقة"), T("Name, dates, price and number of seats.", "الاسم والتواريخ والسعر وعدد المقاعد."), T("Packages", "الباقات"), "/agency/packages", T("Draft", "مسودة")),
         new("Agency", T("Fill in every day", "تعبئة كل يوم"), T("Place, transport, and the hotel for each night.", "المكان والنقل والفندق لكل ليلة."), T("Packages", "الباقات"), "/agency/packages"),
-        new("Agency", T("Ask suppliers for activities (optional)", "طلب أنشطة من المزوّدين (اختياري)"), T("The supplier sends a price and you agree to it, then both sign.", "المزوّد بيبعت سعر وإنت بتوافق، وبعدين الطرفين بيوقعوا."),
+        new("Agency", T("Ask suppliers for activities (optional)", "طلب أنشطة من المزوّدين (اختياري)"), T("Send a request, follow its price, add it to the package, then both sign.", "ابعت طلب، تابع السعر، ضيفه على الباقة، وبعدين الطرفين بيوقعوا."),
+            T("Suppliers", "المزوّدين"), "/agency/suppliers",
             Status: T("Confirmed", "مؤكّد"), Otherwise: T("Publishing opens after both sign every activity. Not signed? Remove the activity.", "النشر بيفتح بعد ما الطرفين يوقّعوا كل نشاط. ما توقّع؟ شيل النشاط.")),
         new("Agency", T("Publish the package", "نشر الباقة"), T("Needs an active plan.", "بدها اشتراك فعّال."), T("Packages", "الباقات"), "/agency/packages", T("Published", "منشورة"))
+    ]);
+
+    private static Flow ServiceOffer(string role) => new("offer", T("A private offer for a service", "عرض خاص على خدمة"), T("Before booking, when the traveler wants another date, group or detail.", "قبل الحجز، لما المسافر بده تاريخ أو عدد أو تفصيل مختلف."),
+    [
+        new("Traveler", T("Ask in the chat", "السؤال بالمحادثة"), T("Press Contact supplier on the service and write what you want.", "اضغط «تواصل مع المزوّد» على الخدمة واكتب شو بدك.")),
+        new("Supplier", T("Send an offer", "إرسال عرض"), T("From the chat: date, travelers, total price and what is included.", "من المحادثة: التاريخ والعدد والسعر الكلي وشو بيشمل."), role == "Supplier" ? T("Messages", "الرسائل") : null, role == "Supplier" ? "/inbox" : null, T("Offer sent", "تم إرسال العرض")),
+        new("Traveler", T("Reserve the offer", "حجز العرض"), T("The offer card in the chat has one button. Then signing and payment.", "بطاقة العرض بالمحادثة فيها زر واحد. بعدها التوقيع والدفع."), role == "Traveler" ? T("Messages", "الرسائل") : null, role == "Traveler" ? "/inbox" : null, T("Reserved", "محجوز"))
     ]);
 
     private static Flow PackageChange(string role) => new("change", T("Changing a package", "تعديل باقة"), T("Before booking, when the traveler wants something different.", "قبل الحجز، لما المسافر بده إشي مختلف."),

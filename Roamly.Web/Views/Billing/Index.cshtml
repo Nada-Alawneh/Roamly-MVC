@@ -3,6 +3,8 @@
 @using Roamly.Web.Services.Hosting
 @{
     var traveler = User.IsInRole("Traveler");
+    // A provider's page holds only the money that reached them; what they paid Roamly is on the subscription page.
+    var provider = User.IsInRole("Supplier") || User.IsInRole("Agency");
     Layout = traveler ? "~/Views/Shared/_TravelerLayout.cshtml" : "~/Views/Hosting/_Layout.cshtml"; ViewData["Title"] = User.IsInRole("Host") ? "My earnings" : "Billing and receipts";
     string Kind(string type) => type switch { "payment" => "Booking payments", "subscription" => "Subscriptions and registration", "refund" => "Refunds", "commission" => "Platform commission", _ => traveler ? "Transfers received" : "Transfers" };
     // Money that was sent back or never arrived is not part of the totals.
@@ -14,23 +16,24 @@
     var tiles = Model.Admin ? new[] { ("commission", "Roamly commission"), ("payment", "Booking payments"), ("subscription", "Subscriptions and registration"), ("refund", "Refunds") }
         : traveler ? new[] { ("payment", "Paid for bookings"), ("refund", "Refunded to you") }
         : User.IsInRole("Host") ? new[] { ("transfer", "Received") }
-        : new[] { ("transfer", "Received from bookings"), ("subscription", "Paid to Roamly") };
+        : new[] { ("transfer", "Received from bookings") };
 }
 <header class="workspace-page-heading">
-    <div><h1>@ViewData["Title"]</h1><p>@(User.IsInRole("Host") ? "Your fee for each paid booking, with its receipt." : "Every payment in one table. Filter by what it was for, then open its invoice.")</p></div>
+    <div><h1>@ViewData["Title"]</h1><p>@(User.IsInRole("Host") ? "Your fee for each paid booking, with its receipt." : provider ? "The money that reached you from bookings, each with its receipt." : "Every payment in one table. Filter by what it was for, then open its invoice.")</p></div>
 </header>
 @if (Model.Entries.Count == 0)
 {
-    @await Html.PartialAsync("_EmptyState", (User.IsInRole("Host") ? "Nothing yet. Your share appears here after a traveler pays." : "No billing records here yet.", traveler ? "/jordan/my-trips" : null, traveler ? "View reservations in My Trips" : null))
+    @await Html.PartialAsync("_EmptyState", (User.IsInRole("Host") || provider ? "Nothing yet. Your share appears here after a traveler pays." : "No billing records here yet.", traveler ? "/jordan/my-trips" : null, traveler ? "View reservations in My Trips" : null))
     return;
 }
 <dl class="money-tiles">
     @for (var index = 0; index < tiles.Length; index++) { <div class="@(index == 0 ? "is-main" : null)"><dt>@tiles[index].Item2</dt>@foreach (var (amount, currency) in Sums(tiles[index].Item1)) { <dd><bdi>@($"{amount} {currency}")</bdi></dd> }</div> }
 </dl>
-<div class="account-workspace__card data-table" data-table id="billing" data-table-start="@(Model.Filter == "all" ? null : Kind(Model.Filter))" data-search="Name or invoice number">
+<div class="account-workspace__card data-table" data-table id="billing" data-search="Name or invoice number">
     <table>
-        <thead><tr><th scope="col">For</th><th scope="col" data-filter="chips" data-groups="Booking payments|Subscriptions and registration|Transfers|Platform commission|Refunds">Type</th>
-            <th scope="col">Invoice number</th><th scope="col" data-sort data-filter="month">Date</th><th scope="col" data-sort="number">Amount</th><th scope="col" data-filter>Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col">For</th>@if (provider) { <th scope="col">Type</th> } else { <th scope="col" data-filter="always" data-groups="Booking payments|Subscriptions and registration|Transfers|Transfers received|Platform commission|Refunds" data-chosen="@(Model.Filter == "all" ? null : Kind(Model.Filter))">Type</th> }
+            <th scope="col" data-filter="always">@(provider || User.IsInRole("Host") ? "Received from" : "From / to")</th>
+            <th scope="col" data-sort data-filter="month" data-always="">Date</th><th scope="col" data-sort="number">Amount</th><th scope="col" data-filter="always">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
         @foreach (var row in Model.Entries)
         {
@@ -38,9 +41,9 @@
             <tr id="invoice-@row.Id">
                 <td><div class="data-table__name"><span class="notice-icon notice-icon--@(row.Type is "subscription" ? "account" : row.Type is "refund" ? "hosting" : "money")">@Icons.Svg(row.Type switch { "payment" => "ticket", "refund" => "refund", "subscription" => "check", _ => "money" })</span>
                     <div>@if (row.Type == "subscription") { <strong>@row.Title</strong> } else { <strong offer-title="@row.Title" offer-booking="row.BookingId"></strong> }
-                    @if (row.AccountName is not null) { <small data-user-content>@row.AccountName</small> }</div></div></td>
+                    <small><bdi dir="ltr" data-user-content>@Roamly.Web.Services.Email.InvoiceMail.Number(row.Id)</bdi></small></div></div></td>
                 <td>@Kind(row.Type)</td>
-                <td><bdi dir="ltr" data-user-content>@Roamly.Web.Services.Email.InvoiceMail.Number(row.Id)</bdi></td>
+                <td><span data-user-content>@row.With</span></td>
                 <td data-value="@date.ToString("yyyy-MM-dd HH:mm")"><time dir="ltr">@date.ToString("yyyy-MM-dd")</time></td>
                 <td data-value="@row.Amount"><bdi class="data-table__money">@BookingDesk.Money(row.Amount, row.Digits, row.Currency)</bdi></td>
                 <td><span class="@StatusTone.Of(row.Status)">@row.Status</span></td>

@@ -15,13 +15,17 @@
     var tabs = new List<(string? Value, string Label)> { ("services", "Local experiences"), ("packages", "Complete packages") };
     if (area is not null) ViewData.SetBack($"/jordan/narrative#{area.Id}", "Back to the Jordanian Narrative");
     if (area is not null || kind is null) tabs.Insert(0, (null, "All offers"));
+    var preview = ViewData["Preview"] as Guid?;
+    if (preview is not null) ViewData.SetBack($"/agency/{preview}#publication", "Back to my package");
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/offer-catalog.css" asp-append-version="true"> }
 <header class="workspace-page-heading">
     <div>
-        @if (area is null) { <h1>@title</h1> }
+        @if (preview is not null) { <h1>How travelers see your package</h1> }
+        else if (area is null) { <h1>@title</h1> }
         else { <h1 data-text-en="@area.English" data-text-ar="@area.Arabic">@area.English</h1> }
-        @if (kind == "services") { <p>One activity with local people. Choose it, sign the agreement with the supplier, then pay.</p> }
+        @if (preview is not null) { }
+        else if (kind == "services") { <p>One activity with local people. Choose it, sign the agreement with the supplier, then pay.</p> }
         else if (kind == "packages") { <p>A full trip arranged by a travel agency. Choose it, sign the agreement with the agency, then pay.</p> }
     </div>
     @if (kind != "services" && User.IsInRole("Traveler"))
@@ -31,6 +35,8 @@
         </div>
     }
 </header>
+@if (preview is null)
+{
 <nav class="page-tabs offer-catalog-tabs" aria-label="Offer type">
     @foreach (var (value, label) in tabs)
     {
@@ -76,6 +82,7 @@
     <button class="btn btn--primary" type="submit">Show offers</button>
     @if (search + origin + category + area?.Id is { Length: > 0 }) { <a class="btn btn--soft" href="@path?kind=@(kind ?? "services")">Clear filters</a> }
 </form>
+}
 @if (services.Count > 0)
 {
     @if (kind is null) { <h2>Local experiences</h2> }
@@ -92,7 +99,7 @@
 {
     <p class="account-workspace__card">@(kind is null ? "No offers match this search." : "No published Jordan packages match this search.")</p>
 }
-<div class="offer-catalog-grid" id="package-offers" data-list-pager="6">
+<div class="offer-catalog-grid @(preview is null ? null : "offer-catalog-grid--preview")" id="package-offers" data-list-pager="6">
     @await Html.PartialAsync("_PublicPackages", Model)
 </div>
 @if (area is not null && services.Count == 0 && Model.Count == 0)

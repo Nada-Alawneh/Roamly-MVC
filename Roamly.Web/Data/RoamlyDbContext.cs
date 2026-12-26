@@ -37,6 +37,10 @@ public sealed class RoamlyDbContext : IdentityDbContext<RoamlyIdentityUser, Iden
 
     public DbSet<CustomPackageOffer> CustomPackageOffers { get; set; }
 
+    public DbSet<ServiceOffer> ServiceOffers { get; set; }
+
+    public DbSet<SupplierInquiry> SupplierInquiries { get; set; }
+
 
 
     public DbSet<Friendship> Friendships { get; set; }
